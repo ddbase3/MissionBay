@@ -34,47 +34,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		line-height: 1.45;
 	}
 
-	.agent-info-topic-grid .agent-info-topic-panel {
-		display: flex;
-		align-items: center;
-		flex-wrap: nowrap;
-		gap: 8px;
-		min-width: 0;
-		width: 100%;
-		padding: 8px 10px;
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-		overflow-x: auto;
-	}
-
-	.agent-info-topic-grid .agent-info-topic-panel > * {
-		flex: 0 0 auto;
-	}
-
-	.agent-info-topic-grid .agent-info-topic-main {
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-		padding: 4px 0;
-	}
-
-	.agent-info-topic-grid .mg-control-group {
-		flex-direction: row;
-		align-items: center;
-		gap: 6px;
-		min-width: auto;
-	}
-
-	.agent-info-topic-grid .mg-label {
-		white-space: nowrap;
-		color: #666;
-		font-size: 12px;
-	}
-
-	.agent-info-topic-grid .mg-inline-buttons {
-		flex-wrap: nowrap;
-	}
 
 	.agent-info-topic-grid .mg-input,
 	.agent-info-topic-grid .mg-select,
@@ -92,11 +51,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		min-width: 96px;
 	}
 
-	.agent-info-topic-grid .mg-table-scroll {
-		height: 540px;
-		overflow: auto;
-		padding-bottom: 4px;
-	}
 
 	.agent-info-topic-grid .mg-table thead th {
 		position: sticky;
@@ -150,38 +104,7 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		align-items: center;
 	}
 
-	.agent-info-topic-pill {
-		display: inline-flex;
-		align-items: center;
-		padding: 1px 6px;
-		border: 1px solid #d6d6d6;
-		border-radius: 999px;
-		background: #fafafa;
-		font-size: 11px;
-		line-height: 1.35;
-		color: #444;
-		white-space: nowrap;
-	}
 
-	.agent-info-topic-pill-strong {
-		background: #f0f0f0;
-		color: #222;
-		border-color: #cfcfcf;
-	}
-
-	.agent-info-topic-output {
-		margin-top: 12px;
-		padding: 8px 10px;
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-		font-size: 13px;
-		color: #555;
-	}
-
-	.agent-info-topic-output strong {
-		color: #222;
-	}
 
 	.agent-info-topic-startup {
 		padding: 16px;
@@ -449,9 +372,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 			font-size: 21px;
 		}
 
-		.agent-info-topic-grid .mg-table-scroll {
-			height: 420px;
-		}
 	}
 </style>
 
@@ -465,7 +385,7 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		<div id="agent-info-topic-provider-test-grid">
 			<div class="agent-info-topic-startup"><?php echo $mbTextEsc('loading_agent_info_topic_provider_test_display', 'Loading Agent Info Topic Provider Test display...'); ?></div>
 		</div>
-		<div id="agent-info-topic-provider-test-output" class="agent-info-topic-output"><strong><?php echo $mbTextEsc('last_action', 'Last action:'); ?></strong> <?php echo $mbTextEsc('waiting_for_initialization', 'Waiting for initialization.'); ?></div>
+		<div id="agent-info-topic-provider-test-output" class="agent-info-topic-output mg-action-status" role="status"><strong><?php echo $mbTextEsc('last_action', 'Last action:'); ?></strong> <?php echo $mbTextEsc('waiting_for_initialization', 'Waiting for initialization.'); ?></div>
 	</div>
 </div>
 
@@ -515,7 +435,7 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 			{
 				type: 'view',
 				key: 'main',
-				className: 'agent-info-topic-main'
+				className: 'mg-admin-table-view'
 			},
 			{
 				type: 'zone',
@@ -786,35 +706,17 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 
 	function renderPriority(value) {
 		const wrapper = createElement('agent-info-topic-pill-row');
-		wrapper.appendChild(createPill('priority ' + getText(value, '0'), 'agent-info-topic-pill-strong'));
+		wrapper.appendChild(createPill('priority ' + getText(value, '0')));
 
 		return wrapper;
 	}
 
 	function renderPills(value) {
-		const wrapper = createElement('agent-info-topic-pill-row');
-		const items = String(value || '').split(',').map((item) => item.trim()).filter(Boolean);
-
-		if (items.length === 0) {
-			wrapper.appendChild(createPill('-'));
-			return wrapper;
-		}
-
-		items.slice(0, 8).forEach((item) => wrapper.appendChild(createPill(item)));
-
-		if (items.length > 8) {
-			wrapper.appendChild(createPill('+' + String(items.length - 8)));
-		}
-
-		return wrapper;
+		return cellPresentation.createCellPills(value, { limit: 8, emptyText: '-' });
 	}
 
-	function createPill(text, extraClass = '') {
-		const pill = document.createElement('span');
-		pill.className = ('agent-info-topic-pill ' + extraClass).trim();
-		pill.textContent = getText(text);
-
-		return pill;
+	function createPill(text) {
+		return cellPresentation.createCellPill(getText(text));
 	}
 
 	function getProviderKeyFromRow(row) {
@@ -895,7 +797,7 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		left.appendChild(header);
 
 		const badgeRow = createElement('agent-info-topic-pill-row');
-		(payload.badges || []).forEach((badge) => badgeRow.appendChild(createPill(badge, 'agent-info-topic-pill-strong')));
+		(payload.badges || []).forEach((badge) => badgeRow.appendChild(createPill(badge)));
 		left.appendChild(badgeRow);
 
 		const formRoot = createElement();
@@ -1194,12 +1096,16 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		}
 	}
 
+	let cellPresentation;
+
 	async function initGrid(modularGridModule) {
+		cellPresentation = modularGridModule;
 		const {
 			AjaxAdapter,
 			ColumnVisibilityPlugin,
 			HeaderMenuPlugin,
 			InfoPlugin,
+			ActionStatusPlugin,
 			InfiniteScrollPlugin,
 			ModularGrid,
 			ResetPlugin,
@@ -1260,6 +1166,7 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 				SearchPlugin,
 				HeaderMenuPlugin,
 				InfoPlugin,
+				ActionStatusPlugin,
 				ColumnVisibilityPlugin,
 				ResetPlugin,
 				RowActionsPlugin,
@@ -1292,10 +1199,13 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 					order: 10,
 					displayMode: 'loaded'
 				},
+				actionStatus: {
+					zone: 'statusZone',
+					element: document.querySelector(LOG_SELECTOR)
+				},
 				rowActions: {
 					headerMenu: {
 						enabled: true,
-						buttonLabel: '...',
 						items: [
 							{
 								type: 'columnVisibility',
@@ -1349,9 +1259,7 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 						defaultSortDirection: 'asc',
 						sortOptions: [
 							{ key: 'title', label: mbText('provider_title', 'Provider title') },
-							{ key: 'name', label: mbText('provider_name', 'Provider name') },
-							{ key: 'topic', label: mbText('topic', 'Topic') },
-							{ key: 'priority', label: mbText('priority', 'Priority') }
+							{ key: 'name', label: mbText('provider_name', 'Provider name') }
 						]
 					},
 					render(value, row) {
@@ -1397,8 +1305,7 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 						defaultSortKey: 'aliases',
 						defaultSortDirection: 'asc',
 						sortOptions: [
-							{ key: 'aliases', label: mbText('aliases', 'Aliases') },
-							{ key: 'alias_count', label: mbText('alias_count', 'Alias count') }
+							{ key: 'aliases', label: mbText('aliases', 'Aliases') }
 						]
 					},
 					render(value) {
@@ -1446,10 +1353,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 			]
 		});
 
-		grid.on('data:appended', ({ appendedCount, totalLoaded }) => {
-			setLog(mbText('loaded_prefix', 'Loaded ') + String(appendedCount) + ' more providers. ' + String(totalLoaded) + ' providers are currently loaded.');
-		});
-
 		grid.on('detail:loaded', (event) => {
 			const detailRowId = event && typeof event === 'object' ? event.rowId : null;
 
@@ -1463,7 +1366,12 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 			setLog(mbText('failed_to_load_detail_for_prefix', 'Failed to load detail for ') + getText(detailRowId) + ': ' + getText(detailError));
 		});
 
-		await grid.init();
+		try {
+			await grid.init();
+		} catch (error) {
+			grid.destroy();
+			throw error;
+		}
 		setLog(mbText('initial_batch_loaded_open_a_row_to_test_a_topic_provider', 'Initial batch loaded. Open a row to test a topic provider.'));
 	}
 

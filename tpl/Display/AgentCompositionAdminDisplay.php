@@ -15,32 +15,27 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 <link rel="stylesheet" href="<?php echo $e($gridCss); ?>" />
 
 <style>
+	.agent-composition-main { --mg-table-max-height: 540px; --mg-table-max-height-narrow: 430px; }
+
 	.agent-composition-shell { max-width: 1750px; }
 	.agent-composition-shell h1 { margin: 0 0 8px; font-size: 24px; font-weight: 600; }
 	.agent-composition-shell > p { max-width: 1180px; color: #555; line-height: 1.45; }
 	.agent-composition-actions { display: flex; gap: 8px; margin: 12px 0; }
 	.agent-composition-button { border: 1px solid #cfcfcf; border-radius: 4px; background: #fff; min-height: 30px; padding: 4px 10px; cursor: pointer; }
-	.agent-composition-grid .agent-composition-panel { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; min-width: 0; width: 100%; padding: 8px 10px; border: 1px solid #e2e2e2; border-radius: 8px; background: #fff; overflow-x: auto; }
-	.agent-composition-grid .agent-composition-panel > * { flex: 0 0 auto; }
-	.agent-composition-grid .mg-control-group { flex-direction: row; align-items: center; gap: 6px; min-width: auto; }
-	.agent-composition-grid .mg-label { white-space: nowrap; color: #666; font-size: 12px; }
-	.agent-composition-grid .mg-inline-buttons { flex-wrap: nowrap; }
+	.agent-composition-grid .agent-composition-panel:not(.mg-zone) { padding: 8px 10px; border: 1px solid #e2e2e2; border-radius: 8px; }
 	.agent-composition-grid .mg-input, .agent-composition-grid .mg-select, .agent-composition-grid .mg-button { min-height: 28px; font-size: 13px; }
 	.agent-composition-grid input[type="search"].mg-input { width: 300px; }
 	.agent-composition-grid .mg-select { width: auto; min-width: 105px; }
-	.agent-composition-main { border: 1px solid #e2e2e2; border-radius: 8px; background: #fff; padding: 4px 0; }
-	.agent-composition-grid .mg-table-scroll { height: 540px; overflow: auto; }
 	.agent-composition-grid .mg-table thead th { position: sticky; top: 0; z-index: 12; background: #fff; }
 	.agent-composition-grid .mg-table th, .agent-composition-grid .mg-table td { padding: 6px 8px; font-size: 13px; vertical-align: top; }
 	.agent-composition-cell { display: grid; gap: 2px; min-width: 0; }
 	.agent-composition-cell-main { font-weight: 600; overflow-wrap: anywhere; }
 	.agent-composition-cell-sub { color: #666; font-size: 12px; overflow-wrap: anywhere; }
 	.agent-composition-pills { display: flex; flex-wrap: wrap; gap: 4px; }
-	.agent-composition-pill { display: inline-flex; padding: 1px 6px; border: 1px solid #d6d6d6; border-radius: 999px; background: #fafafa; font-size: 11px; white-space: nowrap; }
-	.agent-composition-pill-valid, .agent-composition-pill-enabled, .agent-composition-pill-active { background: #eef7ee; border-color: #bddfbd; }
-	.agent-composition-pill-warning { background: #fff8e6; border-color: #e6cf92; color: #705200; }
-	.agent-composition-pill-error, .agent-composition-pill-disabled, .agent-composition-pill-missing, .agent-composition-pill-inactive { background: #fff0f0; border-color: #e4b9b9; color: #8a1f1f; }
-	.agent-composition-status { margin-top: 12px; padding: 8px 10px; border: 1px solid #e2e2e2; border-radius: 8px; background: #fff; font-size: 13px; }
+
+
+
+
 	.agent-composition-detail { display: grid; gap: 12px; padding: 12px; background: #f7f8fa; border-top: 1px solid #e3e3e3; }
 	.agent-composition-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 	.agent-composition-card { min-width: 0; border: 1px solid #e2e2e2; border-radius: 8px; background: #fff; padding: 10px; }
@@ -63,7 +58,6 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 	.agent-composition-details summary { cursor: pointer; font-weight: 600; }
 	@media (max-width: 1050px) {
 		.agent-composition-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-		.agent-composition-grid .mg-table-scroll { height: 430px; }
 	}
 	@media (max-width: 650px) {
 		.agent-composition-summary { grid-template-columns: 1fr; }
@@ -80,7 +74,7 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 		<button type="button" id="agent-composition-reload" class="agent-composition-button"><?php echo $mbTextEsc('reload_settings', 'Reload settings'); ?></button>
 	</div>
 	<div id="agent-composition-grid" class="agent-composition-grid"><div class="agent-composition-panel"><?php echo $mbTextEsc('loading_agents', 'Loading agents...'); ?></div></div>
-	<div id="agent-composition-status" class="agent-composition-status"><strong><?php echo $mbTextEsc('last_action', 'Last action:'); ?></strong> <?php echo $mbTextEsc('waiting_for_initialization', 'Waiting for initialization.'); ?></div>
+	<div id="agent-composition-status" class="agent-composition-status mg-action-status" role="status"><strong><?php echo $mbTextEsc('last_action', 'Last action:'); ?></strong> <?php echo $mbTextEsc('waiting_for_initialization', 'Waiting for initialization.'); ?></div>
 </div>
 
 <script>
@@ -105,6 +99,7 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 	const GRID_SELECTOR = '#agent-composition-grid';
 	const BATCH_SIZE = 50;
 	let grid = null;
+	let cellPresentation;
 
 	function text(value, fallback = '-') { return value === null || value === undefined || value === '' ? fallback : String(value); }
 	function element(className = '', value = '') {
@@ -122,27 +117,25 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 		node.appendChild(strong);
 		node.appendChild(document.createTextNode(' ' + text(message, '')));
 	}
-	function pill(value, extra = '') {
-		const node = document.createElement('span');
-		node.className = 'agent-composition-pill agent-composition-pill-' + String(value || '').toLowerCase().replace(/[^a-z0-9_-]+/g, '-') + (extra ? ' ' + extra : '');
-		node.textContent = text(value);
-		return node;
+	function pill(value) {
+		return cellPresentation.createCellPill(text(value));
 	}
 	function pills(values) {
-		const wrapper = element('agent-composition-pills');
-		(Array.isArray(values) ? values : [values]).filter(Boolean).forEach((value) => wrapper.appendChild(pill(value)));
-		if (!wrapper.children.length) wrapper.appendChild(pill('-'));
-		return wrapper;
+		return cellPresentation.createCellPills(Array.isArray(values) ? values : [values], { emptyText: '-' });
 	}
 	function renderAgent(value, row) {
 		const wrapper = element('agent-composition-cell');
-		wrapper.appendChild(element('agent-composition-cell-main', text(row.label || row.agent_id)));
+		const main = element('agent-composition-cell-main');
+		main.appendChild(cellPresentation.createCellLabel(text(row.label || row.agent_id), { icon: 'robot' }));
+		wrapper.appendChild(main);
 		wrapper.appendChild(element('agent-composition-cell-sub', text(row.agent_id)));
 		return wrapper;
 	}
 	function renderState(value, row) {
 		const wrapper = element('agent-composition-cell');
-		wrapper.appendChild(pills([row.status, row.enabled_label, row.expert_overrides ? 'expert overrides' : 'profile based']));
+		const badges = pills([row.expert_overrides ? 'expert overrides' : 'profile based']);
+		badges.prepend(cellPresentation.createStatusPill(text(row.status), row.status), cellPresentation.createStatusPill(mbText(row.enabled ? 'enabled' : 'disabled', row.enabled ? 'Enabled' : 'Disabled'), row.enabled ? 'enabled' : 'disabled'));
+		wrapper.appendChild(badges);
 		wrapper.appendChild(element('agent-composition-cell-sub', text(row.status_detail)));
 		return wrapper;
 	}
@@ -317,7 +310,8 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 	async function init() {
 		try {
 			const gridModule = await importModule(GRID_JS);
-			const { AjaxAdapter, FiltersPlugin, HeaderMenuPlugin, InfoPlugin, InfiniteScrollPlugin, ModularGrid, ResetPlugin, RowDetailPlugin, SearchPlugin } = gridModule;
+			cellPresentation = gridModule;
+			const { AjaxAdapter, FiltersPlugin, HeaderMenuPlugin, InfoPlugin, ActionStatusPlugin, InfiniteScrollPlugin, ModularGrid, ResetPlugin, RowDetailPlugin, SearchPlugin } = gridModule;
 			if (!AjaxAdapter || !ModularGrid) throw new Error('Required ClientStack exports are missing.');
 			const profileFilterOptions = [{ value: '', label: mbText('all_orchestrators', 'All orchestrators') }].concat((ORCHESTRATOR_OPTIONS || []).map((option) => ({ value: option.id, label: option.label || option.id })));
 			const adapter = new AjaxAdapter({ url: ENDPOINT, method: 'POST', rowsPath: 'data', totalPath: 'total', mapRequest(request) {
@@ -329,7 +323,7 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 				layout: { type: 'stack', children: [
 					{ type: 'zone', key: 'topLine', className: 'agent-composition-panel' },
 					{ type: 'zone', key: 'filterLine', className: 'agent-composition-panel' },
-					{ type: 'view', key: 'main', className: 'agent-composition-main' },
+					{ type: 'view', key: 'main', className: 'agent-composition-main mg-admin-table-view' },
 					{ type: 'zone', key: 'status', className: 'agent-composition-panel' }
 				] },
 				adapter,
@@ -338,7 +332,7 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 				features: { paging: false },
 				pageSize: BATCH_SIZE,
 				sort: { key: 'agent_id', direction: 'asc' },
-				plugins: [SearchPlugin, FiltersPlugin, HeaderMenuPlugin, InfoPlugin, ResetPlugin, RowDetailPlugin, InfiniteScrollPlugin].filter(Boolean),
+				plugins: [SearchPlugin, FiltersPlugin, HeaderMenuPlugin, InfoPlugin, ActionStatusPlugin, ResetPlugin, RowDetailPlugin, InfiniteScrollPlugin].filter(Boolean),
 				pluginOptions: {
 					search: { zone: 'topLine', order: 10, label: mbText('search', 'Search'), placeholder: mbText('search_agents_profiles_and_status', 'Search agents, profiles and status') },
 					filters: { zone: 'filterLine', order: 10, stateKey: 'filters', showClearButton: true, fields: [
@@ -347,7 +341,7 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 						{ key: 'orchestrator_profile', label: mbText('orchestrator', 'Orchestrator'), type: 'select', options: profileFilterOptions }
 					] },
 					reset: { zone: 'topLine', order: 20, label: mbText('reset', 'Reset'), sections: ['query', 'filters', 'detailView'] },
-					info: { zone: 'status', order: 10, displayMode: 'loaded' },
+					info: { zone: 'status', order: 10, displayMode: 'loaded' }, actionStatus: { zone: 'status', element: document.querySelector('#agent-composition-status') },
 					rowDetail: { rowIdKey: 'agent_id', clearOnDataReload: true, asyncDetail: {
 						load(context) { return postJson({ mode: 'record', id: context.row.agent_id }).then((response) => { if (!response.ok) throw new Error(response.error); return response.record; }); },
 						renderLoading() { return element('agent-composition-panel', 'Resolving effective composition...'); },
@@ -363,7 +357,7 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 					{ key: 'chatmodel', label: mbText('chat_model', 'Chat model'), width: 260, render: renderChatModel }
 				]
 			});
-			grid.init();
+			await grid.init();
 			document.querySelector('#agent-composition-reload').addEventListener('click', async () => {
 				const response = await postJson({ mode: 'reload' });
 				if (!response.ok) throw new Error(response.error || 'Reload failed.');
@@ -373,6 +367,10 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 			setStatus(mbText('initialized_expand_an_agent_row_to_resolve_its_effective_composition', 'Initialized. Expand an agent row to resolve its effective composition.'));
 		}
 		catch (error) {
+			if (grid) {
+				grid.destroy();
+				grid = null;
+			}
 			const root = document.querySelector(GRID_SELECTOR);
 			root.replaceChildren(buildAlert('error', error.message || String(error)));
 			setStatus(mbText('initialization_failed', 'Initialization failed.'));

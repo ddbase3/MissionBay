@@ -45,53 +45,6 @@ $e = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES |
 		line-height: 1.45;
 	}
 
-	.agent-component-preset-step5-grid .agent-component-preset-step5-panel {
-		display: flex;
-		align-items: center;
-		flex-wrap: nowrap;
-		gap: 8px;
-		min-width: 0;
-		width: 100%;
-		padding: 8px 10px;
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-		overflow-x: auto;
-	}
-
-	.agent-component-preset-step5-grid .agent-component-preset-step5-panel--filters {
-		flex-wrap: wrap;
-		align-items: flex-start;
-		overflow-x: visible;
-	}
-
-	.agent-component-preset-step5-grid .agent-component-preset-step5-panel > * {
-		flex: 0 0 auto;
-	}
-
-	.agent-component-preset-step5-main {
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-		padding: 4px 0;
-	}
-
-	.agent-component-preset-step5-grid .mg-control-group {
-		flex-direction: row;
-		align-items: center;
-		gap: 6px;
-		min-width: auto;
-	}
-
-	.agent-component-preset-step5-grid .mg-label {
-		white-space: nowrap;
-		color: #666;
-		font-size: 12px;
-	}
-
-	.agent-component-preset-step5-grid .mg-inline-buttons {
-		flex-wrap: nowrap;
-	}
 
 	.agent-component-preset-step5-grid .mg-input,
 	.agent-component-preset-step5-grid .mg-select,
@@ -109,11 +62,6 @@ $e = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES |
 		min-width: 96px;
 	}
 
-	.agent-component-preset-step5-grid .mg-table-scroll {
-		height: 540px;
-		overflow: auto;
-		padding-bottom: 4px;
-	}
 
 	.agent-component-preset-step5-grid .mg-table thead th {
 		position: sticky;
@@ -181,34 +129,6 @@ $e = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES |
 		align-items: center;
 	}
 
-	.agent-component-preset-step5-pill {
-		display: inline-flex;
-		align-items: center;
-		padding: 1px 6px;
-		border: 1px solid #d6d6d6;
-		border-radius: 999px;
-		background: #fafafa;
-		font-size: 11px;
-		line-height: 1.35;
-		color: #444;
-		white-space: nowrap;
-	}
-
-	.agent-component-preset-step5-output,
-	.agent-component-preset-step5-status {
-		margin-top: 12px;
-		padding: 8px 10px;
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-		font-size: 13px;
-		color: #555;
-	}
-
-	.agent-component-preset-step5-output strong,
-	.agent-component-preset-step5-status strong {
-		color: #222;
-	}
 
 	.agent-component-preset-step5-startup {
 		padding: 16px;
@@ -439,7 +359,6 @@ $e = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES |
 		font-size: 12px;
 	}
 
-
 	.agent-component-preset-step5-definition-fields {
 		display: grid;
 		gap: 10px;
@@ -505,9 +424,6 @@ $e = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES |
 			font-size: 21px;
 		}
 
-		.agent-component-preset-step5-grid .mg-table-scroll {
-			height: 420px;
-		}
 	}
 </style>
 
@@ -521,8 +437,8 @@ $e = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES |
 		<div id="agent-component-preset-step5-grid" class="agent-component-preset-step5-grid-shell">
 			<div class="agent-component-preset-step5-startup"><?php echo $mbTextEsc('loading_agent_component_preset_admin_display', 'Loading Agent Component Preset Admin display...'); ?></div>
 		</div>
-		<div id="agent-component-preset-step5-output" class="agent-component-preset-step5-status"><strong><?php echo $mbTextEsc('last_action', 'Last action:'); ?></strong> <?php echo $mbTextEsc('waiting_for_initialization', 'Waiting for initialization.'); ?></div>
-		<details class="agent-component-preset-step5-log-details">
+		<div id="agent-component-preset-step5-output" class="agent-component-preset-step5-status mg-action-status" role="status"><strong><?php echo $mbTextEsc('last_action', 'Last action:'); ?></strong> <?php echo $mbTextEsc('waiting_for_initialization', 'Waiting for initialization.'); ?></div>
+		<details class="agent-component-preset-step5-log-details" hidden>
 			<summary><?php echo $mbTextEsc('debug_log', 'Debug log'); ?></summary>
 			<pre id="agent-component-preset-step5-log" class="agent-component-preset-step5-log"><?php echo $mbTextEsc('status_log_will_appear_here', 'Status log will appear here.'); ?></pre>
 		</details>
@@ -717,7 +633,7 @@ const layout = {
 		{
 			type: 'view',
 			key: 'main',
-			className: 'agent-component-preset-step5-main'
+			className: 'mg-admin-table-view'
 		},
 		{
 			type: 'zone',
@@ -1418,6 +1334,11 @@ function syncDefinitionFields(form) {
 }
 
 function setStartupStatus(message, details = '', isError = false) {
+	if (isError && grid) {
+		grid.destroy();
+		grid = null;
+	}
+
 	const root = document.querySelector(GRID_SELECTOR);
 
 	log('startup: ' + message, details || undefined);
@@ -1544,17 +1465,7 @@ function renderType(value, row) {
 }
 
 function renderPills(value) {
-	const wrapper = createElement('agent-component-preset-step5-pill-row');
-	const items = String(value || '').split(',').map((item) => item.trim()).filter(Boolean);
-
-	if (items.length === 0) {
-		wrapper.appendChild(createPill('-'));
-		return wrapper;
-	}
-
-	items.forEach((item) => wrapper.appendChild(createPill(item)));
-
-	return wrapper;
+	return cellPresentation.createCellPills(value, { emptyText: '-' });
 }
 
 function renderCapabilities(value, row) {
@@ -1578,14 +1489,6 @@ function getDisplayInterfaceText(row) {
 	}
 
 	return String(row.interface_text || '').trim();
-}
-
-function createPill(text) {
-	const pill = document.createElement('span');
-	pill.className = 'agent-component-preset-step5-pill';
-	pill.textContent = getText(text);
-
-	return pill;
 }
 
 function getPresetIdFromRow(row) {
@@ -2347,7 +2250,10 @@ function createPresetActionsPlugin() {
 	};
 }
 
+let cellPresentation;
+
 async function initGrid(modularGridModule) {
+	cellPresentation = modularGridModule;
 	log('initGrid start');
 
 	let editorInitializationError = '';
@@ -2368,6 +2274,7 @@ async function initGrid(modularGridModule) {
 		FiltersPlugin,
 		HeaderMenuPlugin,
 		InfoPlugin,
+		ActionStatusPlugin,
 		InfiniteScrollPlugin,
 		ModularGrid,
 		ResetPlugin,
@@ -2450,6 +2357,7 @@ async function initGrid(modularGridModule) {
 			FiltersPlugin,
 			HeaderMenuPlugin,
 			InfoPlugin,
+			ActionStatusPlugin,
 			ColumnVisibilityPlugin,
 			ResetPlugin,
 			RowActionsPlugin,
@@ -2521,10 +2429,13 @@ async function initGrid(modularGridModule) {
 				order: 10,
 				displayMode: 'loaded'
 			},
+			actionStatus: {
+				zone: 'statusZone',
+				element: document.querySelector(OUTPUT_SELECTOR)
+			},
 			rowActions: {
 				headerMenu: {
 					enabled: true,
-					buttonLabel: '...',
 					items: [
 						{
 							type: 'columnVisibility',
@@ -2638,8 +2549,8 @@ async function initGrid(modularGridModule) {
 				label: mbText('enabled', 'Enabled'),
 				width: 120,
 				visible: true,
-				render(value) {
-					return renderPills(value);
+				render(value, row) {
+					return cellPresentation.createStatusPill(mbText(row.enabled ? 'enabled' : 'disabled', row.enabled ? 'Enabled' : 'Disabled'), row.enabled ? 'enabled' : 'disabled');
 				}
 			},
 			{

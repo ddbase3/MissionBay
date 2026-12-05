@@ -38,53 +38,6 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 		line-height: 1.45;
 	}
 
-	.agent-admin-grid .agent-admin-panel {
-		display: flex;
-		align-items: center;
-		flex-wrap: nowrap;
-		gap: 8px;
-		min-width: 0;
-		width: 100%;
-		padding: 8px 10px;
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-		overflow-x: auto;
-	}
-
-	.agent-admin-grid .agent-admin-panel--filters {
-		flex-wrap: wrap;
-		align-items: flex-start;
-		overflow-x: visible;
-	}
-
-	.agent-admin-grid .agent-admin-panel > * {
-		flex: 0 0 auto;
-	}
-
-	.agent-admin-main {
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-		padding: 4px 0;
-	}
-
-	.agent-admin-grid .mg-control-group {
-		flex-direction: row;
-		align-items: center;
-		gap: 6px;
-		min-width: auto;
-	}
-
-	.agent-admin-grid .mg-label {
-		white-space: nowrap;
-		color: #666;
-		font-size: 12px;
-	}
-
-	.agent-admin-grid .mg-inline-buttons {
-		flex-wrap: nowrap;
-	}
 
 	.agent-admin-grid .mg-input,
 	.agent-admin-grid .mg-select,
@@ -97,11 +50,6 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 		width: 300px;
 	}
 
-	.agent-admin-grid .mg-table-scroll {
-		height: 540px;
-		overflow: auto;
-		padding-bottom: 4px;
-	}
 
 	.agent-admin-grid .mg-table thead th {
 		position: sticky;
@@ -167,22 +115,6 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 		background: #fff0f0;
 	}
 
-	.agent-admin-status,
-	.agent-admin-output {
-		margin-top: 12px;
-		padding: 8px 10px;
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-		font-size: 13px;
-		color: #555;
-	}
-
-	.agent-admin-status strong,
-	.agent-admin-output strong {
-		color: #222;
-	}
-
 	.agent-admin-startup {
 		padding: 16px;
 		border: 1px solid #e2e2e2;
@@ -225,18 +157,6 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 		align-items: center;
 	}
 
-	.agent-admin-pill {
-		display: inline-flex;
-		align-items: center;
-		padding: 1px 6px;
-		border: 1px solid #d6d6d6;
-		border-radius: 999px;
-		background: #fafafa;
-		font-size: 11px;
-		line-height: 1.35;
-		color: #444;
-		white-space: nowrap;
-	}
 
 	.agent-admin-detail {
 		display: grid;
@@ -308,7 +228,6 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 		font-size: 13px;
 		color: #444;
 	}
-
 
 	.agent-admin-dialog-surface {
 		width: min(1180px, 100%);
@@ -506,8 +425,8 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 		<div id="agent-admin-grid" class="agent-admin-grid-shell">
 			<div class="agent-admin-startup"><?php echo $mbTextEsc('loading_agent_admin_display', 'Loading Agent Admin display...'); ?></div>
 		</div>
-		<div id="agent-admin-output" class="agent-admin-status"><strong><?php echo $mbTextEsc('last_action', 'Last action:'); ?></strong> <?php echo $mbTextEsc('waiting_for_initialization', 'Waiting for initialization.'); ?></div>
-		<details class="agent-admin-log-details">
+		<div id="agent-admin-output" class="agent-admin-status mg-action-status" role="status"><strong><?php echo $mbTextEsc('last_action', 'Last action:'); ?></strong> <?php echo $mbTextEsc('waiting_for_initialization', 'Waiting for initialization.'); ?></div>
+		<details class="agent-admin-log-details" hidden>
 			<summary><?php echo $mbTextEsc('debug_log', 'Debug log'); ?></summary>
 			<pre id="agent-admin-log" class="agent-admin-log"><?php echo $mbTextEsc('status_log_will_appear_here', 'Status log will appear here.'); ?></pre>
 		</details>
@@ -625,7 +544,7 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 			{
 				type: 'view',
 				key: 'main',
-				className: 'agent-admin-main'
+				className: 'mg-admin-table-view'
 			},
 			{
 				type: 'zone',
@@ -785,33 +704,16 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 		setLog(mbText('grid_refresh_is_not_available_please_refresh_the_page_manually', 'Grid refresh is not available. Please refresh the page manually.'));
 	}
 
-	function createPill(text) {
-		const pill = document.createElement('span');
-		pill.className = 'agent-admin-pill';
-		pill.textContent = getText(text);
-
-		return pill;
-	}
-
 	function renderPills(value) {
-		const wrapper = createElement('agent-admin-pill-row');
-		const items = String(value || '').split(',').map((item) => item.trim()).filter(Boolean);
-
-		if (items.length === 0) {
-			wrapper.appendChild(createPill('-'));
-			return wrapper;
-		}
-
-		items.forEach((item) => wrapper.appendChild(createPill(item)));
-
-		return wrapper;
+		return cellPresentation.createCellPills(value, { emptyText: '-' });
 	}
 
 	function renderAgent(value, row) {
 		const wrapper = createElement('agent-admin-cell-stack');
-		const main = createElement('agent-admin-cell-main', getText(row.label || row.agent_id));
-		const sub = createElement('agent-admin-cell-sub', getText(row.agent_id) + ' · ' + getText(row.enabled_label) +
-			(row.fixed ? ' · ' + mbText('fixed_agent', 'Fixed agent') : ''));
+		const main = createElement('agent-admin-cell-main');
+		main.appendChild(cellPresentation.createCellLabel(getText(row.label || row.agent_id), { icon: 'robot' }));
+		const sub = createElement('agent-admin-cell-sub', getText(row.agent_id) + (row.fixed ? ' · ' + mbText('fixed_agent', 'Fixed agent') : '') + ' ');
+		sub.appendChild(cellPresentation.createStatusPill(mbText(row.enabled ? 'enabled' : 'disabled', row.enabled ? 'Enabled' : 'Disabled'), row.enabled ? 'enabled' : 'disabled'));
 
 		wrapper.appendChild(main);
 		wrapper.appendChild(sub);
@@ -2345,7 +2247,10 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 		};
 	}
 
+	let cellPresentation;
+
 	async function initGrid(modularGridModule, modularDialogModule) {
+		cellPresentation = modularGridModule;
 		log('initGrid start');
 		initEditorDialog(modularDialogModule);
 		initRunnerDialog(modularDialogModule);
@@ -2357,6 +2262,7 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 			FiltersPlugin,
 			HeaderMenuPlugin,
 			InfoPlugin,
+			ActionStatusPlugin,
 			InfiniteScrollPlugin,
 			ModularGrid,
 			ResetPlugin,
@@ -2439,6 +2345,7 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 				FiltersPlugin,
 				HeaderMenuPlugin,
 				InfoPlugin,
+				ActionStatusPlugin,
 				ColumnVisibilityPlugin,
 				ResetPlugin,
 				RowActionsPlugin,
@@ -2499,10 +2406,13 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 					order: 10,
 					displayMode: 'loaded'
 				},
+				actionStatus: {
+					zone: 'statusZone',
+					element: document.querySelector(OUTPUT_SELECTOR)
+				},
 				rowActions: {
 					headerMenu: {
 						enabled: true,
-						buttonLabel: '...',
 						items: [
 							{
 								type: 'columnVisibility',
@@ -2679,6 +2589,11 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 	}
 
 	function setStartupStatus(message, details = '', isError = false) {
+		if (isError && grid) {
+			grid.destroy();
+			grid = null;
+		}
+
 		const root = document.querySelector(GRID_SELECTOR);
 		log('startup: ' + message, details || undefined);
 

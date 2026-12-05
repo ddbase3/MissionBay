@@ -485,3 +485,8 @@ The native profiles, `DirectCallOrchestratorProfile` and `ProgramToolLoopOrchest
 ## Phonetic encoders (5.0.1)
 
 The existing Cologne and Soundex v1 encoders delegate to PhpStack >= 5.1.0. Names, version identifiers, normalization and token formats are unchanged. No Qdrant reindex is needed for this extraction.
+
+
+### Administration UI layout
+
+The orchestrator, tool, memory and context profile lists use the common ModularGrid administrative table viewport. Domain actions precede search and reset in the first zone. Memory and context profile editors use ModularDialog with their existing record/save/delete service operations. Column sort choices are limited to the fields presented by each column.

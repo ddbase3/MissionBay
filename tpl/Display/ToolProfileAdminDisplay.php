@@ -39,93 +39,13 @@ $e = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES |
 		line-height: 1.45;
 	}
 
-	.tool-profile-admin-grid .tool-profile-admin-panel {
-		display: flex;
-		align-items: center;
-		flex-wrap: nowrap;
-		gap: 8px;
-		min-width: 0;
-		width: 100%;
-		padding: 8px 10px;
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-		overflow-x: auto;
-	}
 
-	.tool-profile-admin-grid .tool-profile-admin-panel--filters {
-		flex-wrap: wrap;
-		align-items: flex-start;
-		overflow-x: visible;
-	}
 
-	.tool-profile-admin-grid .tool-profile-admin-panel > * {
-		flex: 0 0 auto;
-	}
 
-	.tool-profile-admin-main {
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-		padding: 4px 0;
-	}
 
-	.tool-profile-admin-grid .mg-control-group {
-		flex-direction: row;
-		align-items: center;
-		gap: 6px;
-		min-width: auto;
-	}
 
-	.tool-profile-admin-grid .mg-label {
-		white-space: nowrap;
-		color: #666;
-		font-size: 12px;
-	}
 
-	.tool-profile-admin-grid .mg-inline-buttons {
-		flex-wrap: nowrap;
-	}
 
-	.tool-profile-admin-grid .mg-input,
-	.tool-profile-admin-grid .mg-select,
-	.tool-profile-admin-grid .mg-button {
-		min-height: 28px;
-		font-size: 13px;
-	}
-
-	.tool-profile-admin-grid input[type="search"].mg-input {
-		width: 300px;
-	}
-
-	.tool-profile-admin-grid .mg-select {
-		width: auto;
-		min-width: 96px;
-	}
-
-	.tool-profile-admin-grid .mg-table-scroll {
-		height: 540px;
-		overflow: auto;
-		padding-bottom: 4px;
-	}
-
-	.tool-profile-admin-grid .mg-table thead th {
-		position: sticky;
-		top: 0;
-		z-index: 12;
-		background: #fff;
-	}
-
-	.tool-profile-admin-grid .mg-table thead th.mg-cell-pinned {
-		z-index: 14;
-	}
-
-	.tool-profile-admin-grid .mg-table th,
-	.tool-profile-admin-grid .mg-table td {
-		padding: 6px 8px;
-		font-size: 13px;
-		vertical-align: top;
-	}
 
 	.tool-profile-admin-grid .mg-row-actions-cell,
 	.tool-profile-admin-grid .mg-row-actions-header {
@@ -168,30 +88,8 @@ $e = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES |
 		align-items: center;
 	}
 
-	.tool-profile-admin-pill {
-		display: inline-flex;
-		align-items: center;
-		padding: 1px 6px;
-		border: 1px solid #d6d6d6;
-		border-radius: 999px;
-		background: #fafafa;
-		font-size: 11px;
-		line-height: 1.35;
-		color: #444;
-		white-space: nowrap;
-	}
 
-	.tool-profile-admin-pill-enabled,
-	.tool-profile-admin-pill-mcp {
-		background: #eef7ee;
-		border-color: #bddfbd;
-	}
 
-	.tool-profile-admin-pill-disabled {
-		background: #f5eeee;
-		border-color: #e2c5c5;
-		color: #7a3333;
-	}
 
 	.tool-profile-admin-button {
 		appearance: none;
@@ -222,8 +120,7 @@ $e = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES |
 		background: #284f7c;
 	}
 
-	.tool-profile-admin-startup,
-	.tool-profile-admin-status {
+	.tool-profile-admin-startup {
 		margin-top: 12px;
 		padding: 8px 10px;
 		border: 1px solid #e2e2e2;
@@ -247,10 +144,6 @@ $e = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES |
 		margin: 8px 0 0 0;
 		white-space: pre-wrap;
 		word-break: break-word;
-	}
-
-	.tool-profile-admin-status strong {
-		color: #222;
 	}
 
 	.tool-profile-admin-log-details {
@@ -460,9 +353,6 @@ $e = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES |
 			grid-template-columns: 1fr;
 		}
 
-		.tool-profile-admin-grid .mg-table-scroll {
-			height: 420px;
-		}
 	}
 </style>
 
@@ -476,8 +366,8 @@ $e = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES |
 		<div id="tool-profile-admin-grid" class="tool-profile-admin-grid-shell">
 			<div class="tool-profile-admin-startup"><?php echo $mbTextEsc('loading_tool_profile_admin_display', 'Loading Tool Profile Admin display...'); ?></div>
 		</div>
-		<div id="tool-profile-admin-output" class="tool-profile-admin-status"><strong><?php echo $mbTextEsc('last_action', 'Last action:'); ?></strong> <?php echo $mbTextEsc('waiting_for_initialization', 'Waiting for initialization.'); ?></div>
-		<details class="tool-profile-admin-log-details">
+		<div id="tool-profile-admin-output" class="tool-profile-admin-status mg-action-status" role="status"><strong><?php echo $mbTextEsc('last_action', 'Last action:'); ?></strong> <?php echo $mbTextEsc('waiting_for_initialization', 'Waiting for initialization.'); ?></div>
+		<details class="tool-profile-admin-log-details" hidden>
 			<summary><?php echo $mbTextEsc('debug_log', 'Debug log'); ?></summary>
 			<pre id="tool-profile-admin-log" class="tool-profile-admin-log"><?php echo $mbTextEsc('status_log_will_appear_here', 'Status log will appear here.'); ?></pre>
 		</details>
@@ -639,7 +529,7 @@ const layout = {
 		{
 			type: 'view',
 			key: 'main',
-			className: 'tool-profile-admin-main'
+			className: 'mg-admin-table-view'
 		},
 		{
 			type: 'zone',
@@ -713,33 +603,14 @@ function createButton(className, text) {
 	return button;
 }
 
-function createPill(text, extraClass = '') {
-	const pill = document.createElement('span');
-	pill.className = ('tool-profile-admin-pill ' + extraClass).trim();
-	pill.textContent = getText(text);
-
-	return pill;
-}
-
 function renderPills(value) {
-	const wrapper = createElement('tool-profile-admin-pill-row');
-	const items = Array.isArray(value)
-		? value
-		: String(value || '').split(',').map((item) => item.trim()).filter(Boolean);
-
-	if (items.length === 0) {
-		wrapper.appendChild(createPill('-'));
-		return wrapper;
-	}
-
-	items.forEach((item) => wrapper.appendChild(createPill(item, 'tool-profile-admin-pill-' + String(item).toLowerCase())));
-
-	return wrapper;
+	return cellPresentation.createCellPills(value, { emptyText: '-' });
 }
 
 function renderProfile(value, row) {
 	const wrapper = createElement('tool-profile-admin-cell-stack');
-	const main = createElement('tool-profile-admin-cell-main', getText(row.label || row.profile_id));
+	const main = createElement('tool-profile-admin-cell-main');
+	main.appendChild(cellPresentation.createCellLabel(getText(row.label || row.profile_id), { icon: 'wrench' }));
 	const sub = createElement('tool-profile-admin-cell-sub', getText(row.profile_id));
 
 	wrapper.appendChild(main);
@@ -751,7 +622,8 @@ function renderProfile(value, row) {
 function renderUsage(value, row) {
 	const wrapper = createElement('tool-profile-admin-cell-stack');
 	const main = renderPills([row.internal_enabled ? 'internal' : '', row.mcp_enabled ? 'MCP' : ''].filter(Boolean));
-	const sub = createElement('tool-profile-admin-cell-sub', getText(row.enabled_label));
+	const sub = createElement('tool-profile-admin-cell-sub');
+	sub.appendChild(cellPresentation.createStatusPill(mbText(row.enabled ? 'enabled' : 'disabled', row.enabled ? 'Enabled' : 'Disabled'), row.enabled ? 'enabled' : 'disabled'));
 	wrapper.appendChild(main);
 	wrapper.appendChild(sub);
 	return wrapper;
@@ -1503,7 +1375,7 @@ function bindEditorEvents() {
 	});
 }
 
-function createProfileActionsPlugin() {
+function createProfileActionsPlugin(addControlIcon) {
 	return {
 		name: 'toolProfileActions',
 
@@ -1514,12 +1386,14 @@ function createProfileActionsPlugin() {
 					order: 5,
 					render() {
 						const wrapper = document.createElement('div');
-						wrapper.className = 'tool-profile-admin-top-actions';
+						wrapper.className = 'mg-inline-buttons';
 
-						const addButton = createButton('tool-profile-admin-button tool-profile-admin-button-primary', 'Add profile');
+						const addButton = createButton('mg-button tool-profile-admin-button-primary', mbText('add_custom_profile', 'Add profile'));
+						addControlIcon(addButton, 'plus-lg');
 						addButton.addEventListener('click', () => openNewProfileEditor());
 
-						const reloadButton = createButton('tool-profile-admin-button', mbText('reload', 'Reload'));
+						const reloadButton = createButton('mg-button', mbText('reload', 'Reload'));
+						addControlIcon(reloadButton, 'arrow-clockwise');
 						reloadButton.addEventListener('click', () => reloadProfileStore());
 
 						wrapper.appendChild(addButton);
@@ -1534,6 +1408,11 @@ function createProfileActionsPlugin() {
 }
 
 function setStartupStatus(message, details = '', isError = false) {
+	if (isError && grid) {
+		grid.destroy();
+		grid = null;
+	}
+
 	const root = document.querySelector(GRID_SELECTOR);
 
 	log('startup: ' + message, details || undefined);
@@ -1569,7 +1448,10 @@ async function importFirst(url, moduleLabel) {
 	}
 }
 
+let cellPresentation;
+
 async function initGrid(modularGridModule) {
+	cellPresentation = modularGridModule;
 	log('initGrid start');
 
 	let editorInitializationError = '';
@@ -1585,11 +1467,13 @@ async function initGrid(modularGridModule) {
 	}
 
 	const {
+		addControlIcon,
 		AjaxAdapter,
 		ColumnVisibilityPlugin,
 		FiltersPlugin,
 		HeaderMenuPlugin,
 		InfoPlugin,
+		ActionStatusPlugin,
 		InfiniteScrollPlugin,
 		ModularGrid,
 		ResetPlugin,
@@ -1667,11 +1551,12 @@ async function initGrid(modularGridModule) {
 			direction: 'asc'
 		},
 		plugins: [
-			createProfileActionsPlugin(),
+			createProfileActionsPlugin(addControlIcon),
 			SearchPlugin,
 			FiltersPlugin,
 			HeaderMenuPlugin,
 			InfoPlugin,
+			ActionStatusPlugin,
 			ColumnVisibilityPlugin,
 			ResetPlugin,
 			RowActionsPlugin,
@@ -1690,19 +1575,19 @@ async function initGrid(modularGridModule) {
 				order: 10,
 				stateKey: 'filters',
 				showClearButton: true,
-				clearLabel: 'Clear filters',
+				clearLabel: mbStringSet('cs_grid_').clearFilters,
 				fields: [
 					{
 						key: 'internal_enabled',
 						label: mbText('internal', 'Internal'),
 						type: 'select',
-						options: BOOLEAN_FILTER_OPTIONS
+						options: BOOLEAN_FILTER_OPTIONS.map(option => ({ ...option, label: mbText('internal', 'Internal') + ': ' + option.label }))
 					},
 					{
 						key: 'mcp_enabled',
 						label: mbText('mcp', 'MCP'),
 						type: 'select',
-						options: BOOLEAN_FILTER_OPTIONS
+						options: BOOLEAN_FILTER_OPTIONS.map(option => ({ ...option, label: mbText('mcp', 'MCP') + ': ' + option.label }))
 					},
 					{
 						key: 'enabled',
@@ -1731,16 +1616,19 @@ async function initGrid(modularGridModule) {
 				order: 10,
 				displayMode: 'loaded'
 			},
+			actionStatus: {
+				zone: 'statusZone',
+				element: document.querySelector(OUTPUT_SELECTOR)
+			},
 			rowActions: {
 				headerMenu: {
 					enabled: true,
-					buttonLabel: '...',
 					items: [
 						{
 							type: 'columnVisibility',
 							label: mbText('columns', 'Columns'),
 							showReset: true,
-							resetLabel: 'Reset columns'
+							resetLabel: mbStringSet('cs_grid_').resetColumns
 						}
 					]
 				},
@@ -1856,8 +1744,8 @@ async function initGrid(modularGridModule) {
 				label: mbText('enabled', 'Enabled'),
 				width: 120,
 				visible: false,
-				render(value) {
-					return renderPills(value);
+				render(value, row) {
+					return cellPresentation.createStatusPill(mbText(row.enabled ? 'enabled' : 'disabled', row.enabled ? 'Enabled' : 'Disabled'), row.enabled ? 'enabled' : 'disabled');
 				}
 			},
 			{

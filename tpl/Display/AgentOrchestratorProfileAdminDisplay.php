@@ -22,29 +22,16 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 	.orchestrator-profile-shell { max-width: 1700px; }
 	.orchestrator-profile-shell h1 { margin: 0 0 8px; font-size: 24px; font-weight: 600; }
 	.orchestrator-profile-shell > p { max-width: 1100px; color: #555; line-height: 1.45; }
-	.orchestrator-profile-actions { display: flex; gap: 8px; margin: 12px 0; }
 	.orchestrator-profile-button { border: 1px solid #cfcfcf; border-radius: 4px; background: #fff; min-height: 30px; padding: 4px 10px; cursor: pointer; }
-	.orchestrator-profile-button-primary { background: #2f5d91; border-color: #2f5d91; color: #fff; }
-	.orchestrator-profile-main { border: 1px solid #e2e2e2; border-radius: 8px; background: #fff; padding: 4px 0; }
-	.orchestrator-profile-grid .orchestrator-profile-panel { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; min-width: 0; width: 100%; padding: 8px 10px; border: 1px solid #e2e2e2; border-radius: 8px; background: #fff; overflow-x: auto; }
-	.orchestrator-profile-grid .orchestrator-profile-panel > * { flex: 0 0 auto; }
-	.orchestrator-profile-grid .mg-control-group { flex-direction: row; align-items: center; gap: 6px; min-width: auto; }
-	.orchestrator-profile-grid .mg-label { white-space: nowrap; color: #666; font-size: 12px; }
-	.orchestrator-profile-grid .mg-inline-buttons { flex-wrap: nowrap; }
-	.orchestrator-profile-grid .mg-input, .orchestrator-profile-grid .mg-select, .orchestrator-profile-grid .mg-button { min-height: 28px; font-size: 13px; }
-	.orchestrator-profile-grid input[type="search"].mg-input { width: 300px; }
-	.orchestrator-profile-grid .mg-select { width: auto; min-width: 105px; }
-	.orchestrator-profile-grid .mg-table-scroll { height: 540px; overflow: auto; }
-	.orchestrator-profile-grid .mg-table thead th { position: sticky; top: 0; z-index: 12; background: #fff; }
-	.orchestrator-profile-grid .mg-table th, .orchestrator-profile-grid .mg-table td { padding: 6px 8px; font-size: 13px; vertical-align: top; }
+	.orchestrator-profile-button-primary, .orchestrator-profile-grid .mg-button.orchestrator-profile-button-primary { background: #2f5d91; border-color: #2f5d91; color: #fff; }
+	.orchestrator-profile-grid .orchestrator-profile-panel:not(.mg-zone) { padding: 8px 10px; border: 1px solid #e2e2e2; border-radius: 8px; }
 	.orchestrator-profile-cell { display: grid; gap: 2px; min-width: 0; }
 	.orchestrator-profile-cell-main { font-weight: 600; overflow-wrap: anywhere; }
 	.orchestrator-profile-cell-sub { color: #666; font-size: 12px; overflow-wrap: anywhere; }
 	.orchestrator-profile-pills { display: flex; flex-wrap: wrap; gap: 4px; }
-	.orchestrator-profile-pill { display: inline-flex; padding: 1px 6px; border: 1px solid #d6d6d6; border-radius: 999px; background: #fafafa; font-size: 11px; }
-	.orchestrator-profile-pill-enabled, .orchestrator-profile-pill-built-in { background: #eef7ee; border-color: #bddfbd; }
-	.orchestrator-profile-pill-disabled { background: #f5eeee; border-color: #e2c5c5; color: #7a3333; }
-	.orchestrator-profile-status { margin-top: 12px; padding: 8px 10px; border: 1px solid #e2e2e2; border-radius: 8px; background: #fff; font-size: 13px; }
+
+
+
 	.orchestrator-profile-startup-error { border-color: #e4b9b9; background: #fff0f0; color: #8a1f1f; }
 	.orchestrator-profile-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 	.orchestrator-profile-field-full { grid-column: 1 / -1; }
@@ -68,7 +55,6 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 	.orchestrator-profile-dialog-surface .md-shell-body { display: grid; gap: 12px; }
 	@media (max-width: 900px) {
 		.orchestrator-profile-form, .orchestrator-profile-detail, .orchestrator-profile-checks { grid-template-columns: 1fr; }
-		.orchestrator-profile-grid .mg-table-scroll { height: 420px; }
 	}
 </style>
 
@@ -77,12 +63,9 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 	<p>
 		Configure safe orchestration modes, limits and optional stages. The core stage order is fixed by MissionBay and cannot be reordered in this UI.
 	</p>
-	<div class="orchestrator-profile-actions">
-		<button type="button" id="orchestrator-profile-add" class="orchestrator-profile-button orchestrator-profile-button-primary"><?php echo $mbTextEsc('add_custom_profile', 'Add custom profile'); ?></button>
-		<button type="button" id="orchestrator-profile-reload" class="orchestrator-profile-button"><?php echo $mbTextEsc('reload', 'Reload'); ?></button>
-	</div>
+
 	<div id="orchestrator-profile-grid" class="orchestrator-profile-grid"><div class="orchestrator-profile-panel"><?php echo $mbTextEsc('loading_profiles', 'Loading profiles...'); ?></div></div>
-	<div id="orchestrator-profile-status" class="orchestrator-profile-status"><strong><?php echo $mbTextEsc('last_action', 'Last action:'); ?></strong> <?php echo $mbTextEsc('waiting_for_initialization', 'Waiting for initialization.'); ?></div>
+	<div id="orchestrator-profile-status" class="orchestrator-profile-status mg-action-status" role="status"><strong><?php echo $mbTextEsc('last_action', 'Last action:'); ?></strong> <?php echo $mbTextEsc('waiting_for_initialization', 'Waiting for initialization.'); ?></div>
 </div>
 
 <template id="orchestrator-profile-editor-template">
@@ -210,6 +193,7 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 		governed: { max_tool_loops: 10, deliberate_planning: false, capability_discovery: true, capability_selection: true, ai_capability_selection: false, context_compaction: true, semantic_verification: true, selection_strategy: 'hybrid', selection_unit: 'function', max_tools: 16, max_sources: 8, select_all_threshold: 16, semantic_candidate_tools: 48, semantic_max_prompt_characters: 48000, sticky: true, model_decision_strategy: 'ai-guarded-model-decision', model_decision_repair_enabled: true, model_decision_confidence_threshold: 0.7 },
 	};
 	let grid = null;
+	let cellPresentation;
 	let dialog = null;
 	let editorContent = null;
 	let currentRecord = null;
@@ -231,26 +215,24 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 		return node;
 	}
 	function pill(value) {
-		const node = document.createElement('span');
-		node.className = 'orchestrator-profile-pill orchestrator-profile-pill-' + String(value || '').toLowerCase().replace(/[^a-z0-9_-]+/g, '-');
-		node.textContent = text(value);
-		return node;
+		return cellPresentation.createCellPill(text(value));
 	}
 	function pills(values) {
-		const wrapper = element('orchestrator-profile-pills');
-		(Array.isArray(values) ? values : [values]).filter(Boolean).forEach((value) => wrapper.appendChild(pill(value)));
-		if (!wrapper.children.length) wrapper.appendChild(pill('-'));
-		return wrapper;
+		return cellPresentation.createCellPills(Array.isArray(values) ? values : [values], { emptyText: '-' });
 	}
 	function renderProfile(value, row) {
 		const wrapper = element('orchestrator-profile-cell');
-		wrapper.appendChild(element('orchestrator-profile-cell-main', text(row.label || row.profile_id)));
+		const main = element('orchestrator-profile-cell-main');
+		main.appendChild(cellPresentation.createCellLabel(text(row.label || row.profile_id), { icon: 'diagram-3' }));
+		wrapper.appendChild(main);
 		wrapper.appendChild(element('orchestrator-profile-cell-sub', text(row.profile_id)));
 		return wrapper;
 	}
 	function renderMode(value, row) {
 		const wrapper = element('orchestrator-profile-cell');
-		wrapper.appendChild(pills([row.mode, row.builtin_label, row.enabled_label]));
+		const badges = pills([row.mode, row.builtin_label]);
+		badges.appendChild(cellPresentation.createStatusPill(mbText(row.enabled ? 'enabled' : 'disabled', row.enabled ? 'Enabled' : 'Disabled'), row.enabled ? 'enabled' : 'disabled'));
+		wrapper.appendChild(badges);
 		wrapper.appendChild(element('orchestrator-profile-cell-sub', text(row.description, 'No description')));
 		return wrapper;
 	}
@@ -526,7 +508,8 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 	async function init() {
 		try {
 			const [gridModule, dialogModule] = await Promise.all([importModule(GRID_JS), importModule(DIALOG_JS)]);
-			const { AjaxAdapter, FiltersPlugin, HeaderMenuPlugin, InfoPlugin, InfiniteScrollPlugin, ModularGrid, ResetPlugin, RowActionsPlugin, RowDetailPlugin, SearchPlugin } = gridModule;
+			cellPresentation = gridModule;
+			const { addControlIcon, AjaxAdapter, ColumnVisibilityPlugin, FiltersPlugin, HeaderMenuPlugin, InfoPlugin, ActionStatusPlugin, InfiniteScrollPlugin, ModularGrid, ResetPlugin, RowActionsPlugin, RowDetailPlugin, SearchPlugin } = gridModule;
 			if (!AjaxAdapter || !ModularGrid || !dialogModule.createStandardDialog) throw new Error('Required ClientStack exports are missing.');
 			dialog = dialogModule.createStandardDialog({ strings: mbStringSet('cs_dialog_'), id: 'orchestrator-profile-dialog', className: 'orchestrator-profile-dialog', surfaceClassName: 'orchestrator-profile-dialog-surface', size: 'large', title: mbText('orchestrator_profile', 'Orchestrator profile'), content: getEditorContent(), status: '', closeButtonPlugin: { label: mbText('close', 'Close') }, statusPlugin: { renderEmpty: false }, buttons: [] });
 			dialog.init();
@@ -543,19 +526,48 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 				const state = grid ? grid.getState() : {};
 				return { mode: 'page', page: request.page || 1, pageSize: request.pageSize || BATCH_SIZE, search: request.search || '', sort: [{ key: request.sortKey || 'profile_id', dir: request.sortDirection || 'asc' }], filters: state.filters || {} };
 			} });
+			const profileActions = {
+				name: 'orchestratorProfileActions',
+				layoutContributions: [{
+					zone: 'topLine', order: 5,
+					render() {
+						const wrapper = element('mg-inline-buttons');
+						const add = document.createElement('button');
+						add.type = 'button';
+						add.className = 'mg-button orchestrator-profile-button-primary';
+						add.textContent = mbText('add_custom_profile', 'Add custom profile');
+						add.addEventListener('click', () => { openEditor({ mode: 'standard', enabled: true }); applyModeDefaults(getEditorForm()); });
+						const reload = document.createElement('button');
+						reload.type = 'button';
+						reload.className = 'mg-button';
+						reload.textContent = mbText('reload', 'Reload');
+						reload.addEventListener('click', async () => {
+							try {
+								const response = await postJson({ mode: 'reload' });
+								if (!response.ok) throw new Error(response.error);
+								await refreshGrid();
+								setStatus(mbText('profile_store_reloaded', 'Profile store reloaded.'));
+							} catch (error) { setStatus(error.message); }
+						});
+						wrapper.append(addControlIcon(add, 'plus-lg'), addControlIcon(reload, 'arrow-clockwise'));
+						return wrapper;
+					}
+				}]
+			};
 			grid = new ModularGrid(GRID_SELECTOR, {
 			strings: mbStringSet('cs_grid_'),
-				layout: { type: 'stack', children: [{ type: 'zone', key: 'topLine', className: 'orchestrator-profile-panel' }, { type: 'zone', key: 'filterLine', className: 'orchestrator-profile-panel' }, { type: 'view', key: 'main', className: 'orchestrator-profile-main' }, { type: 'zone', key: 'status', className: 'orchestrator-profile-panel' }] },
+				layout: { type: 'stack', children: [{ type: 'zone', key: 'topLine', className: 'orchestrator-profile-panel' }, { type: 'zone', key: 'filterLine', className: 'orchestrator-profile-panel' }, { type: 'view', key: 'main', className: 'mg-admin-table-view' }, { type: 'zone', key: 'status', className: 'orchestrator-profile-panel' }] },
 				adapter, dataMode: 'server', server: { searchDebounceMs: 220, watchStateKeys: ['query', 'filters'] }, features: { paging: false }, pageSize: BATCH_SIZE, sort: { key: 'profile_id', direction: 'asc' },
-				plugins: [SearchPlugin, FiltersPlugin, HeaderMenuPlugin, InfoPlugin, ResetPlugin, RowActionsPlugin, RowDetailPlugin, InfiniteScrollPlugin].filter(Boolean),
+				plugins: [profileActions, SearchPlugin, FiltersPlugin, HeaderMenuPlugin, InfoPlugin, ActionStatusPlugin, ColumnVisibilityPlugin, ResetPlugin, RowActionsPlugin, RowDetailPlugin, InfiniteScrollPlugin].filter(Boolean),
 				pluginOptions: {
 					search: { zone: 'topLine', order: 10, label: mbText('search', 'Search'), placeholder: mbText('search_profiles_and_stages', 'Search profiles and stages') },
 					filters: { zone: 'filterLine', order: 10, stateKey: 'filters', showClearButton: true, fields: [
 						{ key: 'mode', label: mbText('mode', 'Mode'), type: 'select', options: [{ value: '', label: mbText('all_modes', 'All modes') }, { value: 'simple', label: mbText('simple', 'Simple') }, { value: 'standard', label: mbText('standard', 'Standard') }, { value: 'governed', label: mbText('governed', 'Governed') }] },
 						{ key: 'enabled', label: mbText('state', 'State'), type: 'select', options: [{ value: '', label: mbText('all_states', 'All states') }, { value: '1', label: mbText('enabled', 'Enabled') }, { value: '0', label: mbText('disabled', 'Disabled') }] }
 					] },
-					reset: { zone: 'topLine', order: 20, label: mbText('reset', 'Reset'), sections: ['query', 'filters', 'detailView'] }, info: { zone: 'status', order: 10, displayMode: 'loaded' },
-					rowActions: { items: [
+					reset: { zone: 'topLine', order: 20, label: mbText('reset', 'Reset'), sections: ['query', 'filters', 'columns', 'detailView'] }, info: { zone: 'status', order: 10, displayMode: 'loaded' }, actionStatus: { zone: 'status', element: document.querySelector('#orchestrator-profile-status') },
+					columnVisibility: { zone: '' },
+					rowActions: { headerMenu: { enabled: true, items: [{ type: 'columnVisibility', label: mbText('cs_grid_columns', 'Columns'), showReset: true, resetLabel: mbText('cs_grid_resetColumns', 'Reset columns') }] }, items: [
 						{ key: 'edit', label: mbText('open_profile', 'Open profile'), onClick(context) { openRow(context.row).catch((error) => setStatus(error.message)); } },
 						{ key: 'duplicate', label: mbText('duplicate_profile', 'Duplicate profile'), onClick(context) { loadRowRecord(context.row).then((record) => openEditor(duplicateRecord(record))).catch((error) => setStatus(error.message)); } },
 						{ key: 'delete', label: mbText('delete_custom_profile', 'Delete custom profile'), onClick(context) { deleteRecord(context.row.profile_id).catch((error) => setStatus(error.message)); } }
@@ -572,11 +584,13 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 					{ key: 'selection_strategy', label: mbText('tool_selection', 'Tool selection'), width: 230, render: renderSelection }
 				]
 			});
-			grid.init();
-			document.querySelector('#orchestrator-profile-add').addEventListener('click', () => { const record = { mode: 'standard', enabled: true }; openEditor(record); applyModeDefaults(getEditorForm()); });
-			document.querySelector('#orchestrator-profile-reload').addEventListener('click', async () => { const response = await postJson({ mode: 'reload' }); if (!response.ok) throw new Error(response.error); await refreshGrid(); setStatus(mbText('profile_store_reloaded', 'Profile store reloaded.')); });
+			await grid.init();
 			setStatus(mbText('initialized', 'Initialized.'));
 		} catch (error) {
+			if (grid) {
+				grid.destroy();
+				grid = null;
+			}
 			const root = document.querySelector(GRID_SELECTOR);
 			root.replaceChildren(element('orchestrator-profile-panel orchestrator-profile-startup-error', error.message || String(error)));
 			setStatus(mbText('initialization_failed', 'Initialization failed.'));

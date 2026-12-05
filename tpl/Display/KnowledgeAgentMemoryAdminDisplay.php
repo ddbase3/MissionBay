@@ -9,16 +9,15 @@ $resolve = $this->_['resolve'];
 
 $modularGridCssUrl = (string) $resolve('plugin/ClientStack/assets/modulargrid/styles/modulargrid.css');
 $modularGridJsUrl = (string) $resolve('plugin/ClientStack/assets/modulargrid/index.js');
-$chronoPickerCssUrl = (string) $resolve('plugin/ClientStack/assets/chronopicker/styles/chronopicker.css');
-$chronoPickerJsUrl = (string) $resolve('plugin/ClientStack/assets/chronopicker/index.js');
 $jsonLensCssUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/styles/jsonlens.css');
 $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js');
 ?>
 <link rel="stylesheet" href="<?php echo htmlspecialchars($modularGridCssUrl, ENT_QUOTES); ?>" />
-<link rel="stylesheet" href="<?php echo htmlspecialchars($chronoPickerCssUrl, ENT_QUOTES); ?>" />
 <link rel="stylesheet" href="<?php echo htmlspecialchars($jsonLensCssUrl, ENT_QUOTES); ?>" />
 
 <style>
+	.knowledge-agent-memory-main { --mg-table-max-height: 570px; --mg-table-max-height-narrow: 430px; }
+
 	.knowledge-agent-memory-shell {
 		max-width: 1700px;
 	}
@@ -37,59 +36,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		line-height: 1.45;
 	}
 
-	.knowledge-agent-memory-grid .knowledge-agent-memory-panel {
-		display: flex;
-		align-items: center;
-		flex-wrap: nowrap;
-		gap: 8px;
-		min-width: 0;
-		width: 100%;
-		padding: 8px 10px;
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-		overflow-x: auto;
-	}
-
-	.knowledge-agent-memory-grid .knowledge-agent-memory-panel--filters {
-		flex-wrap: wrap;
-		align-items: flex-start;
-		overflow-x: visible;
-	}
-
-	.knowledge-agent-memory-grid .knowledge-agent-memory-panel--filters .mg-control-group {
-		flex-wrap: wrap;
-		align-items: center;
-		row-gap: 8px;
-	}
-
-	.knowledge-agent-memory-grid .knowledge-agent-memory-panel > * {
-		flex: 0 0 auto;
-	}
-
-	.knowledge-agent-memory-grid .knowledge-agent-memory-main {
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-		padding: 4px 0;
-	}
-
-	.knowledge-agent-memory-grid .mg-control-group {
-		flex-direction: row;
-		align-items: center;
-		gap: 6px;
-		min-width: auto;
-	}
-
-	.knowledge-agent-memory-grid .mg-label {
-		white-space: nowrap;
-		color: #666;
-		font-size: 12px;
-	}
-
-	.knowledge-agent-memory-grid .mg-inline-buttons {
-		flex-wrap: nowrap;
-	}
 
 	.knowledge-agent-memory-grid .mg-input,
 	.knowledge-agent-memory-grid .mg-select,
@@ -111,11 +57,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		min-width: 128px;
 	}
 
-	.knowledge-agent-memory-grid .mg-table-scroll {
-		height: 570px;
-		overflow: auto;
-		padding-bottom: 4px;
-	}
 
 	.knowledge-agent-memory-grid .mg-table thead th {
 		position: sticky;
@@ -162,72 +103,13 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		align-items: center;
 	}
 
-	.knowledge-agent-memory-pill {
-		display: inline-flex;
-		align-items: center;
-		padding: 1px 6px;
-		border: 1px solid #d6d6d6;
-		border-radius: 999px;
-		background: #fafafa;
-		font-size: 11px;
-		line-height: 1.35;
-		color: #444;
-		white-space: nowrap;
-	}
 
-	.knowledge-agent-memory-pill-strong {
-		background: #f0f0f0;
-		color: #222;
-		border-color: #cfcfcf;
-	}
 
-	.knowledge-agent-memory-pill-type-task {
-		background: #f4f1ff;
-		border-color: #d8cdf6;
-	}
 
-	.knowledge-agent-memory-pill-type-episodic {
-		background: #fff7e8;
-		border-color: #ead6a8;
-	}
 
-	.knowledge-agent-memory-pill-type-semantic {
-		background: #edf6ff;
-		border-color: #c3dff5;
-	}
 
-	.knowledge-agent-memory-pill-type-procedural {
-		background: #eef7ee;
-		border-color: #bddfbd;
-	}
 
-	.knowledge-agent-memory-pill-status-deleted,
-	.knowledge-agent-memory-pill-status-inactive {
-		background: #f2f2f2;
-		border-color: #d4d4d4;
-		color: #666;
-	}
 
-	.knowledge-agent-memory-pill-status-locked,
-	.knowledge-agent-memory-pill-status-expired {
-		background: #fff0f0;
-		border-color: #e4b9b9;
-		color: #8a1f1f;
-	}
-
-	.knowledge-agent-memory-output {
-		margin-top: 12px;
-		padding: 8px 10px;
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-		font-size: 13px;
-		color: #555;
-	}
-
-	.knowledge-agent-memory-output strong {
-		color: #222;
-	}
 
 	.knowledge-agent-memory-detail {
 		min-width: 0;
@@ -409,8 +291,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		font-size: 12px;
 	}
 
-
-
 	.knowledge-agent-memory-summary-cell {
 		display: grid;
 		gap: 4px;
@@ -455,34 +335,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 	.knowledge-agent-memory-summary-toggle:focus-visible {
 		outline: 2px solid #86a8cf;
 		outline-offset: 2px;
-	}
-
-	.knowledge-agent-memory-filter-picker {
-		order: -100;
-	}
-
-	.knowledge-agent-memory-filter-picker .mg-select {
-		min-width: 170px;
-	}
-
-	.knowledge-agent-memory-optional-filter-remove {
-		appearance: none;
-		border: 1px solid #d4d4d4;
-		border-radius: 999px;
-		background: #fff;
-		color: #555;
-		cursor: pointer;
-		font: inherit;
-		font-size: 11px;
-		line-height: 1;
-		min-height: 22px;
-		min-width: 22px;
-		padding: 0 6px;
-	}
-
-	.knowledge-agent-memory-optional-filter-remove:hover {
-		background: #f5f5f5;
-		color: #222;
 	}
 
 	.knowledge-agent-memory-grid .mg-text-toggle,
@@ -688,9 +540,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 			font-size: 21px;
 		}
 
-		.knowledge-agent-memory-grid .mg-table-scroll {
-			height: 430px;
-		}
 	}
 </style>
 
@@ -702,7 +551,7 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 
 	<div class="knowledge-agent-memory-grid">
 		<div id="knowledge-agent-memory-grid"></div>
-		<div id="knowledge-agent-memory-output" class="knowledge-agent-memory-output"></div>
+		<div id="knowledge-agent-memory-output" class="knowledge-agent-memory-output mg-action-status" role="status"></div>
 	</div>
 </div>
 
@@ -779,9 +628,10 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 	const {                AjaxAdapter,
 		BulkActionsPlugin,
 		ColumnVisibilityPlugin,
-		FiltersPlugin,
+		CompactFiltersPlugin,
 		HeaderMenuPlugin,
 		InfoPlugin,
+		ActionStatusPlugin,
 		InfiniteScrollPlugin,
 		ModularGrid,
 		ResetPlugin,
@@ -791,13 +641,7 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		SelectionPlugin,
 		SessionStoragePlugin
 	} = modularGridModule;
-	const chronoPickerModule = await import(new URL(<?php echo json_encode($chronoPickerJsUrl, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>, document.baseURI).href);
 
-	const {                ChronoPicker,
-		DatePickerPlugin,
-		DateTimePlugin,
-		KeyboardPlugin
-	} = chronoPickerModule;
 	const jsonLensModule = await import(new URL(<?php echo json_encode($jsonLensJsUrl, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>, document.baseURI).href);
 
 	const {                JsonLens,
@@ -818,26 +662,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 	const SCOPE_OPTIONS = <?php echo json_encode($this->_['scopeOptions'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
 	const BATCH_SIZE = 50;
 	const JSON_DETAIL_LABELS = new Set([mbText('meta_json', 'Meta JSON')]);
-	const CHRONO_FILTER_FIELDS = [
-		{ key: 'created_from', label: mbText('created_from', 'Created from') },
-		{ key: 'created_to', label: mbText('created_to', 'Created to') },
-		{ key: 'updated_from', label: mbText('updated_from', 'Updated from') },
-		{ key: 'updated_to', label: mbText('updated_to', 'Updated to') }
-	];
-	const FILTER_FIELDS = [
-		{ key: 'memory_type', label: mbText('type', 'Type'), defaultValue: '', alwaysVisible: true },
-		{ key: 'status', label: mbText('status', 'Status'), defaultValue: '' },
-		{ key: 'deleted', label: mbText('deleted', 'Deleted'), defaultValue: 'active', alwaysVisible: true },
-		{ key: 'tag', label: mbText('tag', 'Tag'), defaultValue: '' }
-	];
-	const OPTIONAL_FILTER_FIELDS = FILTER_FIELDS.filter((field) => !field.alwaysVisible);
-	const FILTER_DEFAULTS = FILTER_FIELDS.reduce((carry, field) => {
-		carry[field.key] = field.defaultValue || '';
-		return carry;
-	}, {});
-
-	const chronoPickerBindings = new Map();
-	const visibleOptionalFilters = new Set();
 	let grid = null;
 
 	const SORT_TYPES = {
@@ -880,7 +704,7 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 			{
 				type: 'view',
 				key: 'main',
-				className: 'knowledge-agent-memory-main'
+				className: 'knowledge-agent-memory-main mg-admin-table-view'
 			},
 			{
 				type: 'zone',
@@ -953,32 +777,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		return numeric.toFixed(4);
 	}
 
-	function getTypeClass(memoryType) {
-		return 'knowledge-agent-memory-pill-type-' + String(memoryType || '').toLowerCase();
-	}
-
-	function getStatusClass(row) {
-		if (row && row.is_deleted) {
-			return 'knowledge-agent-memory-pill-status-deleted';
-		}
-
-		if (row && row.is_locked) {
-			return 'knowledge-agent-memory-pill-status-locked';
-		}
-
-		if (row && row.is_expired) {
-			return 'knowledge-agent-memory-pill-status-expired';
-		}
-
-		const normalized = String(row && row.status || '').toLowerCase();
-
-		if (normalized === 'inactive') {
-			return 'knowledge-agent-memory-pill-status-inactive';
-		}
-
-		return '';
-	}
-
 	function buildFilterPayload(filters) {
 		const result = {};
 
@@ -1008,12 +806,8 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		return element;
 	}
 
-	function createPill(text, className = '') {
-		const pill = document.createElement('span');
-		pill.className = ('knowledge-agent-memory-pill ' + className).trim();
-		pill.textContent = text;
-
-		return pill;
+	function createPill(text) {
+		return modularGridModule.createCellPill(text);
 	}
 
 	function appendLimitedPills(wrapper, values, maxCount) {
@@ -1104,19 +898,19 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 
 	function renderTypeStatus(value, row) {
 		const wrapper = createElement('knowledge-agent-memory-pill-row');
-		wrapper.appendChild(createPill(getText(row.memory_type), ('knowledge-agent-memory-pill-strong ' + getTypeClass(row.memory_type)).trim()));
-		wrapper.appendChild(createPill(getText(row.status), ('knowledge-agent-memory-pill-strong ' + getStatusClass(row)).trim()));
+		wrapper.appendChild(createPill(getText(row.memory_type)));
+		wrapper.appendChild(modularGridModule.createStatusPill(getText(row.status), row.is_deleted ? 'deleted' : row.is_locked ? 'locked' : row.is_expired ? 'expired' : row.status));
 
 		if (row.memory_subtype) {
 			wrapper.appendChild(createPill(row.memory_subtype));
 		}
 
 		if (row.is_deleted) {
-			wrapper.appendChild(createPill('deleted', 'knowledge-agent-memory-pill-status-deleted'));
+			wrapper.appendChild(modularGridModule.createStatusPill('deleted', 'deleted'));
 		}
 
 		if (row.is_expired) {
-			wrapper.appendChild(createPill('expired', 'knowledge-agent-memory-pill-status-expired'));
+			wrapper.appendChild(modularGridModule.createStatusPill('expired', 'expired'));
 		}
 
 		return wrapper;
@@ -1148,7 +942,7 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 
 	function renderFlags(value, row) {
 		const wrapper = createElement('knowledge-agent-memory-pill-row');
-		wrapper.appendChild(createPill(row.is_locked ? 'locked' : 'unlocked', row.is_locked ? 'knowledge-agent-memory-pill-status-locked' : ''));
+		wrapper.appendChild(modularGridModule.createStatusPill(row.is_locked ? 'locked' : 'unlocked', row.is_locked ? 'locked' : 'active'));
 		wrapper.appendChild(createPill(row.is_mutable_by_llm ? 'mutable' : 'immutable'));
 		wrapper.appendChild(createPill(row.is_deletable_by_llm ? 'deletable' : 'not deletable'));
 
@@ -1989,447 +1783,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		await refreshGrid();
 	}
 
-	function findChronoFilterInput(root, field, fallbackIndex) {
-		const exactSelector = [
-			'name="' + field.key + '"',
-			'data-key="' + field.key + '"',
-			'data-filter-key="' + field.key + '"',
-			'data-field-key="' + field.key + '"'
-		].map((part) => 'input[' + part + ']').join(',');
-		const exactInput = root.querySelector(exactSelector);
-
-		if (exactInput instanceof HTMLInputElement) {
-			return exactInput;
-		}
-
-		const groups = Array.from(root.querySelectorAll('.mg-control-group, label'));
-		for (const group of groups) {
-			const label = group.querySelector('.mg-label');
-			const labelText = label ? label.textContent.trim() : '';
-
-			if (labelText === field.label) {
-				const input = group.querySelector('input.mg-input, input');
-
-				if (input instanceof HTMLInputElement) {
-					return input;
-				}
-			}
-		}
-
-		const dateInputs = Array.from(root.querySelectorAll('input.mg-input, input')).filter((input) => {
-			if (!(input instanceof HTMLInputElement)) {
-				return false;
-			}
-
-			return String(input.placeholder || '').includes('YYYY-MM-DD');
-		});
-
-		return dateInputs[fallbackIndex] || null;
-	}
-
-	function dispatchFilterInputChanged(input) {
-		input.dispatchEvent(new Event('input', { bubbles: true }));
-		input.dispatchEvent(new Event('change', { bubbles: true }));
-	}
-
-	function repositionChronoPicker(binding) {
-		if (!binding || !binding.input || !binding.picker) {
-			return;
-		}
-
-		if (!binding.input.isConnected) {
-			destroyChronoPickerBinding(binding.fieldKey);
-			return;
-		}
-
-		const state = typeof binding.picker.getState === 'function'
-			? binding.picker.getState()
-			: null;
-
-		if (!state || state.open !== true) {
-			return;
-		}
-
-		if (typeof binding.picker.positionPopover === 'function') {
-			binding.picker.positionPopover();
-		}
-	}
-
-	function destroyChronoPickerBinding(fieldKey) {
-		const binding = chronoPickerBindings.get(fieldKey);
-
-		if (!binding) {
-			return;
-		}
-
-		if (binding.commitTimer) {
-			window.clearTimeout(binding.commitTimer);
-		}
-
-		window.removeEventListener('resize', binding.repositionHandler);
-		document.removeEventListener('scroll', binding.repositionHandler, true);
-
-		if (binding.picker && typeof binding.picker.destroy === 'function') {
-			binding.picker.destroy();
-		}
-
-		if (binding.input) {
-			delete binding.input.dataset.knowledgeAgentMemoryChronoPicker;
-			delete binding.input._knowledgeAgentMemoryChronoPicker;
-		}
-
-		chronoPickerBindings.delete(fieldKey);
-	}
-
-	function cleanupChronoPickerBindings() {
-		Array.from(chronoPickerBindings.values()).forEach((binding) => {
-			if (!binding.input || !binding.input.isConnected) {
-				destroyChronoPickerBinding(binding.fieldKey);
-			}
-		});
-	}
-
-	function scheduleChronoPickerFilterCommit(binding) {
-		if (!binding || !binding.input || !binding.input.isConnected) {
-			return;
-		}
-
-		if (binding.commitTimer) {
-			window.clearTimeout(binding.commitTimer);
-		}
-
-		binding.commitTimer = window.setTimeout(() => {
-			binding.commitTimer = null;
-			dispatchFilterInputChanged(binding.input);
-		}, 80);
-	}
-
-	function bindChronoPickerInput(root, field, index) {
-		const input = findChronoFilterInput(root, field, index);
-
-		if (!(input instanceof HTMLInputElement)) {
-			return false;
-		}
-
-		const existingBinding = chronoPickerBindings.get(field.key);
-		if (existingBinding && existingBinding.input === input) {
-			return false;
-		}
-
-		if (existingBinding) {
-			destroyChronoPickerBinding(field.key);
-		}
-
-		input.dataset.knowledgeAgentMemoryChronoPicker = '1';
-		input.dataset.filterKey = field.key;
-		input.name = input.name || field.key;
-		input.classList.add('cp-input-bound');
-
-		const binding = {
-			fieldKey: field.key,
-			input,
-			picker: null,
-			commitTimer: null,
-			repositionHandler: null
-		};
-
-		const picker = new ChronoPicker(input, {
-			strings: mbStringSet('cs_chrono_'),
-			mode: 'datetime',
-			displayMode: 'popover',
-			value: input.value || '',
-			format: 'YYYY-MM-DD HH:mm',
-			minuteStep: 1,
-			closeOnSelect: false,
-			plugins: [
-				DatePickerPlugin,
-				DateTimePlugin,
-				KeyboardPlugin
-			],
-			onChange(value) {
-				input.value = value || '';
-				repositionChronoPicker(binding);
-			}
-		});
-
-		const originalExecute = picker.execute.bind(picker);
-		picker.execute = (commandName, payload) => {
-			const result = originalExecute(commandName, payload);
-
-			if (commandName === 'close' || commandName === 'clear') {
-				scheduleChronoPickerFilterCommit(binding);
-			}
-
-			if (commandName === 'open') {
-				window.setTimeout(() => repositionChronoPicker(binding), 0);
-			}
-
-			return result;
-		};
-
-		picker.init();
-		binding.picker = picker;
-		binding.repositionHandler = () => repositionChronoPicker(binding);
-
-		window.addEventListener('resize', binding.repositionHandler);
-		document.addEventListener('scroll', binding.repositionHandler, true);
-
-		input._knowledgeAgentMemoryChronoPicker = picker;
-		chronoPickerBindings.set(field.key, binding);
-
-		return true;
-	}
-
-	function bindChronoPickerFilters(root) {
-		cleanupChronoPickerBindings();
-
-		CHRONO_FILTER_FIELDS.forEach((field, index) => {
-			bindChronoPickerInput(root, field, index);
-		});
-	}
-
-	function watchChronoPickerFilters(root) {
-		bindChronoPickerFilters(root);
-
-		const observer = new MutationObserver(() => {
-			bindChronoPickerFilters(root);
-		});
-
-		observer.observe(root, {
-			childList: true,
-			subtree: true
-		});
-	}
-
-	function getFilterPanel(root) {
-		return root.querySelector('.knowledge-agent-memory-panel--filters');
-	}
-
-	function getFilterFieldByKey(key) {
-		return FILTER_FIELDS.find((field) => field.key === key) || null;
-	}
-
-	function getFilterFieldByLabel(label) {
-		return FILTER_FIELDS.find((field) => field.label === label) || null;
-	}
-
-	function getControlValue(control) {
-		if (!control) {
-			return '';
-		}
-
-		return String(control.value || '');
-	}
-
-	function isFilterValueDefault(key, value) {
-		return getControlValue({ value }) === String(FILTER_DEFAULTS[key] || '');
-	}
-
-	function getFilterControlFromGroup(group) {
-		const control = group.querySelector('select, input');
-
-		if (control instanceof HTMLSelectElement || control instanceof HTMLInputElement) {
-			return control;
-		}
-
-		return null;
-	}
-
-	function getFilterKeyFromGroup(group) {
-		const control = getFilterControlFromGroup(group);
-
-		if (control) {
-			const key = control.getAttribute('name')
-				|| control.dataset.key
-				|| control.dataset.filterKey
-				|| control.dataset.fieldKey
-				|| '';
-
-			if (key && getFilterFieldByKey(key)) {
-				return key;
-			}
-		}
-
-		const label = group.querySelector('.mg-label');
-		const labelText = label ? label.textContent.trim() : '';
-		const field = getFilterFieldByLabel(labelText);
-
-		return field ? field.key : '';
-	}
-
-	function dispatchFilterControlChanged(control) {
-		control.dispatchEvent(new Event('input', { bubbles: true }));
-		control.dispatchEvent(new Event('change', { bubbles: true }));
-	}
-
-	function resetFilterGroup(group, key) {
-		const control = getFilterControlFromGroup(group);
-
-		if (!control) {
-			return;
-		}
-
-		control.value = String(FILTER_DEFAULTS[key] || '');
-		dispatchFilterControlChanged(control);
-	}
-
-	function ensureOptionalFilterPicker(panel) {
-		let picker = panel.querySelector('.knowledge-agent-memory-filter-picker');
-
-		if (picker) {
-			return picker;
-		}
-
-		picker = document.createElement('label');
-		picker.className = 'mg-control-group knowledge-agent-memory-filter-picker';
-
-		const label = document.createElement('span');
-		label.className = 'mg-label';
-		label.textContent = mbText('add_filter', 'Add filter');
-
-		const select = document.createElement('select');
-		select.className = 'mg-select';
-
-		picker.appendChild(label);
-		picker.appendChild(select);
-		panel.prepend(picker);
-
-		select.addEventListener('change', () => {
-			const key = select.value;
-
-			if (key !== '') {
-				visibleOptionalFilters.add(key);
-				applyOptionalFilterVisibility(panel);
-			}
-
-			select.value = '';
-		});
-
-		return picker;
-	}
-
-	function updateOptionalFilterPickerOptions(panel) {
-		const picker = ensureOptionalFilterPicker(panel);
-		const select = picker.querySelector('select');
-
-		if (!(select instanceof HTMLSelectElement)) {
-			return;
-		}
-
-		const optionKeys = OPTIONAL_FILTER_FIELDS
-			.filter((field) => !visibleOptionalFilters.has(field.key))
-			.map((field) => field.key);
-		const signature = optionKeys.join('|');
-
-		if (select.dataset.optionSignature === signature) {
-			return;
-		}
-
-		const current = select.value;
-		select.replaceChildren();
-
-		const placeholder = document.createElement('option');
-		placeholder.value = '';
-		placeholder.textContent = mbText('select_optional_filter', 'Select optional filter');
-		select.appendChild(placeholder);
-
-		optionKeys.forEach((key) => {
-			const field = getFilterFieldByKey(key);
-
-			if (!field) {
-				return;
-			}
-
-			const option = document.createElement('option');
-			option.value = field.key;
-			option.textContent = field.label;
-			select.appendChild(option);
-		});
-
-		select.dataset.optionSignature = signature;
-		select.value = optionKeys.includes(current) ? current : '';
-	}
-
-	function ensureOptionalFilterRemoveButton(group, key, panel) {
-		if (group.querySelector('.knowledge-agent-memory-optional-filter-remove')) {
-			return;
-		}
-
-		const button = document.createElement('button');
-		button.type = 'button';
-		button.className = 'knowledge-agent-memory-optional-filter-remove';
-		button.title = mbText('remove_this_filter', 'Remove this filter');
-		button.textContent = '×';
-		button.addEventListener('click', (event) => {
-			event.preventDefault();
-			event.stopPropagation();
-
-			resetFilterGroup(group, key);
-			visibleOptionalFilters.delete(key);
-			applyOptionalFilterVisibility(panel);
-		});
-
-		group.appendChild(button);
-	}
-
-	function applyOptionalFilterVisibility(panel) {
-		if (!panel) {
-			return;
-		}
-
-		ensureOptionalFilterPicker(panel);
-
-		Array.from(panel.querySelectorAll('.mg-control-group')).forEach((group) => {
-			if (group.classList.contains('knowledge-agent-memory-filter-picker')) {
-				return;
-			}
-
-			const key = getFilterKeyFromGroup(group);
-			const field = key !== '' ? getFilterFieldByKey(key) : null;
-
-			if (!field) {
-				return;
-			}
-
-			const control = getFilterControlFromGroup(group);
-			const value = getControlValue(control);
-			const hasNonDefaultValue = !isFilterValueDefault(key, value);
-
-			if (field.alwaysVisible) {
-				group.style.display = '';
-				return;
-			}
-
-			if (hasNonDefaultValue) {
-				visibleOptionalFilters.add(key);
-			}
-
-			ensureOptionalFilterRemoveButton(group, key, panel);
-			group.style.display = visibleOptionalFilters.has(key) ? '' : 'none';
-		});
-
-		updateOptionalFilterPickerOptions(panel);
-	}
-
-	function watchOptionalFilterControls(root) {
-		const panel = getFilterPanel(root);
-
-		if (!panel) {
-			return;
-		}
-
-		applyOptionalFilterVisibility(panel);
-
-		const observer = new MutationObserver(() => {
-			applyOptionalFilterVisibility(panel);
-		});
-
-		observer.observe(panel, {
-			childList: true,
-			subtree: true
-		});
-	}
-
 	function cleanupNativeMoreLessButtons(root) {
 		const labels = new Set(['more', 'less', 'show more', 'show less', 'mehr', 'weniger']);
 
@@ -2517,9 +1870,10 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 			},
 			plugins: [
 				SearchPlugin,
-				FiltersPlugin,
+				CompactFiltersPlugin,
 				HeaderMenuPlugin,
 				InfoPlugin,
+				ActionStatusPlugin,
 				SelectionPlugin,
 				RowActionsPlugin,
 				BulkActionsPlugin,
@@ -2536,27 +1890,31 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 					label: mbText('search', 'Search'),
 					placeholder: mbText('search_title_summary_content_or_tags', 'Search title, summary, content, or tags')
 				},
-				filters: {
+				compactFilters: {
 					zone: 'topLine2',
 					order: 10,
 					stateKey: 'filters',
 					showClearButton: true,
-					clearLabel: 'Clear filters',
+					pickerMinWidth: 170,
 					fields: [
 						{
 							key: 'memory_type',
+							visibility: 'always',
 							label: mbText('type', 'Type'),
 							type: 'select',
 							options: MEMORY_TYPE_OPTIONS
 						},
 						{
 							key: 'status',
+							visibility: 'optional',
 							label: mbText('status', 'Status'),
 							type: 'select',
 							options: STATUS_OPTIONS
 						},
 						{
 							key: 'deleted',
+							visibility: 'always',
+							defaultValue: 'active',
 							label: mbText('deleted', 'Deleted'),
 							type: 'select',
 							options: [
@@ -2567,6 +1925,7 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 						},
 						{
 							key: 'tag',
+							visibility: 'optional',
 							label: mbText('tag', 'Tag'),
 							type: 'text',
 							placeholder: mbText('tag', 'Tag'),
@@ -2635,10 +1994,13 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 					order: 10,
 					displayMode: 'loaded'
 				},
+				actionStatus: {
+					zone: 'statusZone',
+					element: document.querySelector(LOG_SELECTOR)
+				},
 				rowActions: {
 					headerMenu: {
 						enabled: true,
-						buttonLabel: '...',
 						items: [
 							{
 								type: 'columnVisibility',
@@ -2890,10 +2252,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 			setLog(mbText('bulk_action_on_ids_prefix', 'Bulk action on IDs: ') + (selectedRowIds.join(', ') || 'none'));
 		});
 
-		grid.on('data:appended', ({ appendedCount, totalLoaded }) => {
-			setLog(mbText('loaded_prefix', 'Loaded ') + String(appendedCount) + ' more knowledge entries. ' + String(totalLoaded) + ' entries are currently loaded.');
-		});
-
 		grid.on('detail:loaded', (event) => {
 			const detailRowId = event && typeof event === 'object' ? event.rowId : null;
 
@@ -2908,8 +2266,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		});
 
 		await grid.init();
-		watchChronoPickerFilters(root);
-		watchOptionalFilterControls(root);
 		watchNativeMoreLessCleanup(root);
 		setLog(mbText('initial_batch_loaded_scroll_to_append_the_next_prefix', 'Initial batch loaded. Scroll to append the next ') + String(BATCH_SIZE) + ' knowledge entries automatically.');
 	})();

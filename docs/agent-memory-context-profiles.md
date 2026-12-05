@@ -63,3 +63,9 @@ Older `agent-memory-profile` records may contain mixed `entries` with roles. Dur
 - saving a new memory or context profile writes the new simple preset-list format.
 
 No new combined profiles are created. The compatibility reader remains an intentional supported boundary for existing stored settings. Removing it requires a separate stored-settings migration and an explicit delete list; it is not an open harness-cleanup item.
+
+## Shared profile administration UI
+
+Both profile types use `tpl/Display/AgentMemoryProfileAdminDisplay.php` with the actual ClientStack ModularGrid. Search, enabled filtering, sorting, paging, column controls and row actions are configured through the existing grid plugins and `AjaxAdapter`. The profile kind, settings group, resolver, editor and server operations remain owned by MissionBay. The shared template no longer renders a separate table or maintains its own list paging and filtering state. The existing server authorization and validation apply to all requests. No browser storage plugin is enabled for this grid.
+
+The knowledge-memory list uses `CompactFiltersPlugin` for fixed and optional filters, rather than an additional DOM-based visibility controller. The `deleted` filter defaults to `active`; the existing endpoint and filter payload remain authoritative.

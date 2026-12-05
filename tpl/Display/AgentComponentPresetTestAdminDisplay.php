@@ -33,42 +33,6 @@ $jsonLensJsUrl = (string)$resolve('plugin/ClientStack/assets/jsonlens/index.js')
 		line-height: 1.45;
 	}
 
-	.agent-preset-grid .agent-preset-panel {
-		display: flex;
-		align-items: center;
-		flex-wrap: nowrap;
-		gap: 8px;
-		width: 100%;
-		padding: 8px 10px;
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-		overflow-x: auto;
-	}
-
-	.agent-preset-grid .agent-preset-main {
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-		padding: 4px 0;
-	}
-
-	.agent-preset-grid .mg-control-group {
-		flex-direction: row;
-		align-items: center;
-		gap: 6px;
-		min-width: auto;
-	}
-
-	.agent-preset-grid .mg-label {
-		white-space: nowrap;
-		color: #666;
-		font-size: 12px;
-	}
-
-	.agent-preset-grid .mg-inline-buttons {
-		flex-wrap: nowrap;
-	}
 
 	.agent-preset-grid .mg-input,
 	.agent-preset-grid .mg-select,
@@ -81,11 +45,6 @@ $jsonLensJsUrl = (string)$resolve('plugin/ClientStack/assets/jsonlens/index.js')
 		width: 330px;
 	}
 
-	.agent-preset-grid .mg-table-scroll {
-		height: 540px;
-		overflow: auto;
-		padding-bottom: 4px;
-	}
 
 	.agent-preset-grid .mg-table thead th {
 		position: sticky;
@@ -126,44 +85,13 @@ $jsonLensJsUrl = (string)$resolve('plugin/ClientStack/assets/jsonlens/index.js')
 		align-items: center;
 	}
 
-	.agent-preset-pill {
-		display: inline-flex;
-		align-items: center;
-		padding: 1px 7px;
-		border: 1px solid #d6d6d6;
-		border-radius: 999px;
-		background: #fafafa;
-		font-size: 11px;
-		line-height: 1.35;
-		color: #444;
-		white-space: nowrap;
-	}
 
-	.agent-preset-pill-strong {
-		background: #f0f0f0;
-		border-color: #c8c8c8;
-		color: #222;
-	}
 
 	.agent-preset-status-disabled,
 	.agent-preset-warning {
 		border-color: #d6a7a7;
 		background: #fff8f8;
 		color: #7a2020;
-	}
-
-	.agent-preset-output {
-		margin-top: 12px;
-		padding: 8px 10px;
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-		font-size: 13px;
-		color: #555;
-	}
-
-	.agent-preset-output strong {
-		color: #222;
 	}
 
 	.agent-preset-startup {
@@ -639,7 +567,7 @@ $jsonLensJsUrl = (string)$resolve('plugin/ClientStack/assets/jsonlens/index.js')
 		<div id="agent-component-preset-test-grid">
 			<div class="agent-preset-startup"><?php echo $mbTextEsc('loading_agent_component_preset_tests', 'Loading Agent Component Preset Tests...'); ?></div>
 		</div>
-		<div id="agent-component-preset-test-output" class="agent-preset-output"><strong><?php echo $mbTextEsc('last_action', 'Last action:'); ?></strong> <?php echo $mbTextEsc('waiting_for_initialization', 'Waiting for initialization.'); ?></div>
+		<div id="agent-component-preset-test-output" class="agent-preset-output mg-action-status" role="status"><strong><?php echo $mbTextEsc('last_action', 'Last action:'); ?></strong> <?php echo $mbTextEsc('waiting_for_initialization', 'Waiting for initialization.'); ?></div>
 	</div>
 </div>
 
@@ -680,7 +608,7 @@ $jsonLensJsUrl = (string)$resolve('plugin/ClientStack/assets/jsonlens/index.js')
 		className: 'mg-layout-root',
 		children: [
 			{ type: 'zone', key: 'topLine', className: 'agent-preset-panel' },
-			{ type: 'view', key: 'main', className: 'agent-preset-main' },
+			{ type: 'view', key: 'main', className: 'mg-admin-table-view' },
 			{ type: 'zone', key: 'statusZone', className: 'agent-preset-panel' }
 		]
 	};
@@ -891,14 +819,8 @@ $jsonLensJsUrl = (string)$resolve('plugin/ClientStack/assets/jsonlens/index.js')
 		return button;
 	}
 
-	function createPills(values, extraClass = '') {
-		const row = createElement('agent-preset-pill-row');
-		const items = Array.isArray(values) ? values : String(values || '').split(',');
-		items.map((item) => String(item).trim()).filter(Boolean).forEach((item) => {
-			const pill = createElement('agent-preset-pill' + (extraClass ? ' ' + extraClass : ''), item);
-			row.appendChild(pill);
-		});
-		return row;
+	function createPills(values) {
+		return cellPresentation.createCellPills(values);
 	}
 
 	function renderPreset(value, row) {
@@ -911,12 +833,14 @@ $jsonLensJsUrl = (string)$resolve('plugin/ClientStack/assets/jsonlens/index.js')
 	function renderType(value, row) {
 		const cell = createElement('agent-preset-cell');
 		cell.appendChild(createElement('agent-preset-cell-main', getText(value)));
-		cell.appendChild(createElement('agent-preset-cell-sub', row.enabled ? 'enabled' : 'disabled'));
+		const status = createElement('agent-preset-cell-sub');
+		status.appendChild(cellPresentation.createStatusPill(mbText(row.enabled ? 'enabled' : 'disabled', row.enabled ? 'Enabled' : 'Disabled'), row.enabled ? 'enabled' : 'disabled'));
+		cell.appendChild(status);
 		return cell;
 	}
 
 	function renderStatus(value) {
-		return createPills([getText(value)], value === 'configured' ? 'agent-preset-pill-strong' : 'agent-preset-status-disabled');
+		return cellPresentation.createStatusPill(getText(value), value);
 	}
 
 	async function loadRemoteDetail(row) {
@@ -1761,7 +1685,7 @@ $jsonLensJsUrl = (string)$resolve('plugin/ClientStack/assets/jsonlens/index.js')
 		headerText.appendChild(createElement('agent-preset-detail-title', getText(payload.headline)));
 		headerText.appendChild(createElement('agent-preset-detail-summary', getText(payload.summary)));
 		if (payload.description) headerText.appendChild(createElement('agent-preset-detail-summary', payload.description));
-		headerActions.appendChild(createPills(payload.badges || [], 'agent-preset-pill-strong'));
+		headerActions.appendChild(createPills(payload.badges || []));
 		headerActions.appendChild(createFullscreenButton());
 		header.appendChild(headerText);
 		header.appendChild(headerActions);
@@ -1818,12 +1742,16 @@ $jsonLensJsUrl = (string)$resolve('plugin/ClientStack/assets/jsonlens/index.js')
 		setLog(mbText('copied_preset_prefix', 'Copied preset ') + getText(row.preset_id) + '.');
 	}
 
+	let cellPresentation;
+
 	async function initGrid(modularGridModule) {
+		cellPresentation = modularGridModule;
 		const {
 			AjaxAdapter,
 			ColumnVisibilityPlugin,
 			HeaderMenuPlugin,
 			InfoPlugin,
+			ActionStatusPlugin,
 			InfiniteScrollPlugin,
 			ModularGrid,
 			ResetPlugin,
@@ -1860,14 +1788,14 @@ $jsonLensJsUrl = (string)$resolve('plugin/ClientStack/assets/jsonlens/index.js')
 			features: { paging: false },
 			pageSize: BATCH_SIZE,
 			sort: { key: 'name', direction: 'asc' },
-			plugins: [SearchPlugin, HeaderMenuPlugin, InfoPlugin, ColumnVisibilityPlugin, ResetPlugin, RowActionsPlugin, RowDetailPlugin, InfiniteScrollPlugin].filter(Boolean),
+			plugins: [SearchPlugin, HeaderMenuPlugin, InfoPlugin, ActionStatusPlugin, ColumnVisibilityPlugin, ResetPlugin, RowActionsPlugin, RowDetailPlugin, InfiniteScrollPlugin].filter(Boolean),
 			pluginOptions: {
 				search: { zone: 'topLine', order: 10, label: mbText('search', 'Search'), placeholder: mbText('search_preset_type_capability_or_dock', 'Search preset, type, capability or dock') },
 				headerMenu: { showSortActions: true, showClearSortAction: true, showHideColumnAction: true },
 				reset: { zone: 'topLine', order: 20, label: mbText('reset', 'Reset'), sections: ['query', 'columns', 'detailView'] },
-				info: { zone: 'statusZone', order: 10, displayMode: 'loaded' },
+				info: { zone: 'statusZone', order: 10, displayMode: 'loaded' }, actionStatus: { zone: 'statusZone', element: document.querySelector(LOG_SELECTOR) },
 				rowActions: {
-					headerMenu: { enabled: true, buttonLabel: '...', items: [{ type: 'columnVisibility', label: mbText('columns', 'Columns'), showReset: true, resetLabel: 'Reset columns' }] },
+					headerMenu: { enabled: true, items: [{ type: 'columnVisibility', label: mbText('columns', 'Columns'), showReset: true, resetLabel: 'Reset columns' }] },
 					items: [{ key: 'copy-preset', label: mbText('copy_preset_json', 'Copy preset JSON'), onClick(context) { copyPreset(context && context.row ? context.row : null); } }]
 				},
 				rowDetail: {
@@ -1896,7 +1824,7 @@ $jsonLensJsUrl = (string)$resolve('plugin/ClientStack/assets/jsonlens/index.js')
 				{
 					key: 'capabilities', label: mbText('capabilities', 'Capabilities'), width: 200,
 					headerMenu: { defaultSortKey: 'capability_names', defaultSortDirection: 'asc', sortOptions: [{ key: 'capability_names', label: mbText('capabilities', 'Capabilities') }] },
-					render(value) { return createPills(value, 'agent-preset-pill-strong'); }
+					render(value) { return createPills(value); }
 				},
 				{
 					key: 'dock_count', label: mbText('docks', 'Docks'), width: 95,
@@ -1918,10 +1846,14 @@ $jsonLensJsUrl = (string)$resolve('plugin/ClientStack/assets/jsonlens/index.js')
 			]
 		});
 
-		grid.on('data:appended', ({ appendedCount, totalLoaded }) => setLog(mbText('loaded_more_presets_currently_loaded', 'Loaded {appended} more presets; {total} currently loaded.', { appended: appendedCount, total: totalLoaded })));
 		grid.on('detail:loaded', (event) => setLog(mbText('materialized_preset_prefix', 'Materialized preset ') + getText(event && event.rowId) + '.'));
 		grid.on('detail:error', (event) => setLog(mbText('preset_detail_failed_prefix', 'Preset detail failed: ') + getText(event && event.error && event.error.message ? event.error.message : event && event.error)));
-		await grid.init();
+		try {
+			await grid.init();
+		} catch (error) {
+			grid.destroy();
+			throw error;
+		}
 		setLog(mbText('initial_preset_batch_loaded_open_a_row_to_test_its_effective_capabilities', 'Initial preset batch loaded. Open a row to test its effective capabilities.'));
 	}
 

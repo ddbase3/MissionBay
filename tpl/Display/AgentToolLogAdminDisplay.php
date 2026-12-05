@@ -37,59 +37,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		line-height: 1.45;
 	}
 
-	.agent-tool-log-grid .agent-tool-log-panel {
-		display: flex;
-		align-items: center;
-		flex-wrap: nowrap;
-		gap: 8px;
-		min-width: 0;
-		width: 100%;
-		padding: 8px 10px;
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-		overflow-x: auto;
-	}
-
-	.agent-tool-log-grid .agent-tool-log-panel--filters {
-		flex-wrap: wrap;
-		align-items: flex-start;
-		overflow-x: visible;
-	}
-
-	.agent-tool-log-grid .agent-tool-log-panel--filters .mg-control-group {
-		flex-wrap: wrap;
-		align-items: center;
-		row-gap: 8px;
-	}
-
-	.agent-tool-log-grid .agent-tool-log-panel > * {
-		flex: 0 0 auto;
-	}
-
-	.agent-tool-log-grid .agent-tool-log-main {
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-		padding: 4px 0;
-	}
-
-	.agent-tool-log-grid .mg-control-group {
-		flex-direction: row;
-		align-items: center;
-		gap: 6px;
-		min-width: auto;
-	}
-
-	.agent-tool-log-grid .mg-label {
-		white-space: nowrap;
-		color: #666;
-		font-size: 12px;
-	}
-
-	.agent-tool-log-grid .mg-inline-buttons {
-		flex-wrap: nowrap;
-	}
 
 	.agent-tool-log-grid .mg-input,
 	.agent-tool-log-grid .mg-select,
@@ -111,11 +58,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		min-width: 130px;
 	}
 
-	.agent-tool-log-grid .mg-table-scroll {
-		height: 540px;
-		overflow: auto;
-		padding-bottom: 4px;
-	}
 
 	.agent-tool-log-grid .mg-table thead th {
 		position: sticky;
@@ -318,68 +260,12 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		align-items: center;
 	}
 
-	.agent-tool-log-pill {
-		display: inline-flex;
-		align-items: center;
-		padding: 1px 6px;
-		border: 1px solid #d6d6d6;
-		border-radius: 999px;
-		background: #fafafa;
-		font-size: 11px;
-		line-height: 1.35;
-		color: #444;
-		white-space: nowrap;
-	}
 
-	.agent-tool-log-pill-strong {
-		background: #f0f0f0;
-		color: #222;
-		border-color: #cfcfcf;
-	}
 
-	.agent-tool-log-pill-status-finished {
-		background: #eef7ee;
-		border-color: #bddfbd;
-		color: #226622;
-	}
 
-	.agent-tool-log-pill-status-error,
-	.agent-tool-log-pill-status-failed {
-		background: #fff0f0;
-		border-color: #e4b9b9;
-		color: #8a1f1f;
-	}
 
-	.agent-tool-log-pill-status-waiting-approval {
-		background: #fff8e8;
-		border-color: #e5cf92;
-		color: #775b11;
-	}
 
-	.agent-tool-log-pill-status-denied {
-		background: #f4f1ed;
-		border-color: #d8c8b8;
-		color: #6f4c2c;
-	}
 
-	.agent-tool-log-pill-status-ready,
-	.agent-tool-log-pill-status-running {
-		background: #edf4fb;
-		border-color: #b9cee4;
-		color: #26577f;
-	}
-
-	.agent-tool-log-output {
-		margin-top: 12px;
-		padding: 8px 0 0 0;
-		border-top: 1px solid #e2e2e2;
-		font-size: 13px;
-		color: #555;
-	}
-
-	.agent-tool-log-output strong {
-		color: #222;
-	}
 
 	.agent-tool-log-detail-status {
 		font-size: 13px;
@@ -460,12 +346,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		color: #667587;
 	}
 
-	.agent-tool-log-grid .mg-compact-filters {
-		align-items: center;
-		flex-wrap: wrap;
-		row-gap: 8px;
-	}
-
 	.agent-tool-log-grid .mg-compact-filter-picker .mg-select {
 		min-width: 170px;
 	}
@@ -481,9 +361,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 			font-size: 21px;
 		}
 
-		.agent-tool-log-grid .mg-table-scroll {
-			height: 420px;
-		}
 	}
 </style>
 
@@ -496,7 +373,7 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 
 	<div class="agent-tool-log-grid">
 		<div id="agent-tool-log-grid"></div>
-		<div id="agent-tool-log-output" class="agent-tool-log-output"></div>
+		<div id="agent-tool-log-output" class="agent-tool-log-output mg-action-status" role="status"></div>
 	</div>
 </div>
 
@@ -525,6 +402,7 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		GroupingPlugin,
 		HeaderMenuPlugin,
 		InfoPlugin,
+		ActionStatusPlugin,
 		InfiniteScrollPlugin,
 		ModularGrid,
 		ResetPlugin,
@@ -719,7 +597,7 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 			{
 				type: 'view',
 				key: 'main',
-				className: 'agent-tool-log-main'
+				className: 'mg-admin-table-view'
 			},
 			{
 				type: 'zone',
@@ -882,36 +760,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		return new Intl.NumberFormat(undefined).format(number);
 	}
 
-	function getStatusClass(status) {
-		const normalized = String(status || '').toLowerCase();
-
-		if (normalized === 'finished' || normalized === 'approved_finished') {
-			return 'agent-tool-log-pill-status-finished';
-		}
-
-		if (normalized === 'error' || normalized === 'failed' || normalized === 'approved_failed') {
-			return 'agent-tool-log-pill-status-error';
-		}
-
-		if (normalized === 'waiting_approval' || normalized === 'approval_requested') {
-			return 'agent-tool-log-pill-status-waiting-approval';
-		}
-
-		if (normalized === 'denied' || normalized === 'approval_denied') {
-			return 'agent-tool-log-pill-status-denied';
-		}
-
-		if (normalized === 'ready' || normalized === 'approval_granted') {
-			return 'agent-tool-log-pill-status-ready';
-		}
-
-		if (normalized === 'running' || normalized === 'started' || normalized === 'approved_started') {
-			return 'agent-tool-log-pill-status-running';
-		}
-
-		return '';
-	}
-
 	function normalizeLocalFilterDateTime(value, isUpperBound) {
 		const raw = String(value || '').trim();
 		if (!raw) {
@@ -1059,7 +907,7 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 
 			const sub = document.createElement('div');
 			sub.className = 'agent-tool-log-cell-sub';
-			sub.textContent = formatNumber(row.group_finished_count) + ' finished · ' + formatNumber(row.group_error_count) + ' errors';
+			sub.textContent = formatNumber(row.group_finished_count) + ' finished · ' + mbText('group_errors', 'Group errors') + ': ' + formatNumber(row.group_error_count);
 
 			wrapper.appendChild(main);
 			wrapper.appendChild(sub);
@@ -1083,45 +931,23 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 
 	function renderStatus(value, row) {
 		const wrapper = document.createElement('div');
-		wrapper.className = 'agent-tool-log-pill-row';
-
+		wrapper.className = 'mg-cell-pills';
+		const { createCellPill, createStatusPill } = modularGridModule;
+	
 		if (row.is_group_row === true) {
-			const count = document.createElement('span');
-			count.className = 'agent-tool-log-pill agent-tool-log-pill-strong';
-			count.textContent = formatNumber(row.group_count) + ' entries';
-			wrapper.appendChild(count);
-
-			const errors = document.createElement('span');
-			errors.className = 'agent-tool-log-pill ' + (Number(row.group_error_count) > 0 ? 'agent-tool-log-pill-status-error' : '');
-			errors.textContent = formatNumber(row.group_error_count) + ' errors';
-			wrapper.appendChild(errors);
-
-			const finished = document.createElement('span');
-			finished.className = 'agent-tool-log-pill agent-tool-log-pill-status-finished';
-			finished.textContent = formatNumber(row.group_finished_count) + ' finished';
-			wrapper.appendChild(finished);
-
+			wrapper.append(
+				createCellPill(mbText('group_count', 'Group count') + ': ' + formatNumber(row.group_count)),
+				createCellPill(mbText('group_errors', 'Group errors') + ': ' + formatNumber(row.group_error_count), { tone: Number(row.group_error_count) > 0 ? 'danger' : 'category' }),
+				createCellPill(mbText('group_finished', 'Group finished') + ': ' + formatNumber(row.group_finished_count), { tone: 'success' })
+			);
 			return wrapper;
 		}
-
-		const status = document.createElement('span');
-		status.className = ('agent-tool-log-pill agent-tool-log-pill-strong ' + getStatusClass(row.status)).trim();
-		status.textContent = getText(row.status);
-
-		const iteration = document.createElement('span');
-		iteration.className = 'agent-tool-log-pill';
-		iteration.textContent = mbText('iteration_value', 'Iteration {iteration}', {iteration:getText(row.iteration, '0')});
-
-		wrapper.appendChild(status);
-		wrapper.appendChild(iteration);
-
-		if (row.error_type) {
-			const errorType = document.createElement('span');
-			errorType.className = 'agent-tool-log-pill';
-			errorType.textContent = row.error_type;
-			wrapper.appendChild(errorType);
-		}
-
+	
+		wrapper.append(
+			createStatusPill(getText(row.status), row.status),
+			createCellPill(mbText('iteration_value', 'Iteration {iteration}', {iteration:getText(row.iteration, '0')}))
+		);
+		if (row.error_type) wrapper.appendChild(createCellPill(row.error_type, { tone: 'danger' }));
 		return wrapper;
 	}
 
@@ -2073,6 +1899,7 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 				GroupingPlugin,
 				HeaderMenuPlugin,
 				InfoPlugin,
+				ActionStatusPlugin,
 				SelectionPlugin,
 				RowActionsPlugin,
 				BulkActionsPlugin,
@@ -2177,10 +2004,13 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 					order: 10,
 					displayMode: 'loaded'
 				},
+				actionStatus: {
+					zone: 'statusZone',
+					element: document.querySelector(LOG_SELECTOR)
+				},
 				rowActions: {
 					headerMenu: {
 						enabled: true,
-						buttonLabel: '...',
 						items: [
 							{
 								type: 'columnVisibility',
@@ -2255,9 +2085,7 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 						sortOptions: [
 							{ key: 'turn_id', label: mbText('turn', 'Turn') },
 							{ key: 'call_index', label: mbText('call_index', 'Call index') },
-							{ key: 'id', label: mbText('id', 'ID') },
-							{ key: 'created_at', label: mbText('created', 'Created') },
-							{ key: 'group_count', label: mbText('group_count', 'Group count') }
+							{ key: 'id', label: mbText('id', 'ID') }
 						]
 					},
 					render(value, row) {
@@ -2274,7 +2102,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 						sortOptions: [
 							{ key: 'tool_name', label: mbText('tool', 'Tool') },
 							{ key: 'label', label: mbText('label', 'Label') },
-							{ key: 'created_at', label: mbText('created', 'Created') },
 							{ key: 'group_tools_preview', label: mbText('group_tools', 'Group tools') }
 						]
 					},
@@ -2292,7 +2119,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 						sortOptions: [
 							{ key: 'status', label: mbText('status', 'Status') },
 							{ key: 'iteration', label: mbText('iteration', 'Iteration') },
-							{ key: 'created_at', label: mbText('created', 'Created') },
 							{ key: 'group_error_count', label: mbText('group_errors', 'Group errors') },
 							{ key: 'group_finished_count', label: mbText('group_finished', 'Group finished') }
 						]
@@ -2310,10 +2136,8 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 						defaultSortDirection: 'asc',
 						sortOptions: [
 							{ key: 'chatbot_key', label: mbText('chatbot', 'Chatbot') },
-							{ key: 'config_name', label: mbText('config', 'Config') },
 							{ key: 'user_login', label: mbText('user_login', 'User login') },
 							{ key: 'user_id', label: mbText('user_id', 'User ID') },
-							{ key: 'created_at', label: mbText('created', 'Created') },
 							{ key: 'group_users_preview', label: mbText('group_users', 'Group users') }
 						]
 					},
@@ -2336,7 +2160,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 						sortOptions: [
 							{ key: 'node_id', label: mbText('node', 'Node') },
 							{ key: 'call_id', label: mbText('call_id', 'Call ID') },
-							{ key: 'created_at', label: mbText('created', 'Created') },
 							{ key: 'group_anchor_id', label: mbText('group_anchor', 'Group anchor') }
 						]
 					},
@@ -2402,8 +2225,7 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 						defaultSortKey: 'config_name',
 						defaultSortDirection: 'asc',
 						sortOptions: [
-							{ key: 'config_name', label: mbText('config_name', 'Config name') },
-							{ key: 'config_group', label: mbText('config_group', 'Config group') }
+							{ key: 'config_name', label: mbText('config_name', 'Config name') }
 						]
 					}
 				},
@@ -2416,8 +2238,7 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 						defaultSortKey: 'user_login',
 						defaultSortDirection: 'asc',
 						sortOptions: [
-							{ key: 'user_login', label: mbText('user_login', 'User login') },
-							{ key: 'user_id', label: mbText('user_id', 'User ID') }
+							{ key: 'user_login', label: mbText('user_login', 'User login') }
 						]
 					}
 				},
@@ -2437,10 +2258,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 
 		grid.on('bulkAction:run', ({ selectedRowIds }) => {
 			setLog(mbText('bulk_action_on_ids_prefix', 'Bulk action on IDs: ') + (selectedRowIds.join(', ') || 'none'));
-		});
-
-		grid.on('data:appended', ({ appendedCount, totalLoaded }) => {
-			setLog(mbText('loaded_prefix', 'Loaded ') + String(appendedCount) + ' more log entries. ' + String(totalLoaded) + ' log entries are currently loaded.');
 		});
 
 		grid.on('grouping:changed', ({ fields }) => {

@@ -18,6 +18,8 @@ $enabledOptions = $this->_['enabledOptions'];
 <link rel="stylesheet" href="<?php echo htmlspecialchars($modularDialogCssUrl, ENT_QUOTES); ?>" />
 
 <style>
+	.userpref-def-admin-main { --mg-table-max-height: 600px; --mg-table-max-height-narrow: 600px; }
+
 	.userpref-def-admin-shell {
 		max-width: 1700px;
 	}
@@ -36,49 +38,6 @@ $enabledOptions = $this->_['enabledOptions'];
 		line-height: 1.45;
 	}
 
-	.userpref-def-admin-grid .userpref-def-admin-panel {
-		display: flex;
-		align-items: center;
-		flex-wrap: nowrap;
-		gap: 8px;
-		min-width: 0;
-		width: 100%;
-		padding: 8px 10px;
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-		overflow-x: auto;
-	}
-
-	.userpref-def-admin-grid .userpref-def-admin-panel--filters {
-		flex-wrap: wrap;
-		align-items: flex-start;
-		overflow-x: visible;
-	}
-
-	.userpref-def-admin-grid .userpref-def-admin-panel > * {
-		flex: 0 0 auto;
-	}
-
-	.userpref-def-admin-grid .userpref-def-admin-main {
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-		padding: 4px 0;
-	}
-
-	.userpref-def-admin-grid .mg-control-group {
-		flex-direction: row;
-		align-items: center;
-		gap: 6px;
-		min-width: auto;
-	}
-
-	.userpref-def-admin-grid .mg-label {
-		white-space: nowrap;
-		color: #666;
-		font-size: 12px;
-	}
 
 	.userpref-def-admin-grid .mg-input,
 	.userpref-def-admin-grid .mg-select,
@@ -96,11 +55,6 @@ $enabledOptions = $this->_['enabledOptions'];
 		min-width: 128px;
 	}
 
-	.userpref-def-admin-grid .mg-table-scroll {
-		height: 600px;
-		overflow: auto;
-		padding-bottom: 4px;
-	}
 
 	.userpref-def-admin-grid .mg-table thead th {
 		position: sticky;
@@ -166,20 +120,6 @@ $enabledOptions = $this->_['enabledOptions'];
 		background: #fff0f0;
 	}
 
-	.userpref-def-admin-output {
-		margin-top: 12px;
-		padding: 8px 10px;
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-		font-size: 13px;
-		color: #555;
-	}
-
-	.userpref-def-admin-output strong {
-		color: #222;
-	}
-
 	.userpref-def-admin-cell-stack {
 		display: grid;
 		gap: 2px;
@@ -212,35 +152,8 @@ $enabledOptions = $this->_['enabledOptions'];
 		word-break: break-word;
 	}
 
-	.userpref-def-admin-pill {
-		display: inline-flex;
-		align-items: center;
-		padding: 1px 6px;
-		border: 1px solid #d6d6d6;
-		border-radius: 999px;
-		background: #fafafa;
-		font-size: 11px;
-		line-height: 1.35;
-		color: #444;
-		white-space: nowrap;
-	}
 
-	.userpref-def-admin-pill-enum {
-		background: #edf6ff;
-		border-color: #c3dff5;
-	}
 
-	.userpref-def-admin-pill-bool,
-	.userpref-def-admin-pill-enabled {
-		background: #eef7ee;
-		border-color: #bddfbd;
-	}
-
-	.userpref-def-admin-pill-disabled {
-		background: #f5eeee;
-		border-color: #e2c5c5;
-		color: #7a3333;
-	}
 
 
 	.userpref-def-admin-dialog-surface {
@@ -323,7 +236,6 @@ $enabledOptions = $this->_['enabledOptions'];
 		line-height: 1.35;
 	}
 
-
 	.userpref-def-admin-error {
 		display: none;
 		padding: 8px 10px;
@@ -355,7 +267,7 @@ $enabledOptions = $this->_['enabledOptions'];
 
 	<div class="userpref-def-admin-grid">
 		<div id="userpref-def-admin-grid"></div>
-		<div id="userpref-def-admin-output" class="userpref-def-admin-output"></div>
+		<div id="userpref-def-admin-output" class="userpref-def-admin-output mg-action-status" role="status"></div>
 	</div>
 </div>
 
@@ -517,17 +429,10 @@ $enabledOptions = $this->_['enabledOptions'];
 
 		function renderType(value, row) {
 			const wrapper = createElement('userpref-def-admin-cell-stack');
-			const type = document.createElement('span');
-			const state = document.createElement('span');
+			const type = cellPresentation.createCellPill(getText(row.value_type, 'string'));
+			const state = cellPresentation.createStatusPill(getText(row.enabled_label), row.enabled === 1 ? 'enabled' : 'disabled');
 			const sub = createElement('userpref-def-admin-cell-sub', 'Scope: ' + getText(row.default_scope));
 
-			type.className = ('userpref-def-admin-pill userpref-def-admin-pill-' + getText(row.value_type, 'string')).trim();
-			type.textContent = getText(row.value_type, 'string');
-
-			state.className = row.enabled === 1
-				? 'userpref-def-admin-pill userpref-def-admin-pill-enabled'
-				: 'userpref-def-admin-pill userpref-def-admin-pill-disabled';
-			state.textContent = getText(row.enabled_label);
 
 			const pillRow = document.createElement('div');
 			pillRow.style.display = 'flex';
@@ -1013,6 +918,8 @@ $enabledOptions = $this->_['enabledOptions'];
 			};
 		}
 
+		let cellPresentation;
+
 		async function initGrid() {
 			const root = document.querySelector(GRID_SELECTOR);
 
@@ -1023,6 +930,7 @@ $enabledOptions = $this->_['enabledOptions'];
 			root.dataset.initialized = '1';
 
 			const modularGridModule = await import(MODULAR_GRID_URL);
+			cellPresentation = modularGridModule;
 			let editorInitializationError = '';
 
 			try {
@@ -1041,6 +949,7 @@ $enabledOptions = $this->_['enabledOptions'];
 				FiltersPlugin,
 				HeaderMenuPlugin,
 				InfoPlugin,
+				ActionStatusPlugin,
 				InfiniteScrollPlugin,
 				ModularGrid,
 				ResetPlugin,
@@ -1075,7 +984,7 @@ $enabledOptions = $this->_['enabledOptions'];
 					{
 						type: 'view',
 						key: 'main',
-						className: 'userpref-def-admin-main'
+						className: 'userpref-def-admin-main mg-admin-table-view'
 					},
 					{
 						type: 'zone',
@@ -1137,6 +1046,7 @@ $enabledOptions = $this->_['enabledOptions'];
 					FiltersPlugin,
 					HeaderMenuPlugin,
 					InfoPlugin,
+					ActionStatusPlugin,
 					RowActionsPlugin,
 					ColumnVisibilityPlugin,
 					ResetPlugin,
@@ -1207,6 +1117,10 @@ $enabledOptions = $this->_['enabledOptions'];
 						order: 10,
 						displayMode: 'loaded'
 					},
+					actionStatus: {
+						zone: 'statusZone',
+						element: document.querySelector(LOG_SELECTOR)
+					},
 					infiniteScroll: {
 						threshold: 180,
 						pageSize: BATCH_SIZE,
@@ -1215,7 +1129,6 @@ $enabledOptions = $this->_['enabledOptions'];
 					rowActions: {
 						headerMenu: {
 							enabled: true,
-							buttonLabel: '...',
 							items: [
 								{
 									type: 'columnVisibility',

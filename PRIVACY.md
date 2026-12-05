@@ -1467,3 +1467,27 @@ The `direct-call` profile (zero tool loops) does not discover, mount or invoke c
 ## Phonetic tools
 
 The existing in-memory encoding delegates to PhpStack. No new recipient, storage or retention behavior is introduced.
+
+The frameless ModularGrid zone styling changes only presentation in the
+consuming templates. It does not change their data processing, storage,
+retention, recipients or network requests.
+
+
+The ModularGrid zone and footer changes are presentation-only. Existing action output elements are placed in the grid footer without copying
+or persisting message content. The three developer log panels for agents,
+component presets and tool profiles are hidden, not deleted. Their existing
+in-memory processing and lifetime are unchanged. Real test results remain visible.
+No new network calls, storage, recipients or data retention are introduced.
+
+### ModularGrid presentation update
+
+The memory and context profile displays now use the same ModularGrid client with the existing authorized page/record/save/delete/reload endpoint and in-memory filter/paging state. The shared profile editor and settings groups remain unchanged. The grid does not enable browser persistence; no additional storage keys, destinations or permission decisions are introduced. The knowledge-memory list delegates optional filter visibility to CompactFiltersPlugin instead of a display-owned controller; no additional persisted storage sections are enabled.
+
+
+### Administrative grid layout refinement
+
+Memory and context profile administration now uses the existing ClientStack ModularDialog for the same profile form and authorized record, save and delete operations. The change adds no storage or recipient. The selected profile fields and presets continue to be sent only through the existing endpoint. Browser focus and modal semantics are supplied by ModularDialog; full deployment accessibility remains subject to integration testing.
+
+### Grid data presentation
+
+Administrative grid cells now use the shared local icon, category and status presentation functions. Displayed status text and existing domain values remain separate from their visual presentation. No additional data source, recipient or persistence is introduced.
