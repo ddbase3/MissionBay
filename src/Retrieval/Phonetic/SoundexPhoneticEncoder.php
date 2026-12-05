@@ -18,6 +18,7 @@
 namespace Base3\MissionBay\Retrieval\Phonetic;
 
 use Base3\AssistantFoundation\Api\IPhoneticEncoder;
+use Base3\PhpStack\Text\Phonetic\Soundex;
 
 final class SoundexPhoneticEncoder implements IPhoneticEncoder {
 
@@ -34,33 +35,6 @@ final class SoundexPhoneticEncoder implements IPhoneticEncoder {
 	}
 
 	public function encode(string $token): string {
-		$token = $this->normalize($token);
-		if($token === '') {
-			return '';
-		}
-
-		return soundex($token);
-	}
-
-	private function normalize(string $token): string {
-		$token = strtr(trim($token), [
-			'ä' => 'a',
-			'ö' => 'o',
-			'ü' => 'u',
-			'ß' => 's',
-			'Ä' => 'A',
-			'Ö' => 'O',
-			'Ü' => 'U'
-		]);
-		$token = strtoupper($token);
-
-		if(function_exists('iconv')) {
-			$converted = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $token);
-			if(is_string($converted) && $converted !== '') {
-				$token = $converted;
-			}
-		}
-
-		return preg_replace('/[^A-Z]/', '', $token) ?? '';
+		return Soundex::encode($token);
 	}
 }

@@ -1463,3 +1463,7 @@ Ten direct provider chat resources now belong to optional MissionBayLab. Request
 ## Direct-call orchestration
 
 The `direct-call` profile (zero tool loops) does not discover, mount or invoke callable agent tools, capability providers or orchestration stages for the turn. This excludes the corresponding tool-related transfers and actions from that execution path. Available memory and context facets remain active, including facets of mixed-role presets. Their reads, writes, possible external processing and the configured model's native file input are unchanged and remain subject to the existing deployment-specific data processing, access, retention and deletion settings described above. The direct profile introduces no storage, recipients, file copies or permission grants. Existing tool configuration remains stored and may be reactivated by an authorized configuration change. Provider availability, file support, recipients and external processing depend on the actual selected implementations and deployment; this profile does not guarantee local-only processing.
+
+## Phonetic tools
+
+The existing in-memory encoding delegates to PhpStack. No new recipient, storage or retention behavior is introduced.

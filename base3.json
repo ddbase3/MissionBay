@@ -2,7 +2,7 @@
 	"manifestVersion": 1,
 	"name": "MissionBay",
 	"namespace": "Base3\\MissionBay",
-	"version": "5.0.0",
+	"version": "5.0.1",
 	"description": "Configurable AI services, agent execution, AgentFlow processing, tools, retrieval, MCP integration, parsing and speech for BASE3.",
 	"license": "GPL-3.0-or-later",
 	"maintainers": [
@@ -22,6 +22,7 @@
 		"CredentialFoundation": ">=5.0.0",
 		"MediaFoundation": ">=5.0.0",
 		"ResourceFoundation": ">=5.0.0",
-		"UiFoundation": ">=5.0.0"
+		"UiFoundation": ">=5.0.0",
+		"PhpStack": ">=5.1.0"
 	}
 }
