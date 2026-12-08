@@ -83,7 +83,45 @@ final class AgentComponentPresetValidationTest extends TestCase {
 		]);
 	}
 
-	private function createDisplay(): AgentComponentPresetAdminDisplay {
+	public function testMultipleCompatibleTargetsAreAccepted(): void {
+		$display = $this->createDisplay(null);
+		$this->invokeValidation($display, 'source-main', '', ['limit' => 2], [
+			'target' => ['target-main', 'target-second']
+		]);
+		$this->addToAssertionCount(1);
+	}
+
+	public function testSingleTargetLimitStillApplies(): void {
+		$display = $this->createDisplay();
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('allows at most 1 target(s)');
+		$this->invokeValidation($display, 'source-main', '', ['limit' => 2], [
+			'target' => ['target-main', 'target-second']
+		]);
+	}
+
+	public function testSavingRemovesObsoleteMetadataAndKeepsDescriptionAndDocks(): void {
+		$display = $this->createDisplay();
+		$reflection = new \ReflectionClass($display);
+		$store = $reflection->getProperty('settingsStore')->getValue($display);
+		$stored = $store->get('agent-component-preset', 'source-main');
+		$stored['meta'] = ['description' => 'Old', 'category' => 'tool', 'risk' => 'none', 'status' => 'ready', 'version' => 1, 'extension' => 'keep'];
+		$store->set('agent-component-preset', 'source-main', $stored);
+		$translation = $this->createStub(\Base3\CoreFoundation\Translation\Api\ITranslation::class);
+		$translation->method('translate')->willReturnCallback(static fn(string $set, string $section, string $key, string $fallback): string => $fallback);
+		$reflection->getProperty('translation')->setValue($display, $translation);
+		$result = $reflection->getMethod('buildSaveResponse')->invoke($display, [
+			'old_id' => 'source-main', 'id' => 'source-main', 'type' => 'sourceresource', 'label' => 'Source', 'enabled' => true,
+			'description' => 'New description', 'config_json' => '{"limit":2}', 'docks_json' => '{"target":["target-main"]}'
+		]);
+		$this->assertTrue($result['ok'], $result['error'] ?? '');
+		$actual = $store->get('agent-component-preset', 'source-main');
+		$this->assertSame(['description' => 'New description', 'extension' => 'keep'], $actual['meta']);
+		$this->assertSame(['target' => ['target-main']], $actual['docks']);
+		$this->assertSame(['limit' => 2], $actual['config']);
+	}
+
+	private function createDisplay(?int $maxConnections = 1): AgentComponentPresetAdminDisplay {
 		$reflection = new \ReflectionClass(AgentComponentPresetAdminDisplay::class);
 		$display = $reflection->newInstanceWithoutConstructor();
 
@@ -92,6 +130,11 @@ final class AgentComponentPresetValidationTest extends TestCase {
 		$settingsProperty->setValue($display, new AgentComponentPresetValidationSettingsStore([
 			'target-main' => [
 				'id' => 'target-main',
+				'type' => 'targetresource',
+				'enabled' => true
+			],
+			'target-second' => [
+				'id' => 'target-second',
 				'type' => 'targetresource',
 				'enabled' => true
 			],
@@ -126,7 +169,7 @@ final class AgentComponentPresetValidationTest extends TestCase {
 				'docks' => [[
 					'name' => 'target',
 					'interface' => 'Example\\Api\\ITarget',
-					'maxConnections' => 1,
+					'maxConnections' => $maxConnections,
 					'required' => true
 				]]
 			],

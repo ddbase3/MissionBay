@@ -26,8 +26,9 @@ use Base3\CoreFoundation\Api\IDisplay;
 use Base3\CoreFoundation\Api\IMvcView;
 use Base3\CoreFoundation\Api\IRequest;
 use Base3\CoreFoundation\LinkTarget\Api\ILinkTargetService;
-use Base3\MissionBay\Api\IAgentComponentPresetMaterializer;
-use Base3\MissionBay\Api\IEmbeddingOrchestratorConfigRepository;
+use Base3\MissionBay\Api\IRetrievalCollectionConfigRepository;
+use Base3\MissionBay\Api\IVectorStoreService;
+use Base3\MissionBay\Service\ConfiguredServiceRuntimeResolver;
 
 /**
  * Backend-neutral inspector for points stored in the configured retrieval index.
@@ -38,8 +39,8 @@ final class RetrievalVectorPointsAdminDisplay implements IDisplay {
 		private readonly IRequest $request,
 		private readonly IMvcView $view,
 		private readonly ILinkTargetService $linkTargetService,
-		private readonly IEmbeddingOrchestratorConfigRepository $orchestratorConfigRepository,
-		private readonly IAgentComponentPresetMaterializer $presetMaterializer,
+		private readonly IRetrievalCollectionConfigRepository $collectionRepository,
+		private readonly ConfiguredServiceRuntimeResolver $runtimeResolver,
 		private readonly IRetrievalCollectionDefinition $collectionDefinition,
 		private readonly IAuthorizationService $settingsAuthorization
 	) {}
@@ -107,19 +108,17 @@ final class RetrievalVectorPointsAdminDisplay implements IDisplay {
 	/** @return array<string,mixed> */
 	private function bootstrap(): array {
 		$collections = [];
-		foreach($this->collectionDefinition->getCollectionKeys() as $collectionKey) {
+		foreach($this->collectionRepository->getCollections() as $collectionKey => $record) {
 			$collections[] = [
 				'key' => $collectionKey,
-				'backend_collection' => $this->collectionDefinition->getBackendCollectionName($collectionKey)
+				'backend_collection' => $record['backend_collection']
 			];
 		}
-
-		$config = $this->orchestratorConfigRepository->getConfig();
 
 		return [
 			'ok' => true,
 			'collections' => $collections,
-			'default_collection_key' => (string)($config['collection_key'] ?? '')
+			'default_collection_key' => ''
 		];
 	}
 
@@ -143,7 +142,7 @@ final class RetrievalVectorPointsAdminDisplay implements IDisplay {
 			throw new \InvalidArgumentException('Filter must be a structured JSON object or null.');
 		}
 
-		$store = $this->loadInspector();
+		$store = $this->loadInspector($collectionKey);
 		$result = $store->inspectPoints($collectionKey, $limit, $filter, $offset, true);
 
 		return [
@@ -152,25 +151,12 @@ final class RetrievalVectorPointsAdminDisplay implements IDisplay {
 		];
 	}
 
-	private function loadInspector(): IRetrievalIndexInspector {
-		$config = $this->orchestratorConfigRepository->getConfig();
-		$presetId = trim((string)($config['vector_store_preset'] ?? ''));
-		if($presetId === '') {
-			throw new \RuntimeException('Embedding orchestrator has no vector-store preset configured.');
+	private function loadInspector(string $collectionKey): IRetrievalIndexInspector {
+		$serviceId = $this->collectionRepository->getCollection($collectionKey)['vector_store_service'];
+		$store = $this->runtimeResolver->resolve('service-vectorstore', $serviceId, 'vectorstore', 'vectorstore', IVectorStoreService::class);
+		if(!$store instanceof IRetrievalIndexInspector) {
+			throw new \RuntimeException('Configured vector store does not expose IRetrievalIndexInspector: ' . $serviceId);
 		}
-
-		$context = $this->presetMaterializer->createContext([
-			'source' => 'retrieval-vector-points-admin'
-		]);
-		$materialization = $this->presetMaterializer->materialize($presetId, $context);
-		$resource = $materialization->getResource();
-
-		if(!$resource instanceof IRetrievalIndexInspector) {
-			$warnings = $materialization->getWarnings();
-			$suffix = $warnings !== [] ? ' ' . implode(' ', $warnings) : '';
-			throw new \RuntimeException('Configured vector-store preset does not expose IRetrievalIndexInspector: ' . $presetId . $suffix);
-		}
-
-		return $resource;
+		return $store;
 	}
 }

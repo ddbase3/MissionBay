@@ -88,13 +88,13 @@ final class MissionBaySettingsTabCatalogTest extends TestCase {
 		ConnectionconfigSettingsTab::class => ['order' => 10, 'parent' => 'providersettingstab', 'display' => 'connectionconfigdisplay', 'feature' => true, 'data' => null],
 		EmbeddingSettingsTab::class => ['order' => 70, 'parent' => null, 'display' => null, 'feature' => false, 'data' => null],
 		EmbeddingconfigSettingsTab::class => ['order' => 30, 'parent' => 'providersettingstab', 'display' => 'embeddingconfigdisplay', 'feature' => true, 'data' => null],
-		EmbeddingorchestratorconfigadminSettingsTab::class => ['order' => 10, 'parent' => 'embeddingsettingstab', 'display' => 'embeddingorchestratorconfigadmindisplay', 'feature' => true, 'data' => null],
+		EmbeddingorchestratorconfigadminSettingsTab::class => ['order' => 20, 'parent' => 'embeddingsettingstab', 'display' => 'embeddingorchestratorconfigadmindisplay', 'feature' => true, 'data' => null],
 		ImageconfigSettingsTab::class => ['order' => 60, 'parent' => 'providersettingstab', 'display' => 'imageconfigdisplay', 'feature' => true, 'data' => null],
 		KnowledgeagentmemoryadminSettingsTab::class => ['order' => 40, 'parent' => 'agenttoolssettingstab', 'display' => 'knowledgeagentmemoryadmindisplay', 'feature' => true, 'data' => null],
 		LlmconfigSettingsTab::class => ['order' => 20, 'parent' => 'providersettingstab', 'display' => 'llmconfigdisplay', 'feature' => true, 'data' => null],
 		ParserserviceconfigSettingsTab::class => ['order' => 80, 'parent' => 'providersettingstab', 'display' => 'parserserviceconfigdisplay', 'feature' => true, 'data' => null],
 		ProviderSettingsTab::class => ['order' => 30, 'parent' => null, 'display' => null, 'feature' => false, 'data' => null],
-		RetrievalcollectionadminSettingsTab::class => ['order' => 20, 'parent' => 'embeddingsettingstab', 'display' => 'retrievalcollectionadmindisplay', 'feature' => true, 'data' => null],
+		RetrievalcollectionadminSettingsTab::class => ['order' => 10, 'parent' => 'embeddingsettingstab', 'display' => 'retrievalcollectionadmindisplay', 'feature' => true, 'data' => null],
 		RetrievalsearchadminSettingsTab::class => ['order' => 40, 'parent' => 'embeddingsettingstab', 'display' => 'retrievalsearchadmindisplay', 'feature' => true, 'data' => null],
 		RetrievalvectorpointsadminSettingsTab::class => ['order' => 30, 'parent' => 'embeddingsettingstab', 'display' => 'retrievalvectorpointsadmindisplay', 'feature' => true, 'data' => null],
 		SearchconfigSettingsTab::class => ['order' => 70, 'parent' => 'providersettingstab', 'display' => 'searchconfigdisplay', 'feature' => true, 'data' => null],
@@ -184,7 +184,7 @@ final class MissionBaySettingsTabCatalogTest extends TestCase {
 			$this->assertCount(1, $permissions, $class);
 			$this->assertSame('feature', $permissions[0]->scope, $class);
 			$this->assertSame($class::getName(), $permissions[0]->permission, $class);
-			$this->assertSame(['group' => 'administration'], $tab->getDefaultAudience());
+			$this->assertSame(['group' => $class === EmbeddingorchestratorconfigadminSettingsTab::class ? 'development' : 'administration'], $tab->getDefaultAudience());
 		}
 	}
 
@@ -203,6 +203,10 @@ final class MissionBaySettingsTabCatalogTest extends TestCase {
 				$authorization->method('getDefaultAuthority')->willReturn('native-host');
 				$authorization->method('decide')->willReturnCallback(function (AuthorizationRequest $request) use ($class, $decision): AuthorizationDecision {
 					$this->assertSame('native-host', $request->authority);
+					if ($class === EmbeddingorchestratorconfigadminSettingsTab::class && $request->permission->scope === 'system') {
+						$this->assertSame('admin', $request->permission->permission);
+						return $decision;
+					}
 					$this->assertSame('feature', $request->permission->scope);
 					$this->assertSame($class::getName(), $request->permission->permission);
 					return $decision;

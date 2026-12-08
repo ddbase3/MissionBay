@@ -43,6 +43,22 @@ final class ConfiguredServiceRuntimeResolutionBehaviorTest extends TestCase {
 		$this->assertSame(['a-service', 'z-service'], $this->resolver($settings)->listServiceIds('llm', 'llm'));
 	}
 
+	public function testServiceOptionsExposeOnlyEnabledIdsAndConfiguredNames(): void {
+		$settings = $this->createStub(ISettingsStore::class);
+		$settings->method('getGroup')->willReturn([
+			'z-service' => array_merge($this->serviceSettings('embedding'), ['name' => 'Second model', 'options' => ['apiKey' => 'not for display']]),
+			'a-service' => array_merge($this->serviceSettings('embedding'), ['name' => 'First model']),
+			'disabled' => array_merge($this->serviceSettings('embedding'), ['enabled' => false]),
+			'other' => $this->serviceSettings('vectorstore')
+		]);
+		$resolver = $this->resolver($settings);
+		$this->assertSame([
+			['id' => 'a-service', 'name' => 'First model'],
+			['id' => 'z-service', 'name' => 'Second model']
+		], $resolver->listServiceOptions('service-embedding', 'embedding'));
+		$this->assertSame(['a-service', 'z-service'], $resolver->listServiceIds('service-embedding', 'embedding'));
+	}
+
 	public function testServiceListingUsesConfiguredNormalizedId(): void {
 		$settings = $this->createStub(ISettingsStore::class);
 		$settings->method('getGroup')->willReturn([

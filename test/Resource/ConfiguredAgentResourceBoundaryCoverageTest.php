@@ -142,14 +142,14 @@ final class ConfiguredAgentResourceBoundaryCoverageTest extends TestCase {
 			'search-one' => ['serviceType' => 'vectorsearch', 'enabled' => true]
 		]);
 		$resolver = $this->configValues();
-		$resource = new ConfiguredVectorStoreAgentResource($resolver, $settings, $this->runtime($settings, $resolver));
+		$resource = new ConfiguredVectorStoreAgentResource($resolver, $settings, $this->runtime($settings, $resolver), $this->createStub(\Base3\MissionBay\Api\IRetrievalCollectionConfigRepository::class));
 		$this->assertSame(['store-one'], $resource->getSchema()['properties']['service']['enum']);
 	}
 
 	public function testVectorStoreResourceRejectsMissingServiceBeforeInspectingIndex(): void {
 		$settings = $this->createStub(ISettingsStore::class);
 		$resolver = $this->configValues();
-		$resource = new ConfiguredVectorStoreAgentResource($resolver, $settings, $this->runtime($settings, $resolver));
+		$resource = new ConfiguredVectorStoreAgentResource($resolver, $settings, $this->runtime($settings, $resolver), $this->createStub(\Base3\MissionBay\Api\IRetrievalCollectionConfigRepository::class));
 		$this->expectException(\RuntimeException::class);
 		$resource->getInfo('documents');
 	}

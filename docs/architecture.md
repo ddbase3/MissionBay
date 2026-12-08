@@ -131,7 +131,7 @@ sequenceDiagram
 
 Host-specific code belongs outside MissionBay.
 
-MissionBayIlias is an example. It replaces `IRetrievalCollectionDefinition`, contributes ILIAS-specific resources and provides ILIAS-specific indexing jobs. MissionBay does not need to know ILIAS APIs or database tables.
+MissionBayIlias is an example. It contributes the discoverable `IRetrievalCollectionSchema` specialization for ILIAS, contributes ILIAS-specific resources and provides ILIAS-specific indexing jobs. MissionBay resolves the selected schema per collection through its single `IRetrievalCollectionDefinition` service. MissionBay does not need to know ILIAS APIs or database tables.
 
 ## No compensating architecture
 

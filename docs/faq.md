@@ -75,7 +75,7 @@ MissionBay currently uses these major `ISettingsStore` groups:
 | `service-parser` | Configured document parser services. |
 | `service-stt` | Speech-to-text services. |
 | `service-tts` | Text-to-speech services. |
-| `retrieval-collection` | Logical collection key to backend collection mapping. |
+| `retrieval-collection` | Logical collection key, backend name, embedding service, vector-store service and schema. |
 | `embedding-orchestrator` | Active embedding and vector-store composition. |
 
 MissionBay also seeds settings used for its AI-usage reporting definitions.
@@ -1165,7 +1165,7 @@ A provider extension normally adds:
 
 ## 96. How should a host-specific retrieval schema be added?
 
-Provide a host-specific `IRetrievalCollectionDefinition` and related indexing/filter components in the host extension package.
+Provide a discoverable host-specific `IRetrievalCollectionSchema` and related indexing/filter components in the host extension package. Select the schema in the collection record; do not replace the global definition service.
 
 The host definition should own domain schema, mandatory authorization filters, payload projection, and domain-specific metadata. MissionBay remains generic.
 

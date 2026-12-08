@@ -1,242 +1,379 @@
 <?php
 $this->loadBricks('Administration');
-$mbUiText = is_array($this->_['bricks']['missionbay_admin'] ?? null) ? $this->_['bricks']['missionbay_admin'] : [];
-$mbText = static fn(string $key, string $fallback): string => trim((string)($mbUiText[$key] ?? '')) !== '' ? (string)$mbUiText[$key] : $fallback;
-$mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchars($mbText($key, $fallback), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$mbUiText = $this->_['bricks']['missionbay_admin'];
+$e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$text = static fn(string $key): string => $e($mbUiText[$key]);
+$resolve = $this->_['resolve'];
+$gridCss = $resolve('plugin/ClientStack/assets/modulargrid/styles/modulargrid.css');
+$gridJs = $resolve('plugin/ClientStack/assets/modulargrid/index.js');
+$dialogCss = $resolve('plugin/ClientStack/assets/modulardialog/styles/modulardialog.css');
+$dialogJs = $resolve('plugin/ClientStack/assets/modulardialog/index.js');
+$id = 'retrieval_collections_' . str_replace('.', '_', uniqid('', true));
+$json = static function ($value): string {
+	$encoded = json_encode($value, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+	// Preserve translation placeholders when the host parses the rendered HTML as a template.
+	return preg_replace_callback('/\{(\s*[A-Za-z0-9_.-]+\s*)\}/', static fn(array $match): string => '\u007b' . $match[1] . '\u007d', $encoded);
+};
 ?>
-<?php
-$service = (string)$this->_['service'];
-$instanceId = 'retrieval_collections_' . str_replace('.', '_', uniqid('', true));
-?>
-
-<div id="<?php echo htmlspecialchars($instanceId, ENT_QUOTES); ?>" class="rc-admin">
-	<div class="rc-header">
-		<div>
-			<h3><?php echo $mbTextEsc('retrieval_collections', 'Retrieval Collections'); ?></h3>
-			<p><?php echo $mbTextEsc('logical_collection_keys_stay_stable_while_backend_collection_names_can_be_changed_or_versioned_independently', 'Logical collection keys stay stable while backend collection names can be changed or versioned independently.'); ?></p>
-		</div>
-		<button type="button" data-role="new"><?php echo $mbTextEsc('new_mapping', 'New mapping'); ?></button>
-	</div>
-
-	<div class="rc-status" data-role="status"><?php echo $mbTextEsc('loading', 'Loading...'); ?></div>
-
-	<div class="rc-layout">
-		<div class="rc-list" data-role="list"></div>
-		<div class="rc-editor">
-			<input type="hidden" data-role="old-key" value="">
+<link rel="stylesheet" href="<?php echo $e($gridCss); ?>">
+<link rel="stylesheet" href="<?php echo $e($dialogCss); ?>">
+<div id="<?php echo $e($id); ?>" class="retrieval-collection-admin">
+	<h3><?php echo $text('retrieval_collections'); ?></h3>
+	<div data-grid></div>
+	<div data-status role="status"></div>
+	<template data-editor>
+		<form class="retrieval-collection-admin-form">
+			<input type="hidden" name="old_key">
 			<label>
-				<span><?php echo $mbTextEsc('collection_key', 'Collection key'); ?></span>
-				<input type="text" data-role="collection-key" placeholder="ilias">
+				<span><?php echo $text('collection_key'); ?></span>
+				<input type="text" name="collection_key" required pattern="[a-z0-9._\-]+" maxlength="190">
 			</label>
 			<label>
-				<span><?php echo $mbTextEsc('backend_collection', 'Backend collection'); ?></span>
-				<input type="text" data-role="backend-collection" placeholder="reporting10_ilias_v2">
+				<span><?php echo $text('backend_collection'); ?></span>
+				<input type="text" name="backend_collection" required>
 			</label>
-			<div class="rc-actions">
-				<button type="button" data-role="save"><?php echo $mbTextEsc('save_mapping', 'Save mapping'); ?></button>
-				<button type="button" data-role="remove" class="danger"><?php echo $mbTextEsc('remove_mapping', 'Remove mapping'); ?></button>
-			</div>
-
-			<hr>
-			<div class="rc-runtime">
-				<div><span><?php echo $mbTextEsc('backend_status', 'Backend status'); ?></span><strong data-role="backend-status">-</strong></div>
-				<div><span><?php echo $mbTextEsc('active_in_orchestrator', 'Active in orchestrator'); ?></span><strong data-role="active-status">-</strong></div>
-			</div>
-			<div class="rc-actions">
-				<button type="button" data-role="refresh"><?php echo $mbTextEsc('refresh_backend_info', 'Refresh backend info'); ?></button>
-				<button type="button" data-role="create"><?php echo $mbTextEsc('create_backend_collection', 'Create backend collection'); ?></button>
-				<button type="button" data-role="delete" class="danger"><?php echo $mbTextEsc('delete_backend_collection', 'Delete backend collection'); ?></button>
-			</div>
-			<pre data-role="info"><?php echo $mbTextEsc('select_a_mapping', 'Select a mapping.'); ?></pre>
-		</div>
-	</div>
+			<label>
+				<span><?php echo $text('collection_vector_store'); ?></span>
+				<select name="vector_store_service" required></select>
+			</label>
+			<label>
+				<span><?php echo $text('collection_embedding_service'); ?></span>
+				<select name="embedding_service" required></select>
+			</label>
+			<label class="retrieval-collection-admin-field-full">
+				<span><?php echo $text('collection_definition'); ?></span>
+				<select name="definition" required></select>
+			</label>
+		</form>
+	</template>
 </div>
-
 <style>
-.rc-admin { max-width: 1180px; background: #fff; border: 1px solid #d6d6d6; border-radius: 6px; padding: 16px; color: #333; }
-.rc-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 12px; }
-.rc-header h3 { margin: 0 0 5px; }
-.rc-header p { margin: 0; color: #666; }
-.rc-status { margin-bottom: 14px; padding: 8px 10px; border: 1px solid #ddd; border-radius: 4px; background: #fafafa; }
-.rc-status.error { border-color: #d88; background: #fff5f5; color: #933; }
-.rc-status.success { border-color: #8d8; background: #f6fff6; color: #373; }
-.rc-layout { display: grid; grid-template-columns: minmax(260px, 0.8fr) minmax(420px, 1.6fr); gap: 16px; }
-.rc-list { border: 1px solid #ddd; border-radius: 5px; overflow: hidden; min-height: 160px; }
-.rc-row { width: 100%; display: block; text-align: left; border: 0; border-bottom: 1px solid #eee; background: #fff; padding: 10px 12px; cursor: pointer; }
-.rc-row:last-child { border-bottom: 0; }
-.rc-row:hover, .rc-row.active { background: #f4f7fa; }
-.rc-row strong, .rc-row span { display: block; }
-.rc-row span { margin-top: 3px; color: #777; font-family: Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; }
-.rc-empty { padding: 18px; color: #777; }
-.rc-editor { border: 1px solid #ddd; border-radius: 5px; padding: 14px; }
-.rc-editor label { display: grid; gap: 5px; margin-bottom: 12px; }
-.rc-editor label span, .rc-runtime span { font-size: 12px; font-weight: 600; color: #555; }
-.rc-editor input { min-height: 36px; padding: 6px 8px; border: 1px solid #ccc; border-radius: 4px; }
-.rc-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
-.rc-admin button { padding: 7px 12px; border: 1px solid #bbb; border-radius: 4px; background: #f1f1f1; cursor: pointer; }
-.rc-admin button.danger { border-color: #c99; color: #922; background: #fff8f8; }
-.rc-runtime { display: flex; gap: 24px; flex-wrap: wrap; margin: 12px 0; }
-.rc-runtime div { display: grid; gap: 3px; }
-.rc-editor pre { max-height: 340px; overflow: auto; background: #fafafa; border: 1px solid #eee; border-radius: 4px; padding: 10px; font-size: 12px; }
-@media (max-width: 850px) { .rc-layout { grid-template-columns: 1fr; } }
-</style>
+	.retrieval-collection-admin .retrieval-collection-admin-button-primary {
+		background: #2f5d91;
+		border-color: #2f5d91;
+		color: #fff;
+	}
 
+	.retrieval-collection-admin .retrieval-collection-admin-button-primary:hover {
+		background: #284f7c;
+	}
+
+	.retrieval-collection-admin-dialog-surface {
+		width: min(760px, 100%);
+		max-height: min(760px, 100%);
+	}
+
+	.retrieval-collection-admin-dialog-surface .md-shell-body {
+		display: grid;
+		gap: 12px;
+	}
+
+	.retrieval-collection-admin-form {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 12px;
+		min-width: 0;
+	}
+
+	.retrieval-collection-admin-form label {
+		display: block;
+		min-width: 0;
+		margin: 0;
+	}
+
+	.retrieval-collection-admin-field-full {
+		grid-column: 1 / -1;
+	}
+
+	.retrieval-collection-admin-form label > span {
+		display: block;
+		margin-bottom: 5px;
+		color: #555;
+		font-size: 12px;
+		font-weight: 600;
+		line-height: 1.3;
+	}
+
+	.retrieval-collection-admin-form input:not([type="hidden"]),
+	.retrieval-collection-admin-form select {
+		box-sizing: border-box;
+		width: 100%;
+		min-width: 0;
+		margin: 0;
+		border: 1px solid #cfcfcf;
+		border-radius: 4px;
+		background: #fff;
+		color: #222;
+		font: inherit;
+		font-size: 13px;
+		line-height: 1.4;
+		padding: 7px 9px;
+	}
+
+	@media (max-width: 900px) {
+		.retrieval-collection-admin-form {
+			grid-template-columns: 1fr;
+		}
+	}
+.retrieval-collection-admin-info { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 60vh; overflow: auto; }
+</style>
 <script>
-(function() {
-	const MB_UI_TEXT = <?php echo json_encode($mbUiText, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
-	const mbText = (key, fallback, replacements = {}) => {
-		let value = String(MB_UI_TEXT[key] || fallback || '');
-		Object.entries(replacements).forEach(([name, replacement]) => {
+(async function() {
+	const root = document.getElementById(<?php echo $json($id); ?>);
+	if (!root || root.dataset.ready === '1') return;
+	root.dataset.ready = '1';
+	const MB_UI_TEXT = <?php echo $json($mbUiText); ?>;
+	const mbText = (key, replacements = {}) => {
+		let value = String(MB_UI_TEXT[key]);
+		for (const [name, replacement] of Object.entries(replacements)) {
 			value = value.split('{' + name + '}').join(String(replacement));
-		});
+		}
 		return value;
 	};
-	const mbStringSet = (prefix) => Object.fromEntries(
-		Object.entries(MB_UI_TEXT)
-			.filter(([key, value]) => key.startsWith(prefix) && String(value || '').trim() !== '')
-			.map(([key, value]) => [key.slice(prefix.length), value])
-	);
+	const strings = prefix => Object.fromEntries(Object.entries(MB_UI_TEXT)
+		.filter(([key]) => key.startsWith(prefix))
+		.map(([key, value]) => [key.slice(prefix.length), value]));
+	const endpoint = <?php echo $json((string)$this->_['service']); ?>;
+	const status = root.querySelector('[data-status]');
+	const form = root.querySelector('[data-editor]').content.firstElementChild.cloneNode(true);
+	const lifetime = new AbortController();
+	let grid = null;
+	let dialog = null;
+	let observer = null;
+	let options = null;
+	let pending = false;
+	let destroyed = false;
 
-	const root = document.getElementById(<?php echo json_encode($instanceId); ?>);
-	const endpoint = <?php echo json_encode($service); ?>;
-	let rows = [];
-	let orchestrator = {};
-
-	function node(role) { return root.querySelector('[data-role="' + role + '"]'); }
-	function status(message, type = '') {
-		const el = node('status');
-		el.className = 'rc-status' + (type ? ' ' + type : '');
-		el.textContent = message;
+	function setStatus(message, error = false) {
+		if (destroyed) return;
+		status.dataset.error = error ? '1' : '0';
+		status.textContent = mbText(error ? 'error_prefix' : 'last_action') + ' ' + message;
+	}
+	function element(tag, text = '') {
+		const node = document.createElement(tag);
+		node.textContent = text;
+		return node;
 	}
 	async function post(payload) {
 		const response = await fetch(endpoint, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify(payload)
+			body: JSON.stringify(payload),
+			signal: lifetime.signal
 		});
-		if (!response.ok) throw new Error('Request failed with status ' + response.status);
-		return response.json();
+		if (!response.ok) throw new Error(mbText('the_request_failed_please_try_again') + ' (' + response.status + ')');
+		const json = await response.json();
+		if (!json || json.ok !== true) throw new Error(mbText('the_request_failed_please_try_again') + (json?.error ? ' ' + json.error : ''));
+		return json;
 	}
-	function currentKey() { return node('old-key').value || node('collection-key').value.trim(); }
-	function renderList() {
-		const list = node('list');
-		list.innerHTML = '';
-		if (!rows.length) {
-			const empty = document.createElement('div');
-			empty.className = 'rc-empty';
-			empty.textContent = mbText('no_collection_mappings_configured', 'No collection mappings configured.');
-			list.appendChild(empty);
-			return;
+	function optionName(choices, id) {
+		if (!id) return '';
+		return choices.find(choice => choice.id === id)?.name ?? (id + ' (' + mbText('unknown') + ')');
+	}
+	function fillSelect(select, choices, selected) {
+		select.replaceChildren(new Option(mbText('select'), ''));
+		choices.forEach(choice => select.add(new Option(choice.name, choice.id)));
+		if (selected && !choices.some(choice => choice.id === selected)) {
+			const option = new Option(selected + ' (' + mbText('unknown') + ')', selected);
+			option.disabled = true;
+			select.add(option);
 		}
-		rows.forEach((row) => {
-			const button = document.createElement('button');
-			button.type = 'button';
-			button.className = 'rc-row' + (row.key === node('old-key').value ? ' active' : '');
-			const key = document.createElement('strong');
-			key.textContent = row.key;
-			const backend = document.createElement('span');
-			backend.textContent = row.backend_collection;
-			button.append(key, backend);
-			button.addEventListener('click', () => selectRow(row));
-			list.appendChild(button);
-		});
+		select.value = selected || '';
 	}
-	function selectRow(row) {
-		node('old-key').value = row.key;
-		node('collection-key').value = row.key;
-		node('backend-collection').value = row.backend_collection;
-		node('active-status').textContent = orchestrator.collection_key === row.key ? 'yes' : 'no';
-		node('backend-status').textContent = mbText('unknown', 'Unknown');
-		node('info').textContent = mbText('backend_info_not_loaded', 'Backend info not loaded.');
-		renderList();
-		refreshInfo();
+	function openDialog(title, content, buttons) {
+		if (pending || destroyed) return;
+		dialog.execute('setTitle', title);
+		dialog.execute('setContent', content);
+		dialog.execute('setButtons', buttons);
+		dialog.execute('clearStatus');
+		dialog.open({ source: 'collectionAdmin' });
 	}
-	function clearEditor() {
-		node('old-key').value = '';
-		node('collection-key').value = '';
-		node('backend-collection').value = '';
-		node('active-status').textContent = mbText('no_label', 'No');
-		node('backend-status').textContent = '-';
-		node('info').textContent = mbText('enter_a_collection_key_and_backend_name', 'Enter a collection key and backend name.');
-		renderList();
+	const cancel = () => ({ key: 'cancel', label: mbText('cancel'), action: 'close' });
+	const close = () => ({ key: 'close', label: mbText('close'), action: 'close' });
+	function edit(record = {}) {
+		if (!options || pending) return;
+		form.reset();
+		form.elements.old_key.value = record.key || '';
+		form.elements.collection_key.value = record.key || '';
+		form.elements.collection_key.readOnly = !!record.key;
+		form.elements.backend_collection.value = record.backend_collection || '';
+		fillSelect(form.elements.vector_store_service, options.vector_store_services, record.vector_store_service);
+		fillSelect(form.elements.embedding_service, options.embedding_services, record.embedding_service);
+		fillSelect(form.elements.definition, options.definitions, record.definition);
+		openDialog(mbText(record.key ? 'edit' : 'new_mapping'), form, [cancel(), {
+			key: 'save', label: mbText('save'), primary: true,
+			action: async () => {
+				if (!form.reportValidity()) return;
+				// A disabled option represents a provider/definition that no longer exists.
+				const fields = Object.fromEntries(new FormData(form));
+				if (!fields.vector_store_service || !fields.embedding_service || !fields.definition) {
+					throw new Error(mbText('collection_configuration_incomplete'));
+				}
+				await mutate({ action: 'save', ...fields }, 'saved');
+			}
+		}]);
 	}
-	async function load(preferredKey = '') {
-		status(mbText('loading', 'Loading...'));
+	async function mutate(payload, message) {
+		if (pending) return;
+		pending = true;
 		try {
-			const data = await post({ action: 'bootstrap' });
-			if (!data.ok) throw new Error(data.error || 'Unable to load collections.');
-			rows = Array.isArray(data.collections) ? data.collections : [];
-			orchestrator = data.orchestrator || {};
-			renderList();
-			const key = preferredKey || node('old-key').value || orchestrator.collection_key || '';
-			const row = rows.find((item) => item.key === key) || rows[0];
-			if (row) selectRow(row); else clearEditor();
-			status(mbText('collection_mappings_loaded', 'Collection mappings loaded.'));
-		} catch (error) { status(error.message || String(error), 'error'); }
+			const result = await post(payload);
+			if (destroyed) return;
+			dialog.close();
+			await grid.reload({ page: 1 });
+			setStatus(mbText(message));
+			if (result.info) { pending = false; showInfo(result); }
+		} finally {
+			pending = false;
+		}
 	}
-	async function save() {
-		status(mbText('saving', 'Saving…'));
-		try {
-			const data = await post({
-				action: 'save',
-				old_key: node('old-key').value,
-				collection_key: node('collection-key').value,
-				backend_collection: node('backend-collection').value
-			});
-			if (!data.ok) throw new Error(data.error || 'Unable to save mapping.');
-			const key = node('collection-key').value.trim().toLowerCase();
-			status(data.message || mbText('saved', 'Saved.'), 'success');
-			await load(key);
-		} catch (error) { status(error.message || String(error), 'error'); }
+	function confirmAction(row, action, label, prompt, message) {
+		const content = element('div');
+		content.append(element('p', mbText(prompt, { key: row.key })), element('p', mbText('collection_vector_store') + ': ' + row.vector_store_name), element('p', mbText('backend_collection') + ': ' + row.backend_collection));
+		openDialog(mbText(label), content, [cancel(), {
+			key: 'confirm', label: mbText(label), danger: action !== 'create', primary: action === 'create',
+			action: () => mutate({ action, collection_key: row.key, confirm: true }, message)
+		}]);
 	}
-	async function removeMapping() {
-		const key = currentKey();
-		if (!key || !confirm(mbText('remove_collection_mapping_confirm', 'Remove logical collection mapping \"{key}\"? The backend collection will remain untouched.', {key}))) return;
-		status(mbText('removing_mapping', 'Removing mapping…'));
-		try {
-			const data = await post({ action: 'remove', collection_key: key });
-			if (!data.ok) throw new Error(data.error || 'Unable to remove mapping.');
-			status(data.message || mbText('removed', 'Removed.'), 'success');
-			node('old-key').value = '';
-			await load();
-		} catch (error) { status(error.message || String(error), 'error'); }
+	function showInfo(result) {
+		const content = element('pre', JSON.stringify(result.info, null, 2));
+		content.className = 'retrieval-collection-admin-info';
+		content.tabIndex = 0;
+		openDialog(mbText('refresh_backend_info') + ': ' + result.collection_key, content, [close()]);
 	}
-	async function refreshInfo() {
-		const key = currentKey();
-		if (!key || !rows.some((row) => row.key === key)) return;
-		node('backend-status').textContent = mbText('checking', 'Checking...');
+	async function info(row) {
+		if (pending) return;
+		pending = true;
 		try {
-			const data = await post({ action: 'info', collection_key: key });
-			if (!data.ok) throw new Error(data.error || 'Unable to load backend info.');
-			node('backend-status').textContent = data.exists ? 'exists' : 'missing';
-			node('info').textContent = data.info ? JSON.stringify(data.info, null, 2) : (data.note || 'Collection does not exist.');
+			const result = await post({ action: 'info', collection_key: row.key });
+			pending = false;
+			showInfo(result);
 		} catch (error) {
-			node('backend-status').textContent = mbText('error', 'Error');
-			node('info').textContent = error.message || String(error);
+			setStatus(error.message, true);
+		} finally {
+			pending = false;
 		}
 	}
-	async function backendAction(action) {
-		const key = currentKey();
-		if (!key || !rows.some((row) => row.key === key)) {
-			status(mbText('save_the_collection_mapping_first', 'Save the collection mapping first.'), 'error');
-			return;
-		}
-		if (action === 'delete' && !confirm(mbText('delete_backend_collection_confirm', 'Delete the physical backend collection for \"{key}\" and all contained vectors?', {key}))) return;
-		status(action === 'create' ? mbText('creating_backend_collection', 'Creating backend collection…') : mbText('deleting_backend_collection', 'Deleting backend collection…'));
-		try {
-			const data = await post({ action, collection_key: key });
-			if (!data.ok) throw new Error(data.error || 'Backend operation failed.');
-			status(data.message || mbText('done', 'Done.'), 'success');
-			await refreshInfo();
-		} catch (error) { status(error.message || String(error), 'error'); }
+	function destroy() {
+		if (destroyed) return;
+		destroyed = true;
+		lifetime.abort();
+		observer?.disconnect();
+		window.removeEventListener('pagehide', destroy);
+		grid?.destroy();
+		dialog?.destroy();
 	}
+	try {
+		observer = new MutationObserver(() => { if (!root.isConnected) destroy(); });
+		observer.observe(document.body, { childList: true, subtree: true });
+		window.addEventListener('pagehide', destroy, { once: true });
 
-	node('new').addEventListener('click', clearEditor);
-	node('save').addEventListener('click', save);
-	node('remove').addEventListener('click', removeMapping);
-	node('refresh').addEventListener('click', refreshInfo);
-	node('create').addEventListener('click', () => backendAction('create'));
-	node('delete').addEventListener('click', () => backendAction('delete'));
-	load();
+		const gridModule = await import(new URL(<?php echo $json($gridJs); ?>, document.baseURI).href);
+		if (destroyed || !root.isConnected) { destroy(); return; }
+		const dialogModule = await import(new URL(<?php echo $json($dialogJs); ?>, document.baseURI).href);
+		if (destroyed || !root.isConnected) { destroy(); return; }
+		dialog = dialogModule.createStandardDialog({
+			id: root.id + '_dialog',
+			surfaceClassName: 'retrieval-collection-admin-dialog-surface',
+			strings: strings('cs_dialog_'),
+			size: 'large',
+			title: mbText('new_mapping'),
+			content: form,
+			closeButtonPlugin: { label: mbText('close') },
+			statusPlugin: { renderEmpty: false },
+			buttons: []
+		});
+		dialog.init();
+		form.addEventListener('submit', event => { event.preventDefault(); dialog.execute('clickButton', 'save'); });
+		const gridStrings = strings('cs_grid_');
+		const actions = {
+			name: 'collectionActions',
+			layoutContributions: [{
+				zone: 'toolbar', order: 5,
+				render() {
+					const wrapper = element('div');
+					wrapper.className = 'mg-inline-buttons';
+					const add = element('button', mbText('new_mapping'));
+					const reload = element('button', mbText('reload'));
+					for (const control of [add, reload]) {
+						control.type = 'button';
+						control.className = 'mg-button';
+					}
+					add.classList.add('retrieval-collection-admin-button-primary');
+					add.addEventListener('click', () => edit());
+					reload.addEventListener('click', () => grid.reload({ page: 1 }));
+					wrapper.append(gridModule.addControlIcon(add, 'plus-lg'), gridModule.addControlIcon(reload, 'arrow-clockwise'));
+					return wrapper;
+				}
+			}]
+		};
+		const adapter = new gridModule.AjaxAdapter({
+			url: endpoint, method: 'POST',
+			mapRequest: () => ({ action: 'bootstrap' }),
+			mapResponse(response) {
+				if (!response || response.ok !== true || !Array.isArray(response.collections)) {
+					throw new Error(mbText('the_request_failed_please_try_again') + (response?.error ? ' ' + response.error : ''));
+				}
+				const rows = response.collections.map(row => ({
+					...row,
+					vector_store_name: optionName(response.vector_store_services, row.vector_store_service),
+					embedding_service_name: optionName(response.embedding_services, row.embedding_service),
+					definition_name: optionName(response.definitions, row.definition)
+				}));
+				return { rows, total: rows.length };
+			}
+		});
+		const unavailable = context => context.row.configuration_state !== 'configured';
+		grid = new gridModule.ModularGrid(root.querySelector('[data-grid]'), {
+			strings: gridStrings,
+			layout: { type: 'stack', children: [
+				{ type: 'zone', key: 'toolbar' },
+				{ type: 'view', key: 'main', className: 'mg-admin-table-view' },
+				{ type: 'zone', key: 'footerInfo' }
+			] },
+			adapter,
+			features: { paging: false },
+			sort: { key: 'key', direction: 'asc' },
+			plugins: [actions, gridModule.SearchPlugin, gridModule.ResetPlugin, gridModule.HeaderMenuPlugin, gridModule.InfoPlugin, gridModule.ActionStatusPlugin, gridModule.ColumnVisibilityPlugin, gridModule.RowActionsPlugin],
+			pluginOptions: {
+				search: { zone: 'toolbar', order: 10, label: mbText('search'), placeholder: gridStrings.searchPlaceholder },
+				reset: { zone: 'toolbar', order: 20, sections: ['query', 'columns'] },
+				columnVisibility: { zone: '' },
+				info: { zone: 'footerInfo', order: 10 },
+				actionStatus: { zone: 'footerInfo', order: 20, element: status },
+				rowActions: {
+					headerMenu: { enabled: true, items: [{ type: 'columnVisibility', label: gridStrings.columns, showReset: true, resetLabel: gridStrings.resetColumns }] },
+					items: [
+						{ key: 'edit', label: mbText('edit'), onClick: context => edit(context.row) },
+						{ key: 'info', icon: 'info-circle', label: mbText('refresh_backend_info'), isDisabled: unavailable, onClick: context => info(context.row) },
+						{ key: 'create', icon: 'plus-lg', label: mbText('create_backend_collection'), isDisabled: unavailable, onClick: context => confirmAction(context.row, 'create', 'create_backend_collection', 'create_backend_collection_confirm', 'created') },
+						{ key: 'delete', label: mbText('delete_backend_collection'), isDisabled: unavailable, onClick: context => confirmAction(context.row, 'delete', 'delete_backend_collection', 'delete_backend_collection_confirm', 'deleted') },
+						{ key: 'remove', icon: 'trash', label: mbText('remove_mapping'), onClick: context => confirmAction(context.row, 'remove', 'remove_mapping', 'remove_collection_mapping_confirm', 'removed') }
+					]
+				}
+			},
+			columns: [
+				{ key: 'key', label: mbText('collection_key'), width: 185 },
+				{ key: 'backend_collection', label: mbText('backend_collection'), width: 225 },
+				{ key: 'vector_store_name', label: mbText('collection_vector_store'), width: 200 },
+				{ key: 'embedding_service_name', label: mbText('collection_embedding_service'), width: 200 },
+				{ key: 'definition_name', label: mbText('collection_definition'), width: 260 },
+				{ key: 'dimensions', label: mbText('dimensions'), width: 100 },
+				{ key: 'configuration_state', label: mbText('configuration_state'), width: 180, render(value, row) {
+					return gridModule.createStatusPill(mbText(row.configuration_state === 'configured' ? 'collection_configuration_complete' : 'collection_configuration_incomplete'), row.configuration_state === 'configured' ? 'configured' : 'missing');
+				} }
+			]
+		});
+		// Use named event objects: bare single-member destructuring can be removed by host templates.
+		grid.events.on('data:loaded', event => {
+			options = event.result.payload;
+			setStatus(mbText('collection_mappings_loaded'));
+		});
+		grid.events.on('data:error', event => setStatus(mbText('the_request_failed_please_try_again') + ' ' + event.error, true));
+		await grid.init();
+	} catch (error) {
+		setStatus(mbText('initialization_failed') + ' ' + error.message, true);
+		destroy();
+	}
 })();
 </script>

@@ -23,116 +23,84 @@ use PHPUnit\Framework\TestCase;
 
 final class RetrievalCollectionConfigRepositoryTest extends TestCase {
 
-	public function testCollectionsAreNormalizedSortedAndInvalidRecordsAreOmitted(): void {
-		$records = [
-			'Z-2' => ['backend_collection' => ' zeta '],
-			'a_10' => ['backend_collection' => 'alpha'],
-			'a_2' => ['backend_collection' => 'beta'],
-			' invalid ! ' => ['backend_collection' => '  '],
-			'bad' => 'not-an-array',
-			9 => ['backend_collection' => 'numeric'],
-			' ONLY ! ' => ['backend_collection' => 'kept']
-		];
-		$stored = $records;
+	private const DEFINITION = 'defaultretrievalcollectiondefinition';
+
+	public function testLegacyRecordRemainsEditableButCannotResolveBackend(): void {
+		$stored = ['ILIAS' => ['backend_collection' => 'physical']];
 		$repository = $this->repository($stored);
-		$this->assertSame([
-			'a_2' => ['backend_collection' => 'beta'],
-			'a_10' => ['backend_collection' => 'alpha'],
-			'only' => ['backend_collection' => 'kept'],
-			'z-2' => ['backend_collection' => 'zeta']
-		], $repository->getCollections());
+		self::assertSame(['ilias'], array_keys($repository->getCollections()));
+		self::assertSame('', $repository->getCollections()['ilias']['vector_store_service']);
+		self::assertTrue($repository->hasCollection(' ILIAS '));
+		$this->expectException(\InvalidArgumentException::class);
+		$repository->getBackendCollectionName('ilias');
 	}
 
-	public function testNamesCanBeResolvedFromSanitizedKeys(): void {
-		$stored = ['foobar' => ['backend_collection' => 'physical']];
-		$repository = $this->repository($stored);
-		$this->assertTrue($repository->hasCollection(' Foo Bar! '));
-		$this->assertSame('physical', $repository->getBackendCollectionName('Foo Bar!'));
-		$this->assertFalse($repository->hasCollection('??'));
-	}
-
-	public function testUnknownOrEmptyKeysAreRejectedOnLookup(): void {
+	public function testSamePhysicalNameOnDifferentConnectionsAndConfiguredDimension(): void {
 		$stored = [];
 		$repository = $this->repository($stored);
-		foreach (['missing', '  !! '] as $key) {
-			try {
-				$repository->getBackendCollectionName($key);
-				$this->fail('Unknown collection unexpectedly resolved.');
-			} catch (\InvalidArgumentException $exception) {
-				$this->assertStringContainsString('Unknown retrieval collection', $exception->getMessage());
-			}
-		}
+		$repository->saveCollection('First', 'content', 'embed-a', 'store-a', self::DEFINITION);
+		$repository->saveCollection('Second', 'content', 'embed-b', 'store-b', self::DEFINITION);
+		self::assertSame(['first', 'second'], array_keys($repository->getCollections()));
+		self::assertSame('content', $repository->getBackendCollectionName('first'));
+		self::assertSame('store-b', $repository->getCollection('second')['vector_store_service']);
+		self::assertSame(1024, $repository->getDimensions('first'));
+		self::assertSame(768, $repository->getDimensions('second'));
+		$repository->saveCollection('first', 'content', 'embed-a', 'store-a', self::DEFINITION);
+		$repository->removeCollection('second');
+		self::assertSame(['first'], array_keys($stored));
 	}
 
-	public function testSaveNormalizesAndPersistsCollectionName(): void {
+	public function testDuplicateBackendOnSameConnectionIsRejectedBeforeWriting(): void {
 		$stored = [];
-		$calls = [];
-		$repository = $this->repository($stored, $calls);
-		$repository->saveCollection(' Read Only! ', ' vector_one ');
-		$this->assertSame(['backend_collection' => 'vector_one'], $stored['readonly']);
-		$this->assertSame([['set', 'retrieval-collection', 'readonly'], ['save']], $calls);
-		$this->assertSame('vector_one', $repository->getBackendCollectionName('READ ONLY'));
-	}
-
-	public function testSaveRejectsBlankKeyAndBlankBackend(): void {
-		$stored = [];
-		$calls = [];
-		$repository = $this->repository($stored, $calls);
-		foreach ([[' ! ', 'backend'], ['key', '  ']] as $pair) {
-			try {
-				$repository->saveCollection(...$pair);
-				$this->fail('Invalid collection was saved.');
-			} catch (\InvalidArgumentException $exception) {
-				$this->assertNotEmpty($exception->getMessage());
-			}
-		}
-		$this->assertSame([], $calls);
-	}
-
-	public function testDuplicateBackendForDifferentKeyIsRejectedButUpdatingSameKeyIsAllowed(): void {
-		$stored = ['first' => ['backend_collection' => 'shared']];
-		$calls = [];
-		$repository = $this->repository($stored, $calls);
+		$repository = $this->repository($stored);
+		$repository->saveCollection('first', 'content', 'embed-a', 'store-a', self::DEFINITION);
 		try {
-			$repository->saveCollection('second', 'shared');
-			$this->fail('Duplicate backend was saved.');
+			$repository->saveCollection('second', 'content', 'embed-b', 'store-a2', self::DEFINITION);
+			self::fail('Duplicate physical target was accepted.');
 		} catch (\InvalidArgumentException $exception) {
-			$this->assertStringContainsString('first', $exception->getMessage());
+			self::assertStringContainsString('first', $exception->getMessage());
 		}
-		$this->assertSame([], $calls);
-		$repository->saveCollection('FIRST', ' shared ');
-		$this->assertSame(['backend_collection' => 'shared'], $stored['first']);
-		$this->assertCount(2, $calls);
+		self::assertSame(['first'], array_keys($stored));
 	}
 
-	public function testRemoveIgnoresInvalidKeysAndDeletesValidEntries(): void {
-		$stored = ['foo' => ['backend_collection' => 'physical']];
-		$calls = [];
-		$repository = $this->repository($stored, $calls);
-		$repository->removeCollection(' !!! ');
-		$this->assertSame([], $calls);
-		$repository->removeCollection(' FOO! ');
-		$this->assertSame([], $stored);
-		$this->assertSame([['remove', 'retrieval-collection', 'foo'], ['save']], $calls);
+	public function testMissingDimensionsAndDefinitionAreRejectedWithoutWriting(): void {
+		$stored = [];
+		$repository = $this->repository($stored);
+		foreach ([['no-dim', self::DEFINITION], ['embed-a', 'missing']] as [$embedding, $definition]) {
+			try {
+				$repository->saveCollection('key', 'content', $embedding, 'store-a', $definition);
+				self::fail('Invalid collection was saved.');
+			} catch (\InvalidArgumentException $exception) {
+				self::assertNotEmpty($exception->getMessage());
+			}
+		}
+		self::assertSame([], $stored);
 	}
 
-	/** @param array<string,mixed> $stored @param array<int,array<int,string>> $calls */
-	private function repository(array &$stored, array &$calls = []): RetrievalCollectionConfigRepository {
+	private function repository(array &$stored): RetrievalCollectionConfigRepository {
+		$records = [
+			'connection' => ['a' => ['baseUrl' => 'https://a.example.org'], 'b' => ['baseUrl' => 'https://b.example.org']],
+			'service-embedding' => [
+				'embed-a' => ['serviceType' => 'embedding', 'connection' => 'a', 'driver' => 'test', 'options' => ['dimensions' => 1024]],
+				'embed-b' => ['serviceType' => 'embedding', 'connection' => 'b', 'driver' => 'test', 'options' => ['dimensions' => 768]],
+				'no-dim' => ['serviceType' => 'embedding', 'connection' => 'a', 'driver' => 'test']
+			],
+			'service-vectorstore' => [
+				'store-a' => ['serviceType' => 'vectorstore', 'connection' => 'a', 'driver' => 'qdrant-vectorstore'],
+				'store-a2' => ['serviceType' => 'vectorstore', 'connection' => 'a', 'driver' => 'qdrant-vectorstore'],
+				'store-b' => ['serviceType' => 'vectorstore', 'connection' => 'b', 'driver' => 'qdrant-vectorstore']
+			]
+		];
 		$settings = $this->createStub(ISettingsStore::class);
-		$settings->method('getGroup')->willReturnCallback(static function(string $group) use (&$stored): array {
-			return $group === 'retrieval-collection' ? $stored : [];
+		$settings->method('getGroup')->willReturnCallback(static function(string $group) use (&$stored, $records): array {
+			return $group === 'retrieval-collection' ? $stored : ($records[$group] ?? []);
 		});
-		$settings->method('set')->willReturnCallback(static function(string $group, string $name, array $data) use (&$stored, &$calls): void {
-			$calls[] = ['set', $group, $name];
-			$stored[$name] = $data;
-		});
-		$settings->method('remove')->willReturnCallback(static function(string $group, string $name) use (&$stored, &$calls): void {
-			$calls[] = ['remove', $group, $name];
-			unset($stored[$name]);
-		});
-		$settings->method('save')->willReturnCallback(static function() use (&$calls): void {
-			$calls[] = ['save'];
-		});
-		return new RetrievalCollectionConfigRepository($settings);
+		$settings->method('get')->willReturnCallback(static fn(string $group, string $name, array $default): array => $records[$group][$name] ?? $default);
+		$settings->method('set')->willReturnCallback(static function(string $group, string $name, array $data) use (&$stored): void { $stored[$name] = $data; });
+		$settings->method('remove')->willReturnCallback(static function(string $group, string $name) use (&$stored): void { unset($stored[$name]); });
+		$classMap = $this->createStub(\Base3\CoreFoundation\Api\IClassMap::class);
+		$classMap->method('getClassByInterfaceName')->willReturnCallback(static fn(string $interface, string $name): ?string => $name === self::DEFINITION ? \Base3\MissionBay\Retrieval\DefaultRetrievalCollectionDefinition::class : null);
+		$resolver = new \Base3\MissionBay\Service\ConfiguredServiceRuntimeResolver($settings, $classMap, $this->createStub(\Base3\MissionBay\Api\IAgentConfigValueResolver::class));
+		return new RetrievalCollectionConfigRepository($settings, $resolver, $classMap);
 	}
 }

@@ -17,7 +17,7 @@
 
 namespace Base3\MissionBay\Retrieval;
 
-use Base3\AssistantFoundation\Api\IRetrievalCollectionDefinition;
+use Base3\MissionBay\Api\IRetrievalCollectionSchema;
 use Base3\AssistantFoundation\Dto\RetrievalIndexItem;
 use Base3\MissionBay\Api\IRetrievalCollectionConfigRepository;
 
@@ -25,11 +25,15 @@ use Base3\MissionBay\Api\IRetrievalCollectionConfigRepository;
  * Generic default retrieval collection definition.
  *
  * Projects only explicitly declared context fields. Applications with a domain
- * schema are expected to replace this service at composition time.
+ * schema can contribute a separately discoverable definition.
  */
-final class DefaultRetrievalCollectionDefinition implements IRetrievalCollectionDefinition {
+final class DefaultRetrievalCollectionDefinition implements IRetrievalCollectionSchema {
 
 	public function __construct(private readonly IRetrievalCollectionConfigRepository $collectionConfigRepository) {}
+
+	public static function getName(): string {
+		return 'defaultretrievalcollectiondefinition';
+	}
 
 	public function getCollectionKeys(): array {
 		return array_keys($this->collectionConfigRepository->getCollections());

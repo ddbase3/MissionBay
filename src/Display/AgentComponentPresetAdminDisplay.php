@@ -29,6 +29,7 @@ use Base3\CoreFoundation\Api\IRequest;
 use Base3\CoreFoundation\Api\ISchemaProvider;
 use Base3\CoreFoundation\LinkTarget\Api\ILinkTargetService;
 use Base3\CoreFoundation\Settings\Api\ISettingsStore;
+use Base3\CoreFoundation\Translation\Api\ITranslation;
 use Base3\AssistantFoundation\Api\IAgentContextContributor;
 use Base3\AssistantFoundation\Api\IAgentConversationMemory;
 use Base3\AssistantFoundation\Api\IAgentMemory;
@@ -62,7 +63,8 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 		private readonly ISettingsStore $settingsStore,
 		private readonly ILinkTargetService $linkTargetService,
 		private readonly IClassMap $classMap,
-		private readonly IAuthorizationService $settingsAuthorization
+		private readonly IAuthorizationService $settingsAuthorization,
+		private readonly ITranslation $translation
 	) {}
 
 	public static function getName(): string {
@@ -238,16 +240,13 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 				'preset_id' => $row['preset_id'],
 				'label' => $row['label'],
 				'type' => $row['type'],
+				'type_label' => $row['type_label'],
 				'enabled' => $row['enabled'],
 				'enabled_label' => $row['enabled_label'],
 				'capabilities' => $row['capabilities'],
 				'capability_text' => $row['capability_text'],
 				'display_interfaces' => $row['display_interfaces'],
 				'interface_text' => $row['interface_text'],
-				'category' => $row['category'],
-				'status' => $row['status'],
-				'risk' => $row['risk'],
-				'version' => $row['version'],
 				'description' => $row['description'],
 				'config_count' => $row['config_count'],
 				'dock_count' => $row['dock_count']
@@ -331,7 +330,8 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 			$config = $this->decodeJsonObject((string)($payload['config_json'] ?? ''), 'Config JSON');
 			$config = $this->restoreSecretConfig($type, $config, $oldId, $id);
 			$docks = $this->decodeJsonObject((string)($payload['docks_json'] ?? ''), 'Docks JSON');
-			$meta = $this->decodeJsonObject((string)($payload['meta_json'] ?? ''), 'Meta JSON');
+			$meta = $this->presetMeta($this->settingsStore->get(self::SETTINGS_GROUP, $oldId !== '' ? $oldId : $id, []));
+			$meta['description'] = trim((string)($payload['description'] ?? ''));
 		}
 		catch(Throwable $e) {
 			return $this->buildErrorResponse($e->getMessage(), 'save');
@@ -478,17 +478,13 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 		$config = is_array($settings['config'] ?? null) ? $settings['config'] : [];
 		$publicConfig = $this->redactSecretConfig($type, $config);
 		$docks = is_array($settings['docks'] ?? null) ? $settings['docks'] : [];
-		$meta = is_array($settings['meta'] ?? null) ? $settings['meta'] : [];
+		$meta = $this->presetMeta($settings);
 
 		if($label === '') {
 			$label = $id;
 		}
 
 		$description = trim((string)($meta['description'] ?? ''));
-		$category = trim((string)($meta['category'] ?? ''));
-		$status = trim((string)($meta['status'] ?? ''));
-		$risk = trim((string)($meta['risk'] ?? ''));
-		$version = isset($meta['version']) && is_scalar($meta['version']) ? (string)$meta['version'] : '';
 
 		$preset = [
 			'id' => $id,
@@ -508,16 +504,13 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 			'old_id' => $id,
 			'label' => $label,
 			'type' => $type,
+			'type_label' => $this->resourceTypeLabel($type),
 			'enabled' => $enabled,
 			'enabled_label' => $enabled ? 'enabled' : 'disabled',
 			'capabilities' => $capabilities,
 			'capability_text' => implode(', ', $capabilities),
 			'display_interfaces' => $displayInterfaces,
 			'interface_text' => implode(', ', $displayInterfaces),
-			'category' => $category,
-			'status' => $status,
-			'risk' => $risk,
-			'version' => $version,
 			'description' => $description,
 			'config' => $publicConfig,
 			'docks' => $docks,
@@ -527,10 +520,16 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 			'capabilities_edit' => implode(', ', $capabilities),
 			'config_json' => $this->encodePrettyJsonObject($publicConfig),
 			'docks_json' => $this->encodePrettyJsonObject($docks),
-			'meta_json' => $this->encodePrettyJsonObject($meta),
 			'preset_json' => $this->encodePrettyJson($preset),
 			'preset' => $preset
 		];
+	}
+
+	/** @return array<string,mixed> */
+	private function presetMeta(array $settings): array {
+		$meta = is_array($settings['meta'] ?? null) ? $settings['meta'] : [];
+		unset($meta['category'], $meta['status'], $meta['risk'], $meta['version']);
+		return $meta;
 	}
 
 	/**
@@ -542,12 +541,9 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 			'preset_id',
 			'label',
 			'type',
+			'type_label',
 			'enabled_label',
 			'capability_text',
-			'category',
-			'status',
-			'risk',
-			'version',
 			'description',
 			'config_count',
 			'dock_count'
@@ -595,7 +591,7 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 
 		$out = [];
 
-		foreach(['enabled', 'capability', 'type', 'category', 'status'] as $key) {
+		foreach(['enabled', 'capability', 'type'] as $key) {
 			if(!array_key_exists($key, $filters) || $filters[$key] === null || $filters[$key] === '') {
 				continue;
 			}
@@ -623,10 +619,8 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 				(string)($row['preset_id'] ?? ''),
 				(string)($row['label'] ?? ''),
 				(string)($row['type'] ?? ''),
+				(string)($row['type_label'] ?? ''),
 				(string)($row['capability_text'] ?? ''),
-				(string)($row['category'] ?? ''),
-				(string)($row['status'] ?? ''),
-				(string)($row['risk'] ?? ''),
 				(string)($row['description'] ?? ''),
 				(string)($row['preset_json'] ?? '')
 			]);
@@ -679,13 +673,9 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 			return false;
 		}
 
-		foreach(['type', 'category', 'status'] as $key) {
-			if(!isset($filters[$key])) {
-				continue;
-			}
-
-			$value = $this->toLower((string)($row[$key] ?? ''));
-			$needle = $this->toLower((string)$filters[$key]);
+		if(isset($filters['type'])) {
+			$value = $this->toLower((string)($row['type'] ?? ''));
+			$needle = $this->toLower((string)$filters['type']);
 
 			if($needle !== '' && !str_contains($value, $needle)) {
 				return false;
@@ -760,7 +750,10 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 			$options[$id] = $this->normalizeResourceOption($id, $resource);
 		}
 
-		ksort($options);
+		uasort($options, function(array $left, array $right): int {
+			$result = strcmp($this->toLower($left['label']), $this->toLower($right['label']));
+			return $result !== 0 ? $result : strcmp($left['id'], $right['id']);
+		});
 		$this->resourceOptionsCache = array_values($options);
 
 		return $this->resourceOptionsCache;
@@ -814,6 +807,7 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 
 		return [
 			'id' => $id,
+			'label' => $this->resourceTypeLabel($id),
 			'class' => $class,
 			'description' => $this->safeResourceDescription($resource),
 			'capabilities' => $capabilities,
@@ -824,6 +818,10 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 			'schema' => $this->safeResourceSchema($resource),
 			'docks' => $this->safeResourceDocks($resource)
 		];
+	}
+
+	private function resourceTypeLabel(string $type): string {
+		return $this->translation->translate('AgentResourceTypes', $type, 'label', $type);
 	}
 
 	/**
@@ -855,6 +853,7 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 				'id' => (string)($row['preset_id'] ?? $row['id'] ?? ''),
 				'label' => (string)($row['label'] ?? ''),
 				'type' => $type,
+				'type_label' => $row['type_label'],
 				'enabled' => $this->toBool($row['enabled'] ?? true),
 				'capabilities' => array_values($capabilities),
 				'capability_text' => implode(', ', array_values($capabilities)),

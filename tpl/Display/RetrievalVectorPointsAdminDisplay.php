@@ -17,7 +17,7 @@ $instanceId = 'retrieval_points_' . str_replace('.', '_', uniqid('', true));
 	<div class="rvp-controls">
 		<label><span><?php echo $mbTextEsc('collection', 'Collection'); ?></span><select data-role="collection"></select></label>
 		<label><span><?php echo $mbTextEsc('limit', 'Limit'); ?></span><input data-role="limit" type="number" min="1" max="100" value="10"></label>
-		<label class="wide"><span><?php echo $mbTextEsc('filter_json_optional', 'Filter JSON (optional)'); ?></span><textarea data-role="filter" rows="5" placeholder='{"must":[{"field":"source_kind","operator":"eq","value":"wiki"}]}'></textarea></label>
+		<label class="wide"><span><?php echo $mbTextEsc('filter_json_optional', 'Filter JSON (optional)'); ?></span><textarea data-role="filter" rows="5" placeholder='{"must":[{"field":"collection_key","operator":"eq","value":"example"}]}'></textarea></label>
 		<label><span><?php echo $mbTextEsc('offset_optional', 'Offset (optional)'); ?></span><input data-role="offset" type="text" value=""></label>
 	</div>
 	<div class="rvp-actions"><button type="button" data-role="inspect"><?php echo $mbTextEsc('inspect_points', 'Inspect points'); ?></button></div>

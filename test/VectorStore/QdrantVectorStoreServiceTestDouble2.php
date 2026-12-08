@@ -24,10 +24,15 @@ use Base3\MissionBay\Retrieval\DefaultRetrievalCollectionDefinition;
 use Base3\MissionBay\VectorStore\AbstractQdrantVectorStoreService;
 use PHPUnit\Framework\TestCase;
 
-final class QdrantVectorStoreServiceTestDouble2 implements IRetrievalCollectionConfigRepository  {
-			public function getCollections(): array { return ['default' => ['backend_collection' => 'content_v2']]; }
-			public function hasCollection(string $collectionKey): bool { return $collectionKey === 'default'; }
-			public function getBackendCollectionName(string $collectionKey): string { return 'content_v2'; }
-			public function saveCollection(string $collectionKey, string $backendCollection): void {}
-			public function removeCollection(string $collectionKey): void {}
-		}
+final class QdrantVectorStoreServiceTestDouble2 implements IRetrievalCollectionConfigRepository {
+	public function getCollections(): array { return ['default' => ['backend_collection' => 'content_v2', 'embedding_service' => 'embedding', 'vector_store_service' => 'vector', 'definition' => 'defaultretrievalcollectiondefinition']]; }
+	public function hasCollection(string $collectionKey): bool { return $collectionKey === 'default'; }
+	public function getCollection(string $collectionKey): array {
+		if(!$this->hasCollection($collectionKey)) throw new \InvalidArgumentException();
+		return $this->getCollections()[$collectionKey];
+	}
+	public function getBackendCollectionName(string $collectionKey): string { return $this->getCollection($collectionKey)['backend_collection']; }
+	public function getDimensions(string $collectionKey): int { return 1536; }
+	public function saveCollection(string $collectionKey, string $backendCollection, string $embeddingService, string $vectorStoreService, string $definition): void {}
+	public function removeCollection(string $collectionKey): void {}
+}

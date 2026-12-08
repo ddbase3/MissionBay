@@ -64,7 +64,7 @@ final class ConfiguredServiceAgentResourceLifecycleTest extends TestCase {
 			new ConfiguredParserServiceAgentResource($resolver, $settingsStore, $parserResolver, 'parser'),
 			new ConfiguredSearchServiceAgentResource($resolver, $settingsStore, $runtimeResolver, 'search'),
 			new ConfiguredVectorSearchAgentResource($resolver, $settingsStore, $runtimeResolver, 'vector-search'),
-			new ConfiguredVectorStoreAgentResource($resolver, $settingsStore, $runtimeResolver, 'vector-store')
+			new ConfiguredVectorStoreAgentResource($resolver, $settingsStore, $runtimeResolver, $this->createStub(\Base3\MissionBay\Api\IRetrievalCollectionConfigRepository::class), 'vector-store')
 		];
 
 		foreach($resources as $resource) {

@@ -1,0 +1,35 @@
+<?php declare(strict_types=1);
+
+/***********************************************************************
+ * This file is part of MissionBay for BASE3 Framework.
+ *
+ * MissionBay extends the BASE3 framework with a modular runtime
+ * foundation for agent flows, reusable nodes, and dockable resources.
+ * It provides declarative execution for AI-driven workflows.
+ *
+ * Developed by Daniel Dahme
+ * Licensed under GPL-3.0
+ * https://www.gnu.org/licenses/gpl-3.0.en.html
+ *
+ * https://base3.de/v/missionbay
+ * https://github.com/ddbase3/MissionBay
+ **********************************************************************/
+
+namespace Base3\MissionBay\Api;
+
+/** Executes one bounded batch of the existing embedding flow, not a scheduler. */
+interface IEmbeddingIndexingRunner {
+
+	/**
+	 * Runs one indexing batch for the specified source and orchestrator, only
+	 * after its current filter selection has been reconciled by inventory.
+	 * @param string $orchestratorId Exact stored orchestrator ID.
+	 * @param string $sourceSystem Exact source-system ID.
+	 * @return string Worker status, including a failure or a waiting reason.
+	 * @sideEffect May claim and acknowledge queue jobs, read source content,
+	 * send it to the configured embedding service and update the vector index.
+	 * Uses the existing flow and queue lifecycle; does not create jobs or
+	 * schedule other orchestrators. Caller provides the existing worker lock.
+	 */
+	public function run(string $orchestratorId, string $sourceSystem): string;
+}

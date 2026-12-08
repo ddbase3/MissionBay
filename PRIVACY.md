@@ -256,6 +256,8 @@ The component-preset administration uses configured-secret markers for recognize
 
 This masking applies to that component-preset administration boundary. It must not be assumed for every MissionBay settings group.
 
+The component-preset editor uses labelled checkboxes for multi-connection docks and translated resource type names. These are presentation changes to the existing authorized administration endpoint. The stored target IDs, secret handling, data transfers, recipients, access rules and retention remain unchanged. The administrator no longer exposes or writes the obsolete preset category, status, risk and version metadata; existing non-targeted metadata and descriptions are preserved. The explicit orchestrator record ID does not change processing, storage locations or recipients. The current indexing job still executes only the existing `default` composition.
+
 ## 7. Inbound MCP fixed bearer tokens
 
 Inbound MCP profiles are stored in the `tool-profile` settings group and can contain a fixed Bearer token in the `token` field.
@@ -1491,3 +1493,38 @@ Memory and context profile administration now uses the existing ClientStack Modu
 ### Grid data presentation
 
 Administrative grid cells now use the shared local icon, category and status presentation functions. Displayed status text and existing domain values remain separate from their visual presentation. No additional data source, recipient or persistence is introduced.
+
+## Collection provider assignment
+
+Collection settings store logical identifiers, the physical collection name, references to configured embedding and vector-store services and a schema identifier. No additional secrets, content copies or embedding probes are stored or performed. Administrators use the existing feature authorization; backend lifecycle operations and point inspection address the explicitly configured provider, which receives the existing retrieval/index data according to its deployment. Removing a mapping does not erase backend points. Explicit physical deletion removes the collection at that provider; retention and backup handling remain provider-specific. Changes to provider references require review of recipients and transfers. Existing content projection and mandatory filter responsibilities remain unchanged.
+
+The existing authorized collection bootstrap also includes the configured names of selectable provider services, limited to IDs and names. The editor and table use these names and translated schema labels instead of technical IDs for presentation; writes still use the existing identifiers. No credential or provider option data, new recipient, browser persistence or additional storage is introduced.
+
+The collection editor registers its existing cleanup before loading ClientStack modules and stops initialization when its tab has been removed. Grid and dialog instances and pending client requests are disposed through their existing lifecycle. No additional request destination, persistence or access decision is introduced.
+
+The collection editor preserves event bindings and translated message placeholders across host-side HTML template processing. The request destinations, authorization, data payloads, storage and retention remain unchanged.
+
+### Embedding indexing filter selection
+
+Orchestrator configuration includes an explicit filter list in the existing SettingsStore record. Criterion labels and schemas originate in their owning source plugin. Values may include administrator-entered keywords; they are configuration data and can be confidential. No separate filter store or external recipient is introduced. The source plugin owns native metadata reads; MissionBay owns inventory reconciliation. The configuration endpoint checks existing native administration and feature authorization and validates a session-bound CSRF token for writes. Filter withdrawal is applied by the existing asynchronous index queue, not an immediate authorization guarantee.
+
+### Embedding source composition boundary
+
+The existing indexing flow is assembled and executed by MissionBay. The source definition contributes declarations of the source extractor, parser and chunker, with explicit orchestrator and collection IDs, and native inventory eligibility and fingerprint values; it does not store content or credentials. The current queue, index, cache, log and provider recipients, retention settings, read-role checks and inventory filter semantics are unchanged. Switching filter types in the editor preserves unsaved field values only in the current page; it does not create additional persisted filter records.
+
+### Source-neutral inventory reconciliation
+
+MissionBay now owns the existing inventory and queue processing formerly in the ILIAS enqueue job. It reads source content and native access/location metadata through the source definition, hashes the existing fingerprint fields, and writes the existing scoped `base3_embedding_seen` and `base3_embedding_job` records. No new columns, retention policy, recipient, credential or authorization decision is introduced. The existing queue extractor and indexing flow remain responsible for vector writes and deletion acknowledgements. Native ACL freshness remains subject to the existing asynchronous reconciliation limitations.
+
+
+### Orchestrator scheduling
+
+The existing SettingsStore records may store an enabled flag. The StateStore additionally records one last-selected orchestrator ID for each of the two generic embedding jobs. These operational identifiers contain no source payload, user identifier or credential by design; the markers are overwritten on each selection and persist until replaced or the associated state store is removed. Source events update the existing inventory request markers for each relevant orchestrator without persisting native event payloads. Existing queues, inventory, retention, provider transfers and authorization rules are unchanged. Target collections cannot be shared across orchestrators or silently rebound. No new recipients or external calls are introduced by scheduling itself.
+
+### Integrated orchestrator administration
+
+The existing configuration record can now include an optional display label. It is persisted with the same SettingsStore record and has the same retention and backup behavior; it should not include personal information or secrets unnecessarily. The generic MissionBay Configuration grid queries aggregate progress from the existing scoped queue and inventory tables. Expanded detail shows the same operational statistics and at most ten recent queue rows for the selected orchestrator, including source kind, locator, job state, attempts, priority, timestamps and up to 200 characters of stored error text. These details can disclose identifiers, filenames or sensitive diagnostics. The merged display and all direct JSON operations require the existing configuration feature and native system-administrator permission, with session-bound CSRF for writes. The protected tab defaults to the development audience, as the former monitoring tabs did. Customized feature assignments require deployment review. The former ILIAS monitoring endpoints are removed. Refresh and editor state are transient in the authenticated page; no new store, retention process, external recipient or provider call is introduced. A database failure is presented as unavailable monitoring, not an empty successful inventory. The monitoring service is explicitly composed with the same configured database, state store and orchestrator repository as the jobs; it does not use discovery mocks or a separate data source. Browser and host access controls remain deployment responsibilities.
+
+### Inventory failure diagnostics
+
+Provider exceptions previously emitted to the PHP error log are included in the existing enqueue job result and therefore the configured MasterWorker log instead. Each failure includes the provider identifier, reconciliation phase, exception class and up to 500 characters of the exception message. Exception messages may contain native source identifiers or database diagnostics; restrict access to operational logs and apply the existing deployment-specific log retention and deletion policy. No content payload or credential is explicitly added, no new log store or recipient is introduced, and indexing and reconciliation behavior remains unchanged.

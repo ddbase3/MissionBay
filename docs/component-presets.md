@@ -126,6 +126,12 @@ These are different concerns. Do not merge them into one giant preset structure.
 
 `AgentComponentPresetAdminDisplay` edits presets. `AgentComponentPresetTestAdminDisplay` materializes and tests configured components without requiring them to be attached to a production agent first.
 
+Docks allowing one connection use a single select. Docks allowing multiple connections use a labelled checkbox group, including existing selected targets that need correction. Saving keeps the existing target ID arrays and the order of retained connections. The same server-side required, cardinality, interface, enabled-target and self-reference checks apply.
+
+The editor, type filter and table use translated resource type labels. A resource's owning plugin supplies `lang/AgentResourceTypes/<language>.ini`, with the technical `getName()` as the section and `label` as the key. Unknown resource types are displayed using their technical ID. Labels are presentation data only: stored preset types, dock IDs and schema contracts remain unchanged. Search matches labels and IDs; type filtering continues to use IDs.
+
+Only the editable description remains of the standard preset metadata (`meta.description`). Category, status, risk and version are no longer preset fields, filters or save parameters. The resource information already includes capabilities; the editor no longer offers a separate capability information field or an editable Meta JSON field. Existing obsolete metadata is ignored in the administrator and stripped on save; other existing extension metadata is preserved. The installation-specific settings cleanup can remove the four old JSON paths without changing the description or resource configuration. The capability and action-policy contracts still own tool categories, risk and approval semantics.
+
 ## Encryption-capable database-memory presets
 
 The `databasememoryagentresource` is configured like any other component preset, but its encryption policy is managed by KeyHarbor instead of an inline schema field. `DatabaseMemoryEncryptionTargetProvider` publishes the actual configured presets as targets through `IEncryptionTargetProvider`. The target ID uses the same runtime ID as `AgentComponentPresetFlowExpander`; it does not depend on an additional copy of the configuration. KeyHarbor owns each target-to-profile assignment, with no duplicate setting on the preset. Historical ciphertext still requires the original key ID and secret in KeyHarbor. Choose the intended write profile under the Credentials administration tab.

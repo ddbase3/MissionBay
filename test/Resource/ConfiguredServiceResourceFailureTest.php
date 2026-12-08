@@ -53,7 +53,7 @@ final class ConfiguredServiceResourceFailureTest extends TestCase {
 	public function testVectorStoreRejectsMissingServiceIdBeforeBackendAccess(): void {
 		$resolver = $this->createStub(IAgentConfigValueResolver::class);
 		$settings = $this->createStub(ISettingsStore::class);
-		$resource = new ConfiguredVectorStoreAgentResource($resolver, $settings, $this->runtime($settings, $resolver));
+		$resource = new ConfiguredVectorStoreAgentResource($resolver, $settings, $this->runtime($settings, $resolver), $this->createStub(\Base3\MissionBay\Api\IRetrievalCollectionConfigRepository::class));
 		$resource->setConfig([]);
 		$this->expectException(\RuntimeException::class);
 		$this->expectExceptionMessage('requires config key "service"');
@@ -97,7 +97,7 @@ final class ConfiguredServiceResourceFailureTest extends TestCase {
 		$resolver = $this->createStub(IAgentConfigValueResolver::class);
 		$settings = $this->createStub(ISettingsStore::class);
 		$settings->method('getGroup')->willReturn([]);
-		$resource = new ConfiguredVectorStoreAgentResource($resolver, $settings, $this->runtime($settings, $resolver));
+		$resource = new ConfiguredVectorStoreAgentResource($resolver, $settings, $this->runtime($settings, $resolver), $this->createStub(\Base3\MissionBay\Api\IRetrievalCollectionConfigRepository::class));
 		$this->assertArrayNotHasKey('enum', $resource->getSchema()['properties']['service']);
 	}
 

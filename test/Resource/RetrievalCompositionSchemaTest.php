@@ -66,6 +66,7 @@ final class RetrievalCompositionSchemaTest extends TestCase {
 		$this->assertNull($schema['properties']['minscore']['default']);
 		$this->assertSame(20, $schema['properties']['candidate_limit']['default']);
 		$this->assertSame('default', $schema['properties']['collectionkey']['default']);
+		$this->assertSame(['default'], $schema['properties']['collectionkey']['enum']);
 
 		$this->assertSame(IAiEmbeddingModel::class, $docks['embedding']->interface);
 		$this->assertSame(1, $docks['embedding']->maxConnections);
@@ -264,7 +265,7 @@ final class RetrievalCompositionSchemaTest extends TestCase {
 			new AiProviderFileReferenceStateRepository($stateStore), 'chat'
 		);
 		$embedding = new ConfiguredEmbeddingModelAgentResource($resolver, $settingsStore, $runtimeResolver, 'embedding');
-		$vectorStore = new ConfiguredVectorStoreAgentResource($resolver, $settingsStore, $runtimeResolver, 'vector');
+		$vectorStore = new ConfiguredVectorStoreAgentResource($resolver, $settingsStore, $runtimeResolver, $this->createStub(\Base3\MissionBay\Api\IRetrievalCollectionConfigRepository::class), 'vector');
 
 		$this->assertSame(['chat-main'], $chat->getSchema()['properties']['service']['enum']);
 		$this->assertSame(['embedding-main'], $embedding->getSchema()['properties']['service']['enum']);

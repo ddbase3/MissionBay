@@ -23,21 +23,38 @@ use Base3\MissionBay\Api\IEmbeddingOrchestratorConfigRepository;
 final class EmbeddingOrchestratorConfigRepository implements IEmbeddingOrchestratorConfigRepository {
 
 	private const GROUP = 'embedding-orchestrator';
-	private const NAME = 'default';
 
 	public function __construct(private readonly ISettingsStore $settingsStore) {}
 
-	public function getConfig(): array {
-		$settings = $this->settingsStore->get(self::GROUP, self::NAME, []);
+	public function getConfigs(): array {
+		$configs = [];
+		foreach($this->settingsStore->getGroup(self::GROUP) as $id => $settings) {
+			$id = (string)$id;
+			$this->assertId($id);
+			$configs[$id] = $this->normalizeConfig($settings);
+		}
+		ksort($configs);
+		return $configs;
+	}
 
+	public function getConfig(string $id): array {
+		$this->assertId($id);
+		return $this->normalizeConfig($this->settingsStore->get(self::GROUP, $id, []));
+	}
+
+	private function normalizeConfig(array $settings): array {
 		return [
 			'embedding_preset' => $this->normalizeKey((string)($settings['embedding_preset'] ?? '')),
 			'vector_store_preset' => $this->normalizeKey((string)($settings['vector_store_preset'] ?? '')),
-			'collection_key' => $this->normalizeKey((string)($settings['collection_key'] ?? ''))
+			'collection_key' => $this->normalizeKey((string)($settings['collection_key'] ?? '')),
+			'filters' => $settings['filters'] ?? null,
+			'enabled' => !array_key_exists('enabled', $settings) || $settings['enabled'] === true,
+			'label' => trim((string)($settings['label'] ?? ''))
 		];
 	}
 
-	public function saveConfig(string $embeddingPreset, string $vectorStorePreset, string $collectionKey): void {
+	public function saveConfig(string $id, string $embeddingPreset, string $vectorStorePreset, string $collectionKey, array $filters, ?bool $enabled = null, ?string $label = null): void {
+		$this->assertId($id);
 		$embeddingPreset = $this->normalizeKey($embeddingPreset);
 		$vectorStorePreset = $this->normalizeKey($vectorStorePreset);
 		$collectionKey = $this->normalizeKey($collectionKey);
@@ -46,12 +63,31 @@ final class EmbeddingOrchestratorConfigRepository implements IEmbeddingOrchestra
 			throw new \InvalidArgumentException('Embedding preset, vector-store preset and collection key are required.');
 		}
 
-		$this->settingsStore->set(self::GROUP, self::NAME, [
+		$configs = $this->getConfigs();
+		foreach ($configs as $otherId => $config) {
+			if ((string)$otherId !== $id && $config['collection_key'] === $collectionKey) {
+				throw new \InvalidArgumentException('Collection is already assigned to orchestrator: ' . $otherId);
+			}
+		}
+		$before = $configs[$id] ?? null;
+		if ($before !== null && $before['collection_key'] !== '' && $before['collection_key'] !== $collectionKey) {
+			throw new \InvalidArgumentException('An existing orchestrator cannot change its target collection.');
+		}
+		$this->settingsStore->set(self::GROUP, $id, [
 			'embedding_preset' => $embeddingPreset,
 			'vector_store_preset' => $vectorStorePreset,
-			'collection_key' => $collectionKey
+			'collection_key' => $collectionKey,
+			'filters' => $filters,
+			'enabled' => $enabled ?? $before['enabled'] ?? true,
+			'label' => $label === null ? ($before['label'] ?? '') : trim($label)
 		]);
 		$this->settingsStore->save();
+	}
+
+	private function assertId(string $id): void {
+		if(!preg_match('/^[a-z0-9._-]+$/D', $id) || strlen($id) > 190) {
+			throw new \InvalidArgumentException('A valid orchestrator id is required.');
+		}
 	}
 
 	private function normalizeKey(string $value): string {

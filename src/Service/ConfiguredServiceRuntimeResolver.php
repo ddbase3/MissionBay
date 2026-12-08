@@ -53,6 +53,18 @@ final class ConfiguredServiceRuntimeResolver {
 	 * @return array<int,string>
 	 */
 	public function listServiceIds(string $settingsGroup, string $serviceType): array {
+		return array_column($this->listServiceOptions($settingsGroup, $serviceType), 'id');
+	}
+
+	/**
+	 * Lists enabled services of the requested type using their configured names.
+	 * Only identifiers and display names are returned, never provider options or credentials.
+	 *
+	 * @param string $settingsGroup Settings group that owns the service records.
+	 * @param string $serviceType Required provider service type.
+	 * @return array<int,array{id:string,name:string}> Options sorted by technical ID.
+	 */
+	public function listServiceOptions(string $settingsGroup, string $serviceType): array {
 		$records = $this->settingsStore->getGroup($settingsGroup);
 		$result = [];
 
@@ -68,12 +80,12 @@ final class ConfiguredServiceRuntimeResolver {
 
 			$serviceId = $this->normalizeKey($config->getId());
 			if($serviceId !== '') {
-				$result[$serviceId] = $serviceId;
+				$result[$serviceId] = ['id' => $serviceId, 'name' => $config->getName()];
 			}
 		}
 
 		$result = array_values($result);
-		sort($result);
+		usort($result, static fn(array $a, array $b): int => $a['id'] <=> $b['id']);
 
 		return $result;
 	}

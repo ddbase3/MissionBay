@@ -21,12 +21,18 @@ use Base3\CoreFoundation\Usermanager\Permission;
 use Base3\CoreFoundation\Authorization\Dto\AuthorizationRequest;
 use Base3\CoreFoundation\Authorization\Api\IAuthorizationService;
 use Base3\AssistantFoundation\Api\IRetrievalCollectionDefinition;
-use Base3\AssistantFoundation\Api\IRetrievalIndex;
+use Base3\CoreFoundation\Api\IAssetResolver;
+use Base3\CoreFoundation\Api\IClassMap;
+use Base3\CoreFoundation\Translation\Api\ITranslation;
+use Base3\MissionBay\Api\IVectorStoreService;
+use Base3\MissionBay\Api\IRetrievalCollectionSchema;
+use Base3\MissionBay\Service\ConfiguredServiceRuntimeResolver;
 use Base3\CoreFoundation\Api\IDisplay;
 use Base3\CoreFoundation\Api\IMvcView;
 use Base3\CoreFoundation\Api\IRequest;
 use Base3\CoreFoundation\LinkTarget\Api\ILinkTargetService;
-use Base3\MissionBay\Api\IAgentComponentPresetMaterializer;
+use Base3\MissionBay\Api\IAgentComponentPresetRepository;
+use Base3\MissionBay\Api\IAgentConfigValueResolver;
 use Base3\MissionBay\Api\IEmbeddingOrchestratorConfigRepository;
 use Base3\MissionBay\Api\IRetrievalCollectionConfigRepository;
 
@@ -41,9 +47,14 @@ final class RetrievalCollectionAdminDisplay implements IDisplay {
 		private readonly ILinkTargetService $linkTargetService,
 		private readonly IRetrievalCollectionConfigRepository $collectionRepository,
 		private readonly IEmbeddingOrchestratorConfigRepository $orchestratorConfigRepository,
-		private readonly IAgentComponentPresetMaterializer $presetMaterializer,
+		private readonly ConfiguredServiceRuntimeResolver $runtimeResolver,
+		private readonly IClassMap $classMap,
+		private readonly IAssetResolver $assetResolver,
+		private readonly IAgentComponentPresetRepository $presetRepository,
+		private readonly IAgentConfigValueResolver $configResolver,
 		private readonly IRetrievalCollectionDefinition $collectionDefinition,
-		private readonly IAuthorizationService $settingsAuthorization
+		private readonly IAuthorizationService $settingsAuthorization,
+		private readonly ITranslation $translation
 	) {}
 
 	public static function getName(): string {
@@ -78,6 +89,7 @@ final class RetrievalCollectionAdminDisplay implements IDisplay {
 			'out' => 'json'
 		]));
 
+		$this->view->assign('resolve', fn($src) => $this->assetResolver->resolve((string)$src));
 		return $this->view->loadTemplate();
 	}
 
@@ -115,7 +127,9 @@ final class RetrievalCollectionAdminDisplay implements IDisplay {
 		return [
 			'ok' => true,
 			'collections' => $this->collectionRows(),
-			'orchestrator' => $this->orchestratorConfigRepository->getConfig()
+			'embedding_services' => $this->runtimeResolver->listServiceOptions('service-embedding', 'embedding'),
+			'vector_store_services' => $this->runtimeResolver->listServiceOptions('service-vectorstore', 'vectorstore'),
+			'definitions' => $this->definitionOptions()
 		];
 	}
 
@@ -125,19 +139,36 @@ final class RetrievalCollectionAdminDisplay implements IDisplay {
 		$collectionKey = trim((string)($payload['collection_key'] ?? ''));
 		$backendCollection = trim((string)($payload['backend_collection'] ?? ''));
 
-		if($oldKey !== '' && $oldKey !== $collectionKey) {
-			$this->assertNotActiveCollection($oldKey, 'rename');
+		if(!preg_match('/^[a-z0-9._-]+$/D', $collectionKey)) {
+			throw new \InvalidArgumentException('Invalid collection key.');
 		}
-
-		$this->collectionRepository->saveCollection($collectionKey, $backendCollection);
-
-		if($oldKey !== '' && $oldKey !== $collectionKey) {
-			$this->collectionRepository->removeCollection($oldKey);
+		if($oldKey !== $collectionKey && $this->collectionRepository->hasCollection($collectionKey)) {
+			throw new \InvalidArgumentException('Collection key already exists: ' . $collectionKey);
 		}
+		$embedding = trim((string)($payload['embedding_service'] ?? ''));
+		$store = trim((string)($payload['vector_store_service'] ?? ''));
+		$definition = trim((string)($payload['definition'] ?? ''));
+		if($oldKey !== '' && $oldKey !== $collectionKey) {
+			// Logical keys identify stored points and references. Do not silently rename them.
+			throw new \InvalidArgumentException('Collection key is immutable.');
+		}
+		if($oldKey !== '') {
+			$before = $this->collectionRepository->getCollections()[$oldKey] ?? null;
+			if($before === null) {
+				throw new \InvalidArgumentException('Unknown retrieval collection: ' . $oldKey);
+			}
+			$after = ['backend_collection' => $backendCollection, 'embedding_service' => $embedding, 'vector_store_service' => $store, 'definition' => $definition];
+			foreach($before as $field => $value) {
+				if($value !== '' && $value !== $after[$field]) {
+					$this->assertUnused($oldKey, 'change');
+					break;
+				}
+			}
+		}
+		$this->collectionRepository->saveCollection($collectionKey, $backendCollection, $embedding, $store, $definition);
 
 		return [
 			'ok' => true,
-			'message' => 'Collection mapping saved.',
 			'collections' => $this->collectionRows()
 		];
 	}
@@ -145,12 +176,11 @@ final class RetrievalCollectionAdminDisplay implements IDisplay {
 	/** @param array<string,mixed> $payload @return array<string,mixed> */
 	private function remove(array $payload): array {
 		$collectionKey = $this->requireCollectionKey($payload);
-		$this->assertNotActiveCollection($collectionKey, 'remove');
+		$this->assertUnused($collectionKey, 'remove');
 		$this->collectionRepository->removeCollection($collectionKey);
 
 		return [
 			'ok' => true,
-			'message' => 'Collection mapping removed. The physical backend collection was not deleted.',
 			'collections' => $this->collectionRows()
 		];
 	}
@@ -158,7 +188,7 @@ final class RetrievalCollectionAdminDisplay implements IDisplay {
 	/** @param array<string,mixed> $payload @return array<string,mixed> */
 	private function info(array $payload): array {
 		$collectionKey = $this->requireCollectionKey($payload);
-		$store = $this->loadVectorStore();
+		$store = $this->loadVectorStore($collectionKey);
 
 		$info = $store->getInfo($collectionKey);
 
@@ -174,12 +204,11 @@ final class RetrievalCollectionAdminDisplay implements IDisplay {
 	/** @param array<string,mixed> $payload @return array<string,mixed> */
 	private function createBackend(array $payload): array {
 		$collectionKey = $this->requireCollectionKey($payload);
-		$store = $this->loadVectorStore();
+		$store = $this->loadVectorStore($collectionKey);
 		$store->createCollection($collectionKey);
 
 		return [
 			'ok' => true,
-			'message' => 'Backend collection created.',
 			'exists' => true,
 			'collection_key' => $collectionKey,
 			'backend_collection' => $this->collectionDefinition->getBackendCollectionName($collectionKey),
@@ -190,65 +219,88 @@ final class RetrievalCollectionAdminDisplay implements IDisplay {
 	/** @param array<string,mixed> $payload @return array<string,mixed> */
 	private function deleteBackend(array $payload): array {
 		$collectionKey = $this->requireCollectionKey($payload);
-		$store = $this->loadVectorStore();
+		if(($payload['confirm'] ?? false) !== true) {
+			throw new \InvalidArgumentException('Explicit confirmation required.');
+		}
+		$store = $this->loadVectorStore($collectionKey);
 		$store->deleteCollection($collectionKey);
 
 		return [
 			'ok' => true,
-			'message' => 'Backend collection deleted. The logical collection mapping remains configured.',
 			'exists' => false,
 			'collection_key' => $collectionKey,
 			'backend_collection' => $this->collectionDefinition->getBackendCollectionName($collectionKey)
 		];
 	}
 
-	/** @return array<int,array<string,string>> */
+	/** @return array<int,array<string,mixed>> */
 	private function collectionRows(): array {
 		$rows = [];
 		foreach($this->collectionRepository->getCollections() as $collectionKey => $settings) {
-			$rows[] = [
-				'key' => $collectionKey,
-				'backend_collection' => (string)($settings['backend_collection'] ?? '')
-			];
+			$dimensions = null;
+			$state = 'incomplete';
+			try {
+				$dimensions = $this->collectionRepository->getDimensions($collectionKey);
+				$this->runtimeResolver->loadServiceConfig('service-vectorstore', $settings['vector_store_service'], 'vectorstore');
+				if($this->classMap->getClassByInterfaceName(IRetrievalCollectionSchema::class, $settings['definition']) !== null) {
+					$state = 'configured';
+				}
+			}
+			catch(\InvalidArgumentException|\RuntimeException $e) {
+				// Incomplete stored configuration remains editable. Never choose another provider.
+			}
+			$rows[] = ['key' => $collectionKey, 'dimensions' => $dimensions, 'configuration_state' => $state] + $settings;
 		}
 		return $rows;
+	}
+
+	/** @return array<int,array{id:string,name:string}> */
+	private function definitionOptions(): array {
+		$options = [];
+		foreach($this->classMap->getInstancesByInterface(IRetrievalCollectionSchema::class) as $definition) {
+			if($definition instanceof IRetrievalCollectionSchema) {
+				$id = $definition::getName();
+				$options[] = [
+					'id' => $id,
+					'name' => $this->translation->translate('RetrievalCollectionDefinitions', $id, 'label')
+				];
+			}
+		}
+		usort($options, static fn(array $a, array $b): int => strcmp($a['id'], $b['id']));
+		return $options;
 	}
 
 	/** @param array<string,mixed> $payload */
 	private function requireCollectionKey(array $payload): string {
 		$collectionKey = trim((string)($payload['collection_key'] ?? ''));
-		if(!$this->collectionRepository->hasCollection($collectionKey)) {
+		if(!isset($this->collectionRepository->getCollections()[$collectionKey])) {
 			throw new \InvalidArgumentException('Unknown collection key: ' . $collectionKey);
 		}
 		return $collectionKey;
 	}
 
-	private function assertNotActiveCollection(string $collectionKey, string $operation): void {
-		$config = $this->orchestratorConfigRepository->getConfig();
-		if((string)($config['collection_key'] ?? '') === $collectionKey) {
-			throw new \RuntimeException('Cannot ' . $operation . ' the collection mapping while it is selected by the embedding orchestrator. Select another collection first.');
+	private function assertUnused(string $collectionKey, string $operation): void {
+		foreach($this->orchestratorConfigRepository->getConfigs() as $config) {
+			if((string)($config['collection_key'] ?? '') === $collectionKey) {
+				throw new \RuntimeException('Cannot ' . $operation . ' the collection mapping while it is selected by the embedding orchestrator. Select another collection first.');
+			}
+		}
+		foreach($this->presetRepository->getPresets() as $id => $preset) {
+			if(($preset['type'] ?? '') !== 'retrievalagenttool') {
+				continue;
+			}
+			if($this->configResolver->resolveValue($preset['config']['collectionkey'] ?? 'default') === $collectionKey) {
+				throw new \RuntimeException('Collection is referenced by retrieval preset: ' . $id);
+			}
 		}
 	}
 
-	private function loadVectorStore(): IRetrievalIndex {
-		$config = $this->orchestratorConfigRepository->getConfig();
-		$presetId = trim((string)($config['vector_store_preset'] ?? ''));
-		if($presetId === '') {
-			throw new \RuntimeException('Embedding orchestrator has no vector-store preset configured.');
+	private function loadVectorStore(string $collectionKey): IVectorStoreService {
+		$serviceId = $this->collectionRepository->getCollection($collectionKey)['vector_store_service'];
+		$store = $this->runtimeResolver->resolve('service-vectorstore', $serviceId, 'vectorstore', 'vectorstore', IVectorStoreService::class);
+		if(!$store instanceof IVectorStoreService) {
+			throw new \RuntimeException('Configured vector store does not expose IVectorStoreService: ' . $serviceId);
 		}
-
-		$context = $this->presetMaterializer->createContext([
-			'source' => 'retrieval-collection-admin'
-		]);
-		$materialization = $this->presetMaterializer->materialize($presetId, $context);
-		$resource = $materialization->getResource();
-
-		if(!$resource instanceof IRetrievalIndex) {
-			$warnings = $materialization->getWarnings();
-			$suffix = $warnings !== [] ? ' ' . implode(' ', $warnings) : '';
-			throw new \RuntimeException('Configured vector-store preset does not expose IRetrievalIndex: ' . $presetId . $suffix);
-		}
-
-		return $resource;
+		return $store;
 	}
 }

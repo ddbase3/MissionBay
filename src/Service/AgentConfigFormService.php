@@ -684,10 +684,7 @@ class AgentConfigFormService implements IAgentRuntimeConfigFormService {
 			'enabled' => $this->toBool($settings['enabled'] ?? true),
 			'capabilities' => array_values(array_filter(array_map('strval', $capabilities))),
 			'capability_text' => implode(', ', array_values(array_filter(array_map('strval', $capabilities)))),
-			'description' => trim((string)($meta['description'] ?? ($settings['description'] ?? ''))),
-			'category' => trim((string)($meta['category'] ?? '')),
-			'risk' => trim((string)($meta['risk'] ?? '')),
-			'status' => trim((string)($meta['status'] ?? ''))
+			'description' => trim((string)($meta['description'] ?? ($settings['description'] ?? '')))
 		];
 	}
 

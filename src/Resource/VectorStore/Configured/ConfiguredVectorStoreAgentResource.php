@@ -28,6 +28,7 @@ use Base3\CoreFoundation\Settings\Api\ISettingsStore;
 use Base3\MissionBay\Api\IAgentConfigValueResolver;
 use Base3\MissionBay\Service\ConfiguredServiceRuntimeResolver;
 use Base3\MissionBay\Api\IVectorStoreService;
+use Base3\MissionBay\Api\IRetrievalCollectionConfigRepository;
 use RuntimeException;
 
 /**
@@ -46,6 +47,7 @@ final class ConfiguredVectorStoreAgentResource extends AbstractConfiguredService
 		IAgentConfigValueResolver $resolver,
 		ISettingsStore $settingsStore,
 		private readonly ConfiguredServiceRuntimeResolver $runtimeResolver,
+		private readonly IRetrievalCollectionConfigRepository $collectionRepository,
 		?string $id = null
 	) {
 		parent::__construct($resolver, $settingsStore, $id);
@@ -73,23 +75,23 @@ final class ConfiguredVectorStoreAgentResource extends AbstractConfiguredService
 	}
 
 	public function upsert(RetrievalIndexItem $item): void {
-		$this->ensureService()->upsert($item);
+		$this->ensureCollectionService($item->collectionKey)->upsert($item);
 	}
 
 	public function existsByHash(string $collectionKey, string $hash): bool {
-		return $this->ensureService()->existsByHash($collectionKey, $hash);
+		return $this->ensureCollectionService($collectionKey)->existsByHash($collectionKey, $hash);
 	}
 
 	public function existsByFilter(string $collectionKey, array $filter): bool {
-		return $this->ensureService()->existsByFilter($collectionKey, $filter);
+		return $this->ensureCollectionService($collectionKey)->existsByFilter($collectionKey, $filter);
 	}
 
 	public function deleteByFilter(string $collectionKey, array $filter): int {
-		return $this->ensureService()->deleteByFilter($collectionKey, $filter);
+		return $this->ensureCollectionService($collectionKey)->deleteByFilter($collectionKey, $filter);
 	}
 
 	public function search(RetrievalSearchRequest $request): RetrievalSearchResult {
-		return $this->ensureService()->search($request);
+		return $this->ensureCollectionService($request->collectionKey)->search($request);
 	}
 
 	public function context(
@@ -99,19 +101,19 @@ final class ConfiguredVectorStoreAgentResource extends AbstractConfiguredService
 		int $after = 1,
 		?array $filterSpec = null
 	): RetrievalSearchResult {
-		return $this->ensureService()->context($collectionKey, $pointId, $before, $after, $filterSpec);
+		return $this->ensureCollectionService($collectionKey)->context($collectionKey, $pointId, $before, $after, $filterSpec);
 	}
 
 	public function createCollection(string $collectionKey): void {
-		$this->ensureService()->createCollection($collectionKey);
+		$this->ensureCollectionService($collectionKey)->createCollection($collectionKey);
 	}
 
 	public function deleteCollection(string $collectionKey): void {
-		$this->ensureService()->deleteCollection($collectionKey);
+		$this->ensureCollectionService($collectionKey)->deleteCollection($collectionKey);
 	}
 
 	public function getInfo(string $collectionKey): array {
-		return $this->ensureService()->getInfo($collectionKey);
+		return $this->ensureCollectionService($collectionKey)->getInfo($collectionKey);
 	}
 
 	public function inspectPoints(
@@ -121,7 +123,7 @@ final class ConfiguredVectorStoreAgentResource extends AbstractConfiguredService
 		string|int|null $offset = null,
 		bool $withVectorSummary = false
 	): array {
-		return $this->ensureService()->inspectPoints(
+		return $this->ensureCollectionService($collectionKey)->inspectPoints(
 			$collectionKey,
 			$limit,
 			$filterSpec,
@@ -138,6 +140,14 @@ final class ConfiguredVectorStoreAgentResource extends AbstractConfiguredService
 		if($this->service instanceof IVectorStoreService) {
 			$this->service->setOptions($this->resolvedOptions);
 		}
+	}
+
+	private function ensureCollectionService(string $collectionKey): IVectorStoreService {
+		$service = $this->ensureService();
+		if($this->collectionRepository->getCollection($collectionKey)['vector_store_service'] !== $this->resolveServiceId()) {
+			throw new RuntimeException('Vector-store service does not match retrieval collection: ' . $collectionKey);
+		}
+		return $service;
 	}
 
 	private function ensureService(): IVectorStoreService {

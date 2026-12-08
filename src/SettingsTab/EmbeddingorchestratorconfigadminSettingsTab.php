@@ -17,9 +17,9 @@
 
 namespace Base3\MissionBay\SettingsTab;
 
-use Base3\UiFoundation\Settings\AbstractFeatureSettingsTab;
+use Base3\UiFoundation\Settings\AbstractAdministrationSettingsTab;
 
-final class EmbeddingorchestratorconfigadminSettingsTab extends AbstractFeatureSettingsTab {
+final class EmbeddingorchestratorconfigadminSettingsTab extends AbstractAdministrationSettingsTab {
 
 	public function getParentTabName(): ?string {
 		return 'embeddingsettingstab';
@@ -30,6 +30,6 @@ final class EmbeddingorchestratorconfigadminSettingsTab extends AbstractFeatureS
 	}
 
 	public function getOrder(): int {
-		return 10;
+		return 20;
 	}
 }

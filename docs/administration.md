@@ -72,11 +72,11 @@ The service displays share `AbstractServiceConfigDisplay` behavior so configurat
 | Display name | Responsibility |
 | --- | --- |
 | `embeddingorchestratorconfigadmindisplay` | select embedding preset, vector-store preset and logical collection key |
-| `retrievalcollectionadmindisplay` | logical collection to backend collection mapping |
+| `retrievalcollectionadmindisplay` | ModularGrid collection administration with explicit provider and schema selection |
 | `retrievalsearchadmindisplay` | test retrieval searches through configured presets |
-| `retrievalvectorpointsadmindisplay` | inspect vector index points through the configured collection definition |
+| `retrievalvectorpointsadmindisplay` | inspect vector index points on the selected collection provider |
 
-The administration layer uses the same repositories and interfaces as runtime code. It should not maintain a second mapping for collections or providers.
+Collections is the first Embedding tab. It uses the shared ModularGrid and ModularDialog components. Configure connections, embedding services (including dimensions) and vector-store services first; then configure collections; then configure component presets and the existing orchestrator. The list and editor display the configured provider names and the translated collection definition labels; saves retain the technical identifiers. Definitions supply their own label in `lang/RetrievalCollectionDefinitions/<language>.ini`, with the section named by `getName()` and the key `label`. The administration layer uses the same repositories and interfaces as runtime code. It should not maintain a second mapping for collections or providers.
 
 ## AJAX and embedding hosts
 

@@ -76,21 +76,24 @@ A service record identifies the service type, connection, driver, provider/model
 
 ### `retrieval-collection`
 
-Maps a logical collection key to a physical backend collection name.
+Maps a logical collection key to an explicit provider target and schema.
 
 Conceptual record:
 
 ```json
 {
-  "backend_collection": "physical_qdrant_collection"
+  "backend_collection": "physical_qdrant_collection",
+  "embedding_service": "embedding-main",
+  "vector_store_service": "qdrant-main",
+  "definition": "defaultretrievalcollectiondefinition"
 }
 ```
 
-The repository normalizes technical keys and prevents ambiguous physical mappings.
+The collection record explicitly references a configured embedding service, a configured vector-store service and a discoverable schema. The positive dense dimension comes from `service-embedding/<id>/options/dimensions`; it is neither inferred by calling the model nor editable in collection administration. Physical collection names are unique within a configured connection. Collection administration and vector point inspection use the selected collection's provider independently of the indexing orchestrator. Saving or removing a mapping does not modify physical data. Creating or deleting a physical collection is a separate explicit action. Existing legacy records with only `backend_collection` remain visible for editing but are not available to retrieval/indexing until the explicit references are supplied. Do not deploy this intermediate code on an unmigrated live installation. The installation-specific SQL settings migration is intentionally deferred until the complete embedding configuration redesign; no SQL or automatic fallback is included in this step. Logical keys are immutable in the administrator to preserve indexed identities.
 
 ### `embedding-orchestrator`
 
-The active embedding composition is stored under the name `default`.
+The existing composition is stored under the name `default`. The repository now reads and writes a composition by an explicit record ID and can list all stored records. The current administrator and ILIAS worker still explicitly use `default`. Do not activate additional orchestrators until queues, inventories and jobs are isolated by orchestrator ID. The existing ILIAS record is migrated to an explicit filter list by its host plugin. The current UI and worker still use `default`.
 
 Required values:
 
@@ -98,11 +101,12 @@ Required values:
 {
   "embedding_preset": "embedding-default",
   "vector_store_preset": "qdrant-default",
-  "collection_key": "content"
+  "collection_key": "content",
+  "filters": []
 }
 ```
 
-All three values are required when saving.
+The three references and an explicit filter list are required when saving. `IEmbeddingFilterCriterion` implementations are discovered through ClassMap. All criteria must match; an empty list is unrestricted within the indexable source. Criteria validate their own configuration. This stage supports list-of-string criterion settings in the UI. Missing legacy filters are distinct from an empty list.
 
 ## Settings ownership
 

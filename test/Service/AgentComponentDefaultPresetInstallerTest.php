@@ -36,6 +36,9 @@ final class AgentComponentDefaultPresetInstallerTest extends TestCase {
 		$this->assertSame(['timememory_default', 'webfetch_default'], $result['installed']);
 		$this->assertSame(['memory'], $saved['timememory_default']['capabilities']);
 		$this->assertSame(['tool'], $saved['webfetch_default']['capabilities']);
+		foreach($saved as $preset) {
+			$this->assertSame(['description'], array_keys($preset['meta']));
+		}
 	}
 
 	public function testNonOverwritingInstallSkipsExistingPreset(): void {

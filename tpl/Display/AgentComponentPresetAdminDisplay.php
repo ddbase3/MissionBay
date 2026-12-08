@@ -12,9 +12,6 @@ $resourceOptions = is_array($this->_['resource_options'] ?? null) ? $this->_['re
 $presetOptions = is_array($this->_['preset_options'] ?? null) ? $this->_['preset_options'] : [];
 $openPresetId = (string)($this->_['open_preset_id'] ?? '');
 $secretValueMarker = (string)($this->_['secret_value_marker'] ?? '__missionbay_secret_configured__');
-$categoryOptions = ['context', 'web', 'ai', 'memory', 'tool', 'storage', 'integration', 'system', 'experimental'];
-$statusOptions = ['draft', 'ready', 'disabled', 'deprecated'];
-$riskOptions = ['none', 'read_external_url', 'reads_context', 'writes_memory', 'writes_settings', 'external_api', 'destructive', 'experimental'];
 $capabilityOptions = ['memory', 'context', 'tool', 'chatmodel'];
 $modularGridCssUrl = (string) $resolve('plugin/ClientStack/assets/modulargrid/styles/modulargrid.css');
 $modularGridJsUrl = (string) $resolve('plugin/ClientStack/assets/modulargrid/index.js');
@@ -322,8 +319,26 @@ $e = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES |
 		box-sizing: border-box;
 	}
 
-	.agent-component-preset-step5-select[multiple] {
-		min-height: 72px;
+	.agent-component-preset-step5-dock-choices {
+		max-height: 240px;
+		overflow-y: auto;
+		border: 1px solid #cfcfcf;
+		border-radius: 6px;
+		padding: 4px 8px;
+		background: #fff;
+	}
+
+	.agent-component-preset-step5-dock-choices .agent-component-preset-step5-checkbox-row {
+		min-height: 32px;
+		margin: 0;
+		padding: 2px 0;
+		cursor: pointer;
+		overflow-wrap: anywhere;
+	}
+
+	.agent-component-preset-step5-dock-choices input[type="checkbox"] {
+		flex: 0 0 auto;
+		margin: 0;
 	}
 
 	.agent-component-preset-step5-textarea {
@@ -430,7 +445,7 @@ $e = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES |
 <div class="agent-component-preset-step5-shell">
 	<h1><?php echo $mbTextEsc('agent_component_preset_admin', 'Agent Component Preset Admin'); ?></h1>
 	<p>
-		Manage reusable presets for dockable MissionBay agent components. Resource types and meta fields are edited through controlled fields. Capabilities are derived from the selected resource implementation. Resource configuration and docks are generated from resource schemas and dock definitions.
+		<?php echo $mbTextEsc('component_presets_description', 'Manage reusable components. Configuration and docks depend on the selected resource type. Capabilities are derived automatically.'); ?>
 	</p>
 
 	<div class="agent-component-preset-step5-grid">
@@ -472,7 +487,7 @@ $e = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES |
 		continue;
 	}
 ?>
-				<option value="<?php echo $e($resourceId); ?>" title="<?php echo $e($resourceClass); ?>"><?php echo $e($resourceId); ?></option>
+				<option value="<?php echo $e($resourceId); ?>" title="<?php echo $e($resourceClass); ?>"><?php echo $e($resourceOption['label'] ?? $resourceId); ?></option>
 <?php endforeach; ?>
 			</select>
 			<div id="agent-component-preset-step5-resource-info" class="agent-component-preset-step5-resource-info"><?php echo $mbTextEsc('no_resource_type_selected', 'No resource type selected.'); ?></div>
@@ -481,46 +496,6 @@ $e = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES |
 			<div>
 			<label class="agent-component-preset-step5-label"><?php echo $mbTextEsc('enabled', 'Enabled'); ?></label>
 			<label class="agent-component-preset-step5-checkbox-row"><input type="checkbox" name="enabled" value="1" /> <?php echo $mbTextEsc('enabled', 'Enabled'); ?></label>
-			</div>
-
-			<div>
-			<label class="agent-component-preset-step5-label"><?php echo $mbTextEsc('capabilities', 'Capabilities'); ?></label>
-			<div id="agent-component-preset-step5-capability-info" class="agent-component-preset-step5-resource-info"><?php echo $mbTextEsc('no_resource_type_selected', 'No resource type selected.'); ?></div>
-			</div>
-
-			<div>
-			<label class="agent-component-preset-step5-label"><?php echo $mbTextEsc('category', 'Category'); ?></label>
-			<select name="category" class="agent-component-preset-step5-select">
-				<option value=""><?php echo $mbTextEsc('select_category', 'Select category'); ?></option>
-<?php foreach($categoryOptions as $categoryOption): ?>
-				<option value="<?php echo $e($categoryOption); ?>"><?php echo $e($categoryOption); ?></option>
-<?php endforeach; ?>
-			</select>
-			</div>
-
-			<div>
-			<label class="agent-component-preset-step5-label"><?php echo $mbTextEsc('status', 'Status'); ?></label>
-			<select name="status" class="agent-component-preset-step5-select">
-				<option value=""><?php echo $mbTextEsc('select_status', 'Select status'); ?></option>
-<?php foreach($statusOptions as $statusOption): ?>
-				<option value="<?php echo $e($statusOption); ?>"><?php echo $e($statusOption); ?></option>
-<?php endforeach; ?>
-			</select>
-			</div>
-
-			<div>
-			<label class="agent-component-preset-step5-label"><?php echo $mbTextEsc('risk', 'Risk'); ?></label>
-			<select name="risk" class="agent-component-preset-step5-select">
-				<option value=""><?php echo $mbTextEsc('select_risk', 'Select risk'); ?></option>
-<?php foreach($riskOptions as $riskOption): ?>
-				<option value="<?php echo $e($riskOption); ?>"><?php echo $e($riskOption); ?></option>
-<?php endforeach; ?>
-			</select>
-			</div>
-
-			<div>
-			<label class="agent-component-preset-step5-label"><?php echo $mbTextEsc('version', 'Version'); ?></label>
-			<input type="text" name="version" class="agent-component-preset-step5-input" />
 			</div>
 
 			<div class="agent-component-preset-step5-field-full">
@@ -540,10 +515,6 @@ $e = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES |
 			<textarea name="docks_json" class="agent-component-preset-step5-hidden-contract-field" hidden></textarea>
 			</div>
 
-			<div class="agent-component-preset-step5-field-full">
-			<label class="agent-component-preset-step5-label"><?php echo $mbTextEsc('meta_json', 'Meta JSON'); ?></label>
-			<textarea name="meta_json" class="agent-component-preset-step5-textarea"></textarea>
-			</div>
 		</form>
 	</div>
 </template>
@@ -577,16 +548,8 @@ const OPEN_PRESET_ID = <?php echo json_encode($openPresetId, JSON_UNESCAPED_UNIC
 const RESOURCE_TYPE_FILTER_OPTIONS = [
 	{ value: '', label: mbText('all_resource_types', 'All resource types') },
 	...RESOURCE_OPTIONS
-		.map((entry) => ({ value: String(entry && entry.id ? entry.id : ''), label: String(entry && entry.id ? entry.id : '') }))
+		.map((entry) => ({ value: String(entry && entry.id ? entry.id : ''), label: String(entry && (entry.label || entry.id) ? (entry.label || entry.id) : '') }))
 		.filter((entry) => entry.value !== '')
-];
-const CATEGORY_FILTER_OPTIONS = [
-	{ value: '', label: mbText('all_categories', 'All categories') },
-	...<?php echo json_encode($categoryOptions, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>.map((value) => ({ value, label: value }))
-];
-const STATUS_FILTER_OPTIONS = [
-	{ value: '', label: mbText('all_statuses', 'All statuses') },
-	...<?php echo json_encode($statusOptions, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>.map((value) => ({ value, label: value }))
 ];
 const CAPABILITY_FILTER_OPTIONS = [
 	{ value: '', label: mbText('all_capabilities', 'All capabilities') },
@@ -605,10 +568,9 @@ const SORT_TYPES = {
 	preset_id: 'string',
 	label: 'string',
 	type: 'string',
+	type_label: 'string',
 	capability_text: 'string',
-	interface_text: 'string',
-	status: 'string',
-	category: 'string'
+	interface_text: 'string'
 };
 
 let grid = null;
@@ -750,19 +712,6 @@ function getSelectedCapabilities(form) {
 	return getDerivedCapabilitiesForType(getFormFieldValue(form, 'type'));
 }
 
-function renderCapabilityInfo(form) {
-	const info = document.getElementById('agent-component-preset-step5-capability-info');
-	const capabilities = getSelectedCapabilities(form);
-
-	if (!info) {
-		return;
-	}
-
-	info.textContent = capabilities.length > 0
-		? 'Derived from resource implementation: ' + capabilities.join(', ')
-		: 'No memory/tool capability detected for this resource type.';
-}
-
 function renderResourceInfo(form) {
 	const info = document.getElementById('agent-component-preset-step5-resource-info');
 
@@ -774,7 +723,6 @@ function renderResourceInfo(form) {
 
 	if (!resource) {
 		info.textContent = mbText('no_resource_type_selected', 'No resource type selected.');
-		renderCapabilityInfo(form);
 		return;
 	}
 
@@ -813,8 +761,6 @@ function renderResourceInfo(form) {
 			info.appendChild(document.createTextNode(mbText('docks_prefix', 'Docks: ') + dockNames.join(', ')));
 		}
 	}
-
-	renderCapabilityInfo(form);
 }
 
 function renderResourceEditor(form, record = null) {
@@ -980,6 +926,7 @@ function createDefinitionRow(labelText, required = false) {
 
 	return {
 		row,
+		label,
 		control
 	};
 }
@@ -1211,11 +1158,11 @@ function renderDockControls(form, docks, currentPresetId = '') {
 	const definitions = resource && Array.isArray(resource.docks) ? resource.docks : [];
 
 	if (definitions.length === 0) {
-		root.appendChild(createElement('agent-component-preset-step5-definition-empty', 'This resource does not define any docks.'));
+		root.appendChild(createElement('agent-component-preset-step5-definition-empty', mbText('dock_no_definitions', '')));
 		return;
 	}
 
-	definitions.forEach((dock) => {
+	definitions.forEach((dock, index) => {
 		const dockName = String(dock.name || '').trim();
 
 		if (!dockName) {
@@ -1224,60 +1171,92 @@ function renderDockControls(form, docks, currentPresetId = '') {
 
 		const maxConnections = dock.maxConnections === null || dock.maxConnections === undefined ? null : Number(dock.maxConnections);
 		const isMultiple = maxConnections === null || maxConnections !== 1;
-		const selectedValues = getDockTargetValues(docks, dockName);
+		const selectedValues = Array.from(new Set(getDockTargetValues(docks, dockName)));
 		const parts = createDefinitionRow(dockName, !!dock.required);
-		const select = document.createElement('select');
 		const candidates = PRESET_OPTIONS.filter((preset) => String(preset.id || '') !== String(currentPresetId || '') && candidateMatchesDock(preset, dock));
-
-		select.className = 'agent-component-preset-step5-select';
-		select.dataset.dockName = dockName;
-		select.multiple = isMultiple;
-		select.required = !!dock.required;
-		select.setAttribute('aria-required', dock.required ? 'true' : 'false');
-
-		if (!isMultiple) {
-			const empty = document.createElement('option');
-			empty.value = '';
-			empty.textContent = dock.required ? mbText('select_required_dock_target', 'Select required dock target') : mbText('no_dock_target', 'No dock target');
-			select.appendChild(empty);
-		}
-
-		candidates.forEach((preset) => {
-			const option = document.createElement('option');
-			option.value = String(preset.id || '');
-			option.textContent = String((preset.label || preset.id || '') + ' (' + (preset.type || '-') + ')');
-			option.title = String(preset.class || '');
-			select.appendChild(option);
-		});
+		const choices = candidates.map((preset) => ({
+			value: String(preset.id || ''),
+			label: String((preset.label || preset.id || '') + ' (' + (preset.type_label || preset.type || '-') + ')'),
+			title: String(preset.class || '')
+		}));
 
 		selectedValues.forEach((value) => {
-			if (!Array.from(select.options).some((option) => option.value === value)) {
-				const option = document.createElement('option');
-				option.value = value;
-				option.textContent = mbText('current_value', 'Current value: {value}', {value});
-				option.dataset.generated = '1';
-				select.appendChild(option);
+			if (!choices.some((choice) => choice.value === value)) {
+				choices.push({value, label: mbText('current_value', 'Current value: {value}', {value}), title: ''});
 			}
 		});
 
-		Array.from(select.options).forEach((option) => {
-			option.selected = selectedValues.indexOf(option.value) !== -1;
-		});
+		parts.label.id = 'agent-component-preset-dock-label-' + index;
+		let control;
+		if (isMultiple) {
+			control = createElement('agent-component-preset-step5-dock-choices');
+			control.setAttribute('role', 'group');
+			control.dataset.dockRequired = dock.required ? '1' : '0';
+			control.dataset.dockMax = maxConnections === null ? '' : String(maxConnections);
+			// Keep the order of existing connections; append other choices in catalogue order.
+			const orderedChoices = selectedValues.map((value) => choices.find((choice) => choice.value === value))
+				.concat(choices.filter((choice) => !selectedValues.includes(choice.value)));
+			orderedChoices.forEach((choice) => {
+				const label = document.createElement('label');
+				label.className = 'agent-component-preset-step5-checkbox-row';
+				label.title = choice.title;
+				const checkbox = document.createElement('input');
+				checkbox.type = 'checkbox';
+				checkbox.value = choice.value;
+				checkbox.checked = selectedValues.includes(choice.value);
+				label.append(checkbox, document.createTextNode(choice.label));
+				control.appendChild(label);
+			});
+			if (orderedChoices.length === 0) {
+				control.appendChild(createElement('agent-component-preset-step5-definition-empty', mbText('dock_no_compatible_targets', '')));
+			}
+		} else {
+			control = document.createElement('select');
+			control.className = 'agent-component-preset-step5-select';
+			control.required = !!dock.required;
+			const empty = document.createElement('option');
+			empty.value = '';
+			empty.textContent = dock.required ? mbText('select_required_dock_target', 'Select required dock target') : mbText('no_dock_target', 'No dock target');
+			control.appendChild(empty);
+			choices.forEach((choice) => {
+				const option = document.createElement('option');
+				option.value = choice.value;
+				option.textContent = choice.label;
+				option.title = choice.title;
+				control.appendChild(option);
+			});
+			control.value = selectedValues[0] || '';
+		}
 
-		select.addEventListener('change', () => syncDefinitionFields(form));
-		parts.control.appendChild(select);
+		control.dataset.dockName = dockName;
+		control.setAttribute('aria-labelledby', parts.label.id);
+		control.addEventListener('change', () => syncDefinitionFields(form));
+		parts.control.appendChild(control);
 
 		const hintParts = [];
 		if (dock.description) {
 			hintParts.push(String(dock.description));
 		}
 		if (dock.interface) {
-			hintParts.push('Requires: ' + dock.interface);
+			hintParts.push(mbText('dock_requires_interface', '', {interface: dock.interface}));
 		}
-		hintParts.push(isMultiple ? 'Multiple targets allowed.' : 'One target allowed.');
-		parts.control.appendChild(createElement('agent-component-preset-step5-definition-hint', hintParts.join(' ')));
+		if (dock.required) {
+			hintParts.push(mbText('dock_required', ''));
+		}
+		hintParts.push(maxConnections === null ? mbText('dock_multiple_targets', '') : mbText('dock_max_targets', '', {max: maxConnections}));
+		const hint = createElement('agent-component-preset-step5-definition-hint', hintParts.join(' '));
+		hint.id = 'agent-component-preset-dock-hint-' + index;
+		control.setAttribute('aria-describedby', hint.id);
+		parts.control.appendChild(hint);
 		root.appendChild(parts.row);
 	});
+}
+
+function getSelectedDockValues(control) {
+	const selected = control instanceof HTMLSelectElement
+		? Array.from(control.selectedOptions)
+		: Array.from(control.querySelectorAll('input[type="checkbox"]:checked'));
+	return selected.map((item) => String(item.value || '').trim()).filter(Boolean);
 }
 
 function buildDocksJsonFromControls(form) {
@@ -1289,23 +1268,35 @@ function buildDocksJsonFromControls(form) {
 
 	const result = {};
 
-	controls.forEach((select) => {
-		const name = select.dataset.dockName || '';
+	controls.forEach((control) => {
+		const name = control.dataset.dockName || '';
+		const values = getSelectedDockValues(control);
 
-		if (!name) {
-			return;
-		}
-
-		const values = Array.from(select.selectedOptions || [])
-			.map((option) => String(option.value || '').trim())
-			.filter(Boolean);
-
-		if (values.length > 0) {
+		if (name && values.length > 0) {
 			result[name] = values;
 		}
 	});
 
 	return result;
+}
+
+function validateMultiDockControls(form) {
+	for (const control of form.querySelectorAll('[data-dock-required]')) {
+		const count = getSelectedDockValues(control).length;
+		const name = control.dataset.dockName;
+		const max = control.dataset.dockMax;
+		let error = '';
+		if (control.dataset.dockRequired === '1' && count === 0) {
+			error = mbText('dock_selection_required', '', {dock: name});
+		} else if (max !== '' && count > Number(max)) {
+			error = mbText('dock_selection_limit', '', {dock: name, max});
+		}
+		if (error) {
+			const checkbox = control.querySelector('input[type="checkbox"]');
+			if (checkbox) checkbox.focus();
+			throw new Error(error);
+		}
+	}
 }
 
 function syncDefinitionFields(form) {
@@ -1455,11 +1446,8 @@ function renderPreset(value, row) {
 
 function renderType(value, row) {
 	const wrapper = createElement('agent-component-preset-step5-cell-stack');
-	const main = createElement('agent-component-preset-step5-cell-main', getText(row.type));
-	const sub = createElement('agent-component-preset-step5-cell-sub', getText(row.category));
-
+	const main = createElement('agent-component-preset-step5-cell-main', getText(row.type_label || row.type));
 	wrapper.appendChild(main);
-	wrapper.appendChild(sub);
 
 	return wrapper;
 }
@@ -1548,14 +1536,10 @@ function renderPresetDetail(context) {
 
 	left.appendChild(createElement('agent-component-preset-step5-detail-title', getText(record.label || record.preset_id)));
 	left.appendChild(createDetailRow(mbText('id', 'ID'), record.preset_id || record.id));
-	left.appendChild(createDetailRow(mbText('type', 'Type'), record.type));
+	left.appendChild(createDetailRow(mbText('type', 'Type'), record.type_label || record.type));
 	left.appendChild(createDetailRow(mbText('enabled', 'Enabled'), record.enabled ? 'yes' : 'no'));
 	left.appendChild(createDetailRow(mbText('capabilities', 'Capabilities'), record.capability_text));
 	left.appendChild(createDetailRow(mbText('interfaces', 'Interfaces'), getDisplayInterfaceText(record)));
-	left.appendChild(createDetailRow(mbText('category', 'Category'), record.category));
-	left.appendChild(createDetailRow(mbText('status', 'Status'), record.status));
-	left.appendChild(createDetailRow(mbText('risk', 'Risk'), record.risk));
-	left.appendChild(createDetailRow(mbText('version', 'Version'), record.version));
 	left.appendChild(createDetailRow(mbText('description', 'Description'), record.description));
 
 	right.appendChild(createElement('agent-component-preset-step5-detail-title', 'Record JSON'));
@@ -1644,7 +1628,7 @@ function ensureSelectOption(form, name, value, label = '') {
 	field.appendChild(option);
 }
 
-function setSelectValue(form, name, value) {
+function setSelectValue(form, name, value, label = '') {
 	const field = form.elements.namedItem(name);
 	const normalizedValue = value === null || value === undefined ? '' : String(value);
 
@@ -1653,37 +1637,9 @@ function setSelectValue(form, name, value) {
 		return;
 	}
 
-	ensureSelectOption(form, name, normalizedValue);
+	ensureSelectOption(form, name, normalizedValue, label);
 	field.value = normalizedValue;
 }
-
-function setCapabilityCheckboxes(form, capabilities) {
-	renderCapabilityInfo(form);
-}
-
-function getCapabilityValues(form) {
-	return getDerivedCapabilitiesForType(getFormFieldValue(form, 'type'));
-}
-
-function buildMetaJsonFromForm(form) {
-	const meta = parseEditorJsonField(form, 'meta_json', mbText('meta_json', 'Meta JSON'), true);
-	const versionRaw = getFormFieldValue(form, 'version');
-
-	meta.description = getFormFieldValue(form, 'description');
-	meta.category = getFormFieldValue(form, 'category');
-	meta.risk = getFormFieldValue(form, 'risk');
-	meta.status = getFormFieldValue(form, 'status');
-
-	if (versionRaw === '') {
-		delete meta.version;
-	} else {
-		const numericVersion = Number(versionRaw);
-		meta.version = Number.isFinite(numericVersion) && String(numericVersion) === versionRaw ? numericVersion : versionRaw;
-	}
-
-	return meta;
-}
-
 
 function buildEditorButtons(isExisting = false) {
 	const buttons = [
@@ -1739,7 +1695,7 @@ function initEditorDialog(modularDialogModule) {
 		size: 'large',
 		title: mbText('preset_editor', 'Preset editor'),
 		content,
-		status: 'Save is enabled.',
+		status: mbText('ready', 'Ready'),
 		closeButtonPlugin: {
 			label: mbText('close', 'Close')
 		},
@@ -1777,15 +1733,10 @@ function openPresetEditor(record) {
 	setFormValue(form, 'old_id', oldIdValue);
 	setFormValue(form, 'id', record.preset_id || record.id || '');
 	setFormValue(form, 'label', record.label || '');
-	setSelectValue(form, 'type', record.type || '');
-	setSelectValue(form, 'category', record.category || '');
-	setSelectValue(form, 'status', record.status || '');
-	setSelectValue(form, 'risk', record.risk || '');
-	setFormValue(form, 'version', record.version || '');
+	setSelectValue(form, 'type', record.type || '', record.type_label || '');
 	setFormValue(form, 'description', record.description || '');
 	setFormValue(form, 'config_json', normalizeJsonObjectString(Object.prototype.hasOwnProperty.call(record, 'config') ? record.config : record.config_json, 'Config JSON'));
 	setFormValue(form, 'docks_json', normalizeJsonObjectString(Object.prototype.hasOwnProperty.call(record, 'docks') ? record.docks : record.docks_json, 'Docks JSON'));
-	setFormValue(form, 'meta_json', normalizeJsonObjectString(Object.prototype.hasOwnProperty.call(record, 'meta') ? record.meta : record.meta_json, mbText('meta_json', 'Meta JSON')));
 
 	const enabled = form.elements.namedItem('enabled');
 	if (enabled) {
@@ -1850,20 +1801,9 @@ function openNewPresetEditor() {
 		type: '',
 		enabled: true,
 		capabilities: ['tool'],
-		category: '',
-		status: 'draft',
-		risk: '',
-		version: 1,
 		description: '',
 		config_json: '{}',
-		docks_json: '{}',
-		meta_json: stringifyJson({
-			description: '',
-			category: '',
-			risk: '',
-			status: 'draft',
-			version: 1
-		})
+		docks_json: '{}'
 	});
 }
 
@@ -1929,11 +1869,8 @@ function parseEditorJsonField(form, fieldName, label, requirePlainObject = false
 	return decoded;
 }
 
-function getSelectedCapabilities(form) {
-	return getCapabilityValues(form);
-}
-
 function validateEditorRequiredFields(form, capabilities) {
+	validateMultiDockControls(form);
 	if (typeof form.reportValidity === 'function' && !form.reportValidity()) {
 		throw new Error('Complete all required preset fields.');
 	}
@@ -1956,15 +1893,8 @@ function validateEditorRequiredFields(form, capabilities) {
 
 }
 
-function syncVisibleMetaFields(form) {
-	const meta = buildMetaJsonFromForm(form);
-	form.elements.namedItem('meta_json').value = stringifyJson(meta);
-
-	return meta;
-}
-
 function buildEditorPayload(options = {}) {
-	const settings = Object.assign({ validateRequired: false, syncMeta: true }, options || {});
+	const settings = Object.assign({ validateRequired: false }, options || {});
 	const elements = getEditorElements();
 	const form = elements.form;
 
@@ -1978,12 +1908,6 @@ function buildEditorPayload(options = {}) {
 	parseEditorJsonField(form, 'config_json', 'Config JSON');
 	parseEditorJsonField(form, 'docks_json', 'Docks JSON');
 
-	if (settings.syncMeta) {
-		syncVisibleMetaFields(form);
-	} else {
-		parseEditorJsonField(form, 'meta_json', mbText('meta_json', 'Meta JSON'), true);
-	}
-
 	if (settings.validateRequired) {
 		validateEditorRequiredFields(form, capabilities);
 	}
@@ -1996,22 +1920,17 @@ function buildEditorPayload(options = {}) {
 		type: getFormFieldValue(form, 'type'),
 		enabled: form.elements.namedItem('enabled').checked,
 		capabilities,
-		category: getFormFieldValue(form, 'category'),
-		status: getFormFieldValue(form, 'status'),
-		risk: getFormFieldValue(form, 'risk'),
-		version: getFormFieldValue(form, 'version'),
 		description: getFormFieldValue(form, 'description'),
 		config_json: form.elements.namedItem('config_json').value,
-		docks_json: form.elements.namedItem('docks_json').value,
-		meta_json: form.elements.namedItem('meta_json').value
+		docks_json: form.elements.namedItem('docks_json').value
 	};
 }
 
 async function copyEditorPayload() {
 	try {
-		const payload = buildEditorPayload({ validateRequired: false, syncMeta: true });
+		const payload = buildEditorPayload({ validateRequired: false });
 		await copyText(stringifyJson(payload));
-		setEditorStatus('Payload copied. Visible meta fields were synchronized.', 'ok');
+		setEditorStatus(mbText('copied', 'Copied'), 'ok');
 		setLog(mbText('copied_editor_payload_for_prefix', 'Copied editor payload for ') + getText(payload.id, 'new preset'));
 	} catch (error) {
 		setEditorStatus(error && error.message ? error.message : String(error), 'error');
@@ -2020,7 +1939,7 @@ async function copyEditorPayload() {
 
 async function saveEditorPayload() {
 	try {
-		const payload = buildEditorPayload({ validateRequired: true, syncMeta: true });
+		const payload = buildEditorPayload({ validateRequired: true });
 
 		setEditorStatus('Saving preset...', '');
 		setLog(mbText('saving_preset_prefix', 'Saving preset ') + getText(payload.id, 'new preset'));
@@ -2391,18 +2310,6 @@ async function initGrid(modularGridModule) {
 						options: CAPABILITY_FILTER_OPTIONS
 					},
 					{
-						key: 'category',
-						label: mbText('category', 'Category'),
-						type: 'select',
-						options: CATEGORY_FILTER_OPTIONS
-					},
-					{
-						key: 'status',
-						label: mbText('status', 'Status'),
-						type: 'select',
-						options: STATUS_FILTER_OPTIONS
-					},
-					{
 						key: 'enabled',
 						label: mbText('state', 'State'),
 						type: 'select',
@@ -2517,11 +2424,10 @@ async function initGrid(modularGridModule) {
 				label: mbText('type', 'Type'),
 				width: 300,
 				headerMenu: {
-					defaultSortKey: 'type',
+					defaultSortKey: 'type_label',
 					defaultSortDirection: 'asc',
 					sortOptions: [
-						{ key: 'type', label: mbText('type', 'Type') },
-						{ key: 'category', label: mbText('category', 'Category') }
+						{ key: 'type_label', label: mbText('type', 'Type') }
 					]
 				},
 				render(value, row) {
@@ -2551,35 +2457,6 @@ async function initGrid(modularGridModule) {
 				visible: true,
 				render(value, row) {
 					return cellPresentation.createStatusPill(mbText(row.enabled ? 'enabled' : 'disabled', row.enabled ? 'Enabled' : 'Disabled'), row.enabled ? 'enabled' : 'disabled');
-				}
-			},
-			{
-				key: 'status',
-				label: mbText('status', 'Status'),
-				width: 160,
-				headerMenu: {
-					defaultSortKey: 'status',
-					defaultSortDirection: 'asc',
-					sortOptions: [
-						{ key: 'status', label: mbText('status', 'Status') }
-					]
-				}
-			},
-			{
-				key: 'category',
-				label: mbText('category', 'Category'),
-				width: 160,
-				visible: false
-			},
-			{
-				key: 'risk',
-				label: mbText('risk', 'Risk'),
-				width: 220,
-				visible: false,
-				textDisplay: {
-					strategy: 'clamp',
-					lines: 2,
-					expandable: true
 				}
 			},
 			{

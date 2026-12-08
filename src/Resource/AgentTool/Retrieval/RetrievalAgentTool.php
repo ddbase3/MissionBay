@@ -71,7 +71,7 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 	}
 
 	public function getSchema(): array {
-		return [
+		$schema = [
 			'$schema' => 'https://json-schema.org/draft-2020-12/schema',
 			'type' => 'object',
 			'properties' => [
@@ -101,6 +101,14 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 			],
 			'required' => []
 		];
+		$keys = $this->collectionDefinition->getCollectionKeys();
+		if($keys !== []) {
+			$schema['properties']['collectionkey']['enum'] = array_values($keys);
+			if(!in_array('default', $keys, true)) {
+				unset($schema['properties']['collectionkey']['default']);
+			}
+		}
+		return $schema;
 	}
 
 	public function getDockDefinitions(): array {

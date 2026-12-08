@@ -489,8 +489,9 @@ File: `src/Api/IEmbeddingOrchestratorConfigRepository.php`
 
 ```php
 interface IEmbeddingOrchestratorConfigRepository
-public function getConfig(): array;
-public function saveConfig(string $embeddingPreset, string $vectorStorePreset, string $collectionKey): void;
+public function getConfigs(): array;
+public function getConfig(string $id): array;
+public function saveConfig(string $id, string $embeddingPreset, string $vectorStorePreset, string $collectionKey, array $filters, ?bool $enabled = null, ?string $label = null): void;
 ```
 
 ## `IMcpAgent`
@@ -624,3 +625,13 @@ interface IVectorStoreService extends IRetrievalIndex, IRetrievalIndexInspector,
 public function setOptions(array $options): void;
 public function getOptions(): array;
 ```
+
+## Embedding indexing composition
+
+| API | Responsibility |
+|---|---|
+| `IEmbeddingSourceDefinition` | ClassMap-discovered source-specific resource declarations and required collection definition |
+| `IEmbeddingFlowDefinitionFactory` | Host-independent composition of one existing indexing flow |
+| `IEmbeddingIndexingRunner` | One reconciled batch using the existing queue and flow execution |
+
+All three receive or use an explicit orchestrator identity. The runner uses the same loaded configuration for composition and the filter gate. No interface introduces a new persistence or authorization path.

@@ -71,11 +71,7 @@ class AgentComponentDefaultPresetInstaller implements IAgentComponentPresetInsta
 				'config' => [],
 				'docks' => [],
 				'meta' => [
-					'description' => 'Injects the current date, time and weekday as system context.',
-					'category' => 'context',
-					'risk' => 'none',
-					'status' => 'ready',
-					'version' => 1
+					'description' => 'Injects the current date, time and weekday as system context.'
 				]
 			],
 			'webfetch_default' => [
@@ -89,11 +85,7 @@ class AgentComponentDefaultPresetInstaller implements IAgentComponentPresetInsta
 				'config' => [],
 				'docks' => [],
 				'meta' => [
-					'description' => 'Fetches a public webpage and extracts readable text.',
-					'category' => 'web',
-					'risk' => 'read_external_url',
-					'status' => 'ready',
-					'version' => 1
+					'description' => 'Fetches a public webpage and extracts readable text.'
 				]
 			]
 		];

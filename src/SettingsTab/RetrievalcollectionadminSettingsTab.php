@@ -30,6 +30,6 @@ final class RetrievalcollectionadminSettingsTab extends AbstractFeatureSettingsT
 	}
 
 	public function getOrder(): int {
-		return 20;
+		return 10;
 	}
 }

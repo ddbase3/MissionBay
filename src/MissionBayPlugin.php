@@ -91,6 +91,8 @@ use Base3\MissionBay\Api\IMcpClientFactory;
 use Base3\MissionBay\Api\IMcpTransport;
 use Base3\MissionBay\Api\IRetrievalSearchService;
 use Base3\MissionBay\Api\IEmbeddingOrchestratorConfigRepository;
+use Base3\MissionBay\Api\IEmbeddingFlowDefinitionFactory;
+use Base3\MissionBay\Api\IEmbeddingIndexingRunner;
 use Base3\MissionBay\Api\IRetrievalCollectionConfigRepository;
 use Base3\MissionBay\Listener\MissionBayAiUsageLogListener;
 use Base3\MissionBay\Listener\MissionBayToolEventDisplayListener;
@@ -102,7 +104,7 @@ use Base3\MissionBay\Mcp\Client\McpStreamableHttpTransport;
 use Base3\MissionBay\Mcp\McpProfileAuthorizer;
 use Base3\MissionBay\Mcp\McpToolProfileRepository;
 use Base3\MissionBay\Reporting\Settings\AiUsageReportingSettingsSeeder;
-use Base3\MissionBay\Retrieval\DefaultRetrievalCollectionDefinition;
+use Base3\MissionBay\Retrieval\RetrievalCollectionDefinition;
 use Base3\MissionBay\Retrieval\PhoneticTextMaterializer;
 use Base3\MissionBay\Orchestrator\AgentActionFingerprint;
 use Base3\MissionBay\Orchestrator\AgentStagePipelineResolver;
@@ -158,6 +160,9 @@ use Base3\MissionBay\Service\AgentComponentPresetToolTestService;
 use Base3\MissionBay\Service\AgentComponentPresetRepository;
 use Base3\MissionBay\Service\RetrievalSearchService;
 use Base3\MissionBay\Service\EmbeddingOrchestratorConfigRepository;
+use Base3\MissionBay\Service\EmbeddingOrchestratorStatusService;
+use Base3\MissionBay\Service\EmbeddingFlowDefinitionFactory;
+use Base3\MissionBay\Service\EmbeddingIndexingRunner;
 use Base3\MissionBay\Service\RetrievalCollectionConfigRepository;
 use Base3\MissionBay\Service\AgentConfigFormService;
 use Base3\MissionBay\Service\AgentConfigurationService;
@@ -288,11 +293,45 @@ class MissionBayPlugin implements IPlugin, ICheck {
 			->set(IAgentComponentPresetFlowExpander::class, fn($c) => new AgentComponentPresetFlowExpander(
 				$c->get(IAgentComponentPresetRepository::class)
 			), IContainer::SHARED | IContainer::NOOVERWRITE)
+			->set(\Base3\MissionBay\Service\EmbeddingFilterEvaluator::class, fn($c) => new \Base3\MissionBay\Service\EmbeddingFilterEvaluator($c->get(IClassMap::class)), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(IEmbeddingOrchestratorConfigRepository::class, fn($c) => new EmbeddingOrchestratorConfigRepository(
 				$c->get(ISettingsStore::class)
 			), IContainer::SHARED | IContainer::NOOVERWRITE)
+			->set(EmbeddingOrchestratorStatusService::class, fn($c) => new EmbeddingOrchestratorStatusService(
+				$c->get(IDatabase::class),
+				$c->get(IStateStore::class),
+				$c->get(IEmbeddingOrchestratorConfigRepository::class)
+			), IContainer::SHARED | IContainer::NOOVERWRITE)
+			->set(IEmbeddingFlowDefinitionFactory::class, fn($c) => new EmbeddingFlowDefinitionFactory(
+				$c->get(IClassMap::class),
+				$c->get(IAgentComponentPresetCatalog::class),
+				$c->get(IAgentComponentPresetFlowExpander::class),
+				$c->get(IRetrievalCollectionDefinition::class),
+				$c->get(IRetrievalCollectionConfigRepository::class)
+			), IContainer::SHARED | IContainer::NOOVERWRITE)
+			->set(\Base3\MissionBay\Api\IEmbeddingOrchestratorScheduler::class, fn($c) => new \Base3\MissionBay\Service\EmbeddingOrchestratorScheduler(
+				$c->get(IEmbeddingOrchestratorConfigRepository::class),
+				$c->get(IEmbeddingFlowDefinitionFactory::class),
+				$c->get(IStateStore::class)
+			), IContainer::SHARED | IContainer::NOOVERWRITE)
+			->set(\Base3\MissionBay\Api\IEmbeddingInventoryRunner::class, fn($c) => new \Base3\MissionBay\Service\EmbeddingInventoryRunner(
+				$c->get(IDatabase::class),
+				$c->get(IStateStore::class),
+				$c->get(IEmbeddingOrchestratorConfigRepository::class),
+				$c->get(\Base3\MissionBay\Service\EmbeddingFilterEvaluator::class),
+				$c->get(IClassMap::class)
+			), IContainer::SHARED | IContainer::NOOVERWRITE)
+			->set(IEmbeddingIndexingRunner::class, fn($c) => new EmbeddingIndexingRunner(
+				$c->get(IAgentContextFactory::class),
+				$c->get(IAgentFlowFactory::class),
+				$c->get(IEmbeddingFlowDefinitionFactory::class),
+				$c->get(IEmbeddingOrchestratorConfigRepository::class),
+				$c->get(IStateStore::class)
+			), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(IRetrievalCollectionConfigRepository::class, fn($c) => new RetrievalCollectionConfigRepository(
-				$c->get(ISettingsStore::class)
+				$c->get(ISettingsStore::class),
+				$c->get(ConfiguredServiceRuntimeResolver::class),
+				$c->get(IClassMap::class)
 			), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(IAgentComponentPresetMaterializer::class, fn($c) => new AgentComponentPresetMaterializer(
 				$c->get(IAgentComponentPresetRepository::class),
@@ -399,8 +438,9 @@ class MissionBayPlugin implements IPlugin, ICheck {
 				$c->get(AgentContextProfileResolver::class),
 				$c->get(IAgentFlowCompiler::class)
 			), IContainer::SHARED | IContainer::NOOVERWRITE)
-			->set(IRetrievalCollectionDefinition::class, fn($c) => new DefaultRetrievalCollectionDefinition(
-				$c->get(IRetrievalCollectionConfigRepository::class)
+			->set(IRetrievalCollectionDefinition::class, fn($c) => new RetrievalCollectionDefinition(
+				$c->get(IRetrievalCollectionConfigRepository::class),
+				$c->get(IClassMap::class)
 			), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(PhoneticTextMaterializer::class, fn($c) => new PhoneticTextMaterializer(
 				$c->get(IClassMap::class),
