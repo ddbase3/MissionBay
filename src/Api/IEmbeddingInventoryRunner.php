@@ -31,4 +31,18 @@ interface IEmbeddingInventoryRunner {
 	 * must hold the existing worker lock and supply a connected database.
 	 */
 	public function run(string $orchestratorId, IEmbeddingSourceDefinition $source): string;
+
+	/**
+	 * Persists refresh requests in the existing scoped queue. Each event has a
+	 * distinct request token; consuming a selected request cannot consume a
+	 * concurrent later request. The worker alone reconciles inventory rows.
+	 * @param string $orchestratorId Exact configured scope.
+	 * @param string $sourceSystem Exact native source-system ID.
+	 * @param string $sourceKind Exact provider kind.
+	 * @param list<int> $sourceIntIds Positive native source IDs.
+	 * @return void
+	 * @throws \Throwable Invalid identity or database failure.
+	 * @sideEffect Connects to the existing DB and inserts identity-only requests.
+	 */
+	public function requestRefresh(string $orchestratorId, string $sourceSystem, string $sourceKind, array $sourceIntIds): void;
 }

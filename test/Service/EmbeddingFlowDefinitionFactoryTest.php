@@ -30,17 +30,38 @@ final class EmbeddingFlowDefinitionFactoryTest extends TestCase {
 			$flow = $factory->create($id, $system, $this->config($system));
 			self::assertCount(1, $flow['nodes']);
 			self::assertSame('aiindexingnode', $flow['nodes'][0]['type']);
-			self::assertSame([$system . '-extractor'], $flow['nodes'][0]['docks']['extractor']);
+			self::assertSame(['extractor'], $flow['nodes'][0]['docks']['extractor']);
 			self::assertSame([$system . '-parser'], $flow['nodes'][0]['docks']['parser']);
 			self::assertSame([$system . '-chunker'], $flow['nodes'][0]['docks']['chunker']);
 			self::assertSame(['preset_cache'], $flow['nodes'][0]['docks']['embedder']);
 			self::assertSame(['preset_vectors'], $flow['nodes'][0]['docks']['vectordb']);
 			$resources = array_column($flow['resources'], null, 'id');
-			self::assertSame($id, $resources[$system . '-extractor']['config']['orchestrator_id']['value']);
-			self::assertSame($system, $resources[$system . '-extractor']['config']['collection_key']['value']);
+			self::assertSame($id, $resources['extractor']['config']['orchestrator_id']['value']);
+			self::assertSame($system, $resources['extractor']['config']['collection_key']['value']);
 			self::assertSame(['preset_embedding'], $resources['preset_cache']['docks']['embedding']);
-			self::assertArrayNotHasKey(($system === 'first' ? 'second' : 'first') . '-extractor', $resources);
+			self::assertSame('embeddingqueueextractoragentresource', $resources['extractor']['type']);
+			self::assertSame(3, $resources['extractor']['config']['claim_limit']['value']);
 		}
+	}
+
+	public function testSourceCanDeclareSeveralNativeParsersInOneFlow(): void {
+		$source = $this->createStub(IEmbeddingSourceDefinition::class);
+		$source->method('getSourceSystem')->willReturn('first');
+		$source->method('getCollectionDefinitionName')->willReturn('firstschema');
+		$source->method('getIndexingResources')->willReturn([
+			'claim_limit' => 5,
+			'parsers' => [
+				['id' => 'native', 'type' => 'nativeparser'],
+				['id' => 'structured', 'type' => 'structuredparser']
+			],
+			'chunker' => ['id' => 'chunker', 'type' => 'testchunker']
+		]);
+		$flow = $this->factory([$source])->create('scope-first', 'first', $this->config('first'));
+		self::assertSame(['native', 'structured'], $flow['nodes'][0]['docks']['parser']);
+		self::assertSame(['extractor'], $flow['nodes'][0]['docks']['extractor']);
+		$resources = array_column($flow['resources'], null, 'id');
+		self::assertSame('nativeparser', $resources['native']['type']);
+		self::assertSame('structuredparser', $resources['structured']['type']);
 	}
 
 	public function testAnUnavailableSourceDoesNotUseAnotherSource(): void {
@@ -60,7 +81,7 @@ final class EmbeddingFlowDefinitionFactoryTest extends TestCase {
 
 	public function testSourceCannotOverrideAPresetResource(): void {
 		$source = $this->source('first', 'preset_cache');
-		$this->expectExceptionMessage('Invalid indexing resource for source first: extractor');
+		$this->expectExceptionMessage('Invalid indexing resource for source first: parser');
 		$this->factory([$source])->create('scope', 'first', $this->config('first'));
 	}
 
@@ -75,16 +96,13 @@ final class EmbeddingFlowDefinitionFactoryTest extends TestCase {
 		$this->factory([$this->source('first'), $this->source('first')])->resolveSourceForCollection('first');
 	}
 
-	private function source(string $system, ?string $extractor = null): IEmbeddingSourceDefinition {
+	private function source(string $system, ?string $parser = null): IEmbeddingSourceDefinition {
 		$source = $this->createStub(IEmbeddingSourceDefinition::class);
 		$source->method('getSourceSystem')->willReturn($system);
 		$source->method('getCollectionDefinitionName')->willReturn($system . 'schema');
 		$source->method('getIndexingResources')->willReturnCallback(static fn(string $id, string $key): array => [
-			'extractor' => ['id' => $extractor ?? $system . '-extractor', 'type' => 'testextractor', 'config' => [
-				'orchestrator_id' => ['mode' => 'fixed', 'value' => $id],
-				'collection_key' => ['mode' => 'fixed', 'value' => $key]
-			]],
-			'parser' => ['id' => $system . '-parser', 'type' => 'testparser'],
+			'claim_limit' => 3,
+			'parsers' => [['id' => $parser ?? $system . '-parser', 'type' => 'testparser']],
 			'chunker' => ['id' => $system . '-chunker', 'type' => 'testchunker']
 		]);
 		return $source;

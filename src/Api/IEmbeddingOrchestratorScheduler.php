@@ -49,4 +49,17 @@ interface IEmbeddingOrchestratorScheduler {
 	 * @sideEffect Updates existing request markers; does not persist event payloads.
 	 */
 	public function requestInventoryForSource(string $sourceSystem): void;
+
+	/**
+	 * Requests reconciliation of native IDs in every matching orchestrator.
+	 * Enabled scopes receive refresh requests in the shared queue; disabled
+	 * scopes retain the existing scan marker for their next activation.
+	 * @param string $sourceSystem Exact source-system ID.
+	 * @param string $sourceKind Exact provider source kind.
+	 * @param list<int> $sourceIntIds Positive native source IDs, not content IDs.
+	 * @return void
+	 * @throws \Throwable On invalid identity or request persistence failure.
+	 * @sideEffect Persists identity-only requests; no source reads or embedding.
+	 */
+	public function requestRefreshForSource(string $sourceSystem, string $sourceKind, array $sourceIntIds): void;
 }

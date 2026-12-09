@@ -105,6 +105,7 @@ use Base3\MissionBay\Mcp\McpProfileAuthorizer;
 use Base3\MissionBay\Mcp\McpToolProfileRepository;
 use Base3\MissionBay\Reporting\Settings\AiUsageReportingSettingsSeeder;
 use Base3\MissionBay\Retrieval\RetrievalCollectionDefinition;
+use Base3\MissionBay\Retrieval\DefaultRetrievalCollectionDefinition;
 use Base3\MissionBay\Retrieval\PhoneticTextMaterializer;
 use Base3\MissionBay\Orchestrator\AgentActionFingerprint;
 use Base3\MissionBay\Orchestrator\AgentStagePipelineResolver;
@@ -312,7 +313,8 @@ class MissionBayPlugin implements IPlugin, ICheck {
 			->set(\Base3\MissionBay\Api\IEmbeddingOrchestratorScheduler::class, fn($c) => new \Base3\MissionBay\Service\EmbeddingOrchestratorScheduler(
 				$c->get(IEmbeddingOrchestratorConfigRepository::class),
 				$c->get(IEmbeddingFlowDefinitionFactory::class),
-				$c->get(IStateStore::class)
+				$c->get(IStateStore::class),
+				$c->get(\Base3\MissionBay\Api\IEmbeddingInventoryRunner::class)
 			), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(\Base3\MissionBay\Api\IEmbeddingInventoryRunner::class, fn($c) => new \Base3\MissionBay\Service\EmbeddingInventoryRunner(
 				$c->get(IDatabase::class),
@@ -325,8 +327,7 @@ class MissionBayPlugin implements IPlugin, ICheck {
 				$c->get(IAgentContextFactory::class),
 				$c->get(IAgentFlowFactory::class),
 				$c->get(IEmbeddingFlowDefinitionFactory::class),
-				$c->get(IEmbeddingOrchestratorConfigRepository::class),
-				$c->get(IStateStore::class)
+				$c->get(IEmbeddingOrchestratorConfigRepository::class)
 			), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(IRetrievalCollectionConfigRepository::class, fn($c) => new RetrievalCollectionConfigRepository(
 				$c->get(ISettingsStore::class),
@@ -437,6 +438,9 @@ class MissionBayPlugin implements IPlugin, ICheck {
 				$c->get(AgentMemoryProfileResolver::class),
 				$c->get(AgentContextProfileResolver::class),
 				$c->get(IAgentFlowCompiler::class)
+			), IContainer::SHARED | IContainer::NOOVERWRITE)
+			->set(DefaultRetrievalCollectionDefinition::class, fn($c) => new DefaultRetrievalCollectionDefinition(
+				$c->get(IRetrievalCollectionConfigRepository::class)
 			), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(IRetrievalCollectionDefinition::class, fn($c) => new RetrievalCollectionDefinition(
 				$c->get(IRetrievalCollectionConfigRepository::class),

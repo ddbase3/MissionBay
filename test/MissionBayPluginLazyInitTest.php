@@ -102,7 +102,7 @@ final class MissionBayPluginLazyInitTest extends TestCase {
 		$state->method('get')->willReturnCallback(static fn(string $key, mixed $default = null): mixed =>
 			in_array($key, ['missionbay.embedding.enqueue.default.completed_selection', 'missionbay.embedding.enqueue.default.scan_selection'], true) ? $selection : $default);
 		$state->expects(self::never())->method('set');
-		$metrics = array_fill_keys(explode(' ', 'pending_total pending_upsert pending_delete pending_high_prio oldest_pending_age running_total locked_active locked_expired claimed_15m avg_attempts_running oldest_running_age done_15m done_24h created_15m superseded_24h error_total error_24h pending_retries error_max_attempts'), 0);
+		$metrics = array_fill_keys(explode(' ', 'pending_total pending_upsert pending_delete pending_refresh pending_high_prio oldest_pending_age running_total locked_active locked_expired claimed_15m avg_attempts_running oldest_running_age done_15m done_24h created_15m superseded_24h error_total error_24h pending_retries error_max_attempts'), 0);
 		$metrics['error_total'] = 1;
 		$db = $this->createMock(IDatabase::class);
 		$db->method('escape')->willReturnArgument(0);

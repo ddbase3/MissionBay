@@ -31,18 +31,20 @@ final class EmbeddingOrchestratorStatusServiceTest extends TestCase {
 			['orchestrator_id' => 'a', 'bucket' => 'pending_delete', 'cnt' => 1],
 			['orchestrator_id' => 'b', 'bucket' => 'running', 'cnt' => 1],
 			['orchestrator_id' => 'b', 'bucket' => 'error', 'cnt' => 3],
+			['orchestrator_id' => 'empty', 'bucket' => 'refresh_pending', 'cnt' => 1],
 			['orchestrator_id' => 'foreign', 'bucket' => 'done', 'cnt' => 100]
 		]);
 		$config = ['filters' => []];
 		$selection = EmbeddingFilterEvaluator::selectionHash($config);
 		$state = $this->createStub(IStateStore::class);
 		$state->method('get')->willReturnCallback(static fn(string $key, mixed $default = null): mixed =>
-			in_array($key, ['missionbay.embedding.enqueue.a.completed_selection', 'missionbay.embedding.enqueue.a.scan_selection'], true) ? $selection : $default);
+			in_array($key, ['missionbay.embedding.enqueue.a.completed_selection', 'missionbay.embedding.enqueue.a.scan_selection', 'missionbay.embedding.enqueue.empty.completed_selection', 'missionbay.embedding.enqueue.empty.scan_selection'], true) ? $selection : $default);
 		$result = (new EmbeddingOrchestratorStatusService($db, $state, $this->createStub(IEmbeddingOrchestratorConfigRepository::class)))->getProgress(['a' => $config, 'b' => $config, 'empty' => $config]);
 		self::assertSame(['done' => 4, 'error' => 0, 'running' => 0, 'pending_upsert' => 2, 'pending_delete' => 1], $result['a']['buckets']);
 		self::assertSame(7, $result['a']['total']);
 		self::assertSame(4, $result['b']['total']);
 		self::assertSame(0, $result['empty']['total']);
+		self::assertTrue($result['empty']['inventory_pending']);
 		self::assertFalse($result['a']['inventory_pending']);
 		self::assertTrue($result['b']['inventory_pending']);
 		self::assertArrayNotHasKey('foreign', $result);
@@ -59,7 +61,7 @@ final class EmbeddingOrchestratorStatusServiceTest extends TestCase {
 	}
 
 	public function testQueuePreservesMetricsAndScopesEveryRead(): void {
-		$metrics = array_fill_keys(explode(' ', 'pending_total pending_upsert pending_delete pending_high_prio oldest_pending_age running_total locked_active locked_expired claimed_15m avg_attempts_running oldest_running_age done_15m done_24h created_15m superseded_24h error_total error_24h pending_retries error_max_attempts'), 0);
+		$metrics = array_fill_keys(explode(' ', 'pending_total pending_upsert pending_delete pending_refresh pending_high_prio oldest_pending_age running_total locked_active locked_expired claimed_15m avg_attempts_running oldest_running_age done_15m done_24h created_15m superseded_24h error_total error_24h pending_retries error_max_attempts'), 0);
 		$metrics['pending_total'] = 2000;
 		$metrics['locked_expired'] = 1;
 		$metrics['created_15m'] = 5;
@@ -68,7 +70,12 @@ final class EmbeddingOrchestratorStatusServiceTest extends TestCase {
 		$db->method('escape')->willReturnArgument(0);
 		$db->expects(self::exactly(4))->method('multiQuery')->willReturnCallback(function (string $sql) use ($metrics): array {
 			self::assertStringContainsString("orchestrator_id='b'", $sql);
-			if (str_contains($sql, 'AS pending_total')) return [$metrics];
+			if (str_contains($sql, 'AS pending_total')) {
+				self::assertStringNotContainsString('UTC_TIMESTAMP()', $sql);
+				self::assertStringContainsString('created_at END), NOW()', $sql);
+				self::assertStringContainsString('locked_until > NOW()', $sql);
+				return [$metrics];
+			}
 			if (str_contains($sql, 'AS missing_total')) return [['missing_total' => 2, 'missing_with_delete_job' => 1]];
 			if (str_contains($sql, 'LIMIT 10')) return [['job_id' => '2', 'attempts' => '1', 'priority' => '2', 'source_kind' => 'file', 'source_locator' => '2']];
 			self::assertStringContainsString('LIMIT 1', $sql);

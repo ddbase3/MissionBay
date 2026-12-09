@@ -17,35 +17,28 @@
 
 namespace Base3\MissionBay\Service;
 
-use Base3\CoreFoundation\State\Api\IStateStore;
 use Base3\MissionBay\Api\IAgentContextFactory;
 use Base3\MissionBay\Api\IAgentFlowFactory;
 use Base3\MissionBay\Api\IEmbeddingFlowDefinitionFactory;
 use Base3\MissionBay\Api\IEmbeddingIndexingRunner;
 use Base3\MissionBay\Api\IEmbeddingOrchestratorConfigRepository;
 
-/** Runs the existing indexing node and filter-reconciliation gate for one scope. */
+/** Runs the existing indexing flow for one scope; the extractor owns claim eligibility. */
 final class EmbeddingIndexingRunner implements IEmbeddingIndexingRunner {
 
 	public function __construct(
 		private readonly IAgentContextFactory $contextFactory,
 		private readonly IAgentFlowFactory $flowFactory,
 		private readonly IEmbeddingFlowDefinitionFactory $flowDefinitionFactory,
-		private readonly IEmbeddingOrchestratorConfigRepository $orchestrators,
-		private readonly IStateStore $state
+		private readonly IEmbeddingOrchestratorConfigRepository $orchestrators
 	) {}
 
 	public function run(string $orchestratorId, string $sourceSystem): string {
 		try {
 			$config = $this->orchestrators->getConfig($orchestratorId);
 			if (!$config['enabled']) return 'Skip (orchestrator disabled)';
-			$flowConfig = $this->flowDefinitionFactory->create($orchestratorId, $sourceSystem, $config);
 			if (!is_array($config['filters'] ?? null)) return 'Embedding filter configuration not migrated';
-			$selection = EmbeddingFilterEvaluator::selectionHash($config);
-			if ((string)$this->state->get('missionbay.embedding.enqueue.' . $orchestratorId . '.completed_selection', '') !== $selection
-				|| (string)$this->state->get('missionbay.embedding.enqueue.' . $orchestratorId . '.scan_selection', '') !== $selection) {
-				return 'Waiting for inventory reconciliation after embedding filter change';
-			}
+			$flowConfig = $this->flowDefinitionFactory->create($orchestratorId, $sourceSystem, $config);
 			$context = $this->contextFactory->createContext();
 			$flow = $this->flowFactory->createFromArray('strictflow', $flowConfig, $context);
 			$out = $flow->run([]);

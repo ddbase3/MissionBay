@@ -376,7 +376,7 @@ $json = static function ($value): string {
 		};
 		target.replaceChildren(
 			card('backlog', queue.badges.backlog, [
-				['pending', number(jobs.pending_total)], ['upsert', number(jobs.pending_upsert)], ['delete', number(jobs.pending_delete)],
+				['pending', number(jobs.pending_total)], ['upsert', number(jobs.pending_upsert)], ['delete', number(jobs.pending_delete)], ['refresh', number(jobs.pending_refresh)],
 				['oldest_pending', age(jobs.oldest_pending_age)], ['high_priority_pending', number(jobs.pending_high_prio)],
 				['seen_missing_since', number(seen.missing_total)], ['delete_jobs_linked', number(seen.missing_with_delete_job)]
 			]),

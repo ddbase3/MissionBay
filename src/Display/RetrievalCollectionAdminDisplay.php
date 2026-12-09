@@ -167,10 +167,7 @@ final class RetrievalCollectionAdminDisplay implements IDisplay {
 		}
 		$this->collectionRepository->saveCollection($collectionKey, $backendCollection, $embedding, $store, $definition);
 
-		return [
-			'ok' => true,
-			'collections' => $this->collectionRows()
-		];
+		return ['ok' => true];
 	}
 
 	/** @param array<string,mixed> $payload @return array<string,mixed> */
@@ -179,10 +176,7 @@ final class RetrievalCollectionAdminDisplay implements IDisplay {
 		$this->assertUnused($collectionKey, 'remove');
 		$this->collectionRepository->removeCollection($collectionKey);
 
-		return [
-			'ok' => true,
-			'collections' => $this->collectionRows()
-		];
+		return ['ok' => true];
 	}
 
 	/** @param array<string,mixed> $payload @return array<string,mixed> */
@@ -194,7 +188,7 @@ final class RetrievalCollectionAdminDisplay implements IDisplay {
 
 		return [
 			'ok' => true,
-			'exists' => true,
+			'exists' => $info['exists'],
 			'collection_key' => $collectionKey,
 			'backend_collection' => $this->collectionDefinition->getBackendCollectionName($collectionKey),
 			'info' => $info
@@ -206,13 +200,14 @@ final class RetrievalCollectionAdminDisplay implements IDisplay {
 		$collectionKey = $this->requireCollectionKey($payload);
 		$store = $this->loadVectorStore($collectionKey);
 		$store->createCollection($collectionKey);
+		$info = $store->getInfo($collectionKey);
 
 		return [
 			'ok' => true,
-			'exists' => true,
+			'exists' => $info['exists'],
 			'collection_key' => $collectionKey,
 			'backend_collection' => $this->collectionDefinition->getBackendCollectionName($collectionKey),
-			'info' => $store->getInfo($collectionKey)
+			'info' => $info
 		];
 	}
 
@@ -239,17 +234,47 @@ final class RetrievalCollectionAdminDisplay implements IDisplay {
 		foreach($this->collectionRepository->getCollections() as $collectionKey => $settings) {
 			$dimensions = null;
 			$state = 'incomplete';
+			$backendState = 'not_checked';
+			$info = [];
+			$pointsCount = null;
 			try {
 				$dimensions = $this->collectionRepository->getDimensions($collectionKey);
 				$this->runtimeResolver->loadServiceConfig('service-vectorstore', $settings['vector_store_service'], 'vectorstore');
 				if($this->classMap->getClassByInterfaceName(IRetrievalCollectionSchema::class, $settings['definition']) !== null) {
+					$info = [
+						'index_schema' => $this->collectionDefinition->getIndexSchema($collectionKey),
+						'expected_payload_schema' => $this->collectionDefinition->getPayloadSchema($collectionKey)
+					];
 					$state = 'configured';
 				}
 			}
 			catch(\InvalidArgumentException|\RuntimeException $e) {
 				// Incomplete stored configuration remains editable. Never choose another provider.
 			}
-			$rows[] = ['key' => $collectionKey, 'dimensions' => $dimensions, 'configuration_state' => $state] + $settings;
+			if($state === 'configured') {
+				try {
+					$info = $this->loadVectorStore($collectionKey)->getInfo($collectionKey);
+					$backendState = match($info['exists'] ?? null) {
+						true => 'exists',
+						false => 'missing',
+						default => 'unavailable'
+					};
+					$count = $info['points_count'] ?? null;
+					if($backendState === 'exists' && is_int($count) && $count >= 0) $pointsCount = $count;
+				}
+				catch(\Throwable $e) {
+					// A backend failure does not change the local definition or establish absence.
+					$backendState = 'unavailable';
+				}
+			}
+			$rows[] = [
+				'key' => $collectionKey,
+				'dimensions' => $dimensions,
+				'configuration_state' => $state,
+				'backend_state' => $backendState,
+				'points_count' => $pointsCount,
+				'backend_info' => $info
+			] + $settings;
 		}
 		return $rows;
 	}

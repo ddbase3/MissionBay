@@ -115,7 +115,12 @@ $json = static function ($value): string {
 			grid-template-columns: 1fr;
 		}
 	}
-.retrieval-collection-admin-info { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 60vh; overflow: auto; }
+	.retrieval-collection-admin-detail { display: grid; gap: 8px; min-width: 0; }
+	.retrieval-collection-admin-detail h4 { margin: 0; font-size: 14px; }
+	.retrieval-collection-admin-detail dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+	.retrieval-collection-admin-detail dt { font-weight: 600; }
+	.retrieval-collection-admin-detail dd { margin: 0; overflow-wrap: anywhere; }
+	.retrieval-collection-admin-detail pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 360px; overflow: auto; margin: 4px 0 0; }
 </style>
 <script>
 (async function() {
@@ -137,6 +142,7 @@ $json = static function ($value): string {
 	const status = root.querySelector('[data-status]');
 	const form = root.querySelector('[data-editor]').content.firstElementChild.cloneNode(true);
 	const lifetime = new AbortController();
+	let gridModule = null;
 	let grid = null;
 	let dialog = null;
 	let observer = null;
@@ -189,7 +195,6 @@ $json = static function ($value): string {
 		dialog.open({ source: 'collectionAdmin' });
 	}
 	const cancel = () => ({ key: 'cancel', label: mbText('cancel'), action: 'close' });
-	const close = () => ({ key: 'close', label: mbText('close'), action: 'close' });
 	function edit(record = {}) {
 		if (!options || pending) return;
 		form.reset();
@@ -217,12 +222,11 @@ $json = static function ($value): string {
 		if (pending) return;
 		pending = true;
 		try {
-			const result = await post(payload);
+			await post(payload);
 			if (destroyed) return;
 			dialog.close();
 			await grid.reload({ page: 1 });
 			setStatus(mbText(message));
-			if (result.info) { pending = false; showInfo(result); }
 		} finally {
 			pending = false;
 		}
@@ -235,24 +239,46 @@ $json = static function ($value): string {
 			action: () => mutate({ action, collection_key: row.key, confirm: true }, message)
 		}]);
 	}
-	function showInfo(result) {
-		const content = element('pre', JSON.stringify(result.info, null, 2));
-		content.className = 'retrieval-collection-admin-info';
-		content.tabIndex = 0;
-		openDialog(mbText('refresh_backend_info') + ': ' + result.collection_key, content, [close()]);
+	const backendLabels = {
+		exists: 'collection_backend_exists', missing: 'collection_backend_missing',
+		unavailable: 'collection_backend_unavailable', not_checked: 'collection_backend_not_checked'
+	};
+	const backendTones = { exists: 'ok', missing: 'missing', unavailable: 'error', not_checked: 'unknown' };
+	function renderBackendStatus(value, row) {
+		return gridModule.createStatusPill(mbText(backendLabels[row.backend_state]), backendTones[row.backend_state]);
 	}
-	async function info(row) {
-		if (pending) return;
-		pending = true;
-		try {
-			const result = await post({ action: 'info', collection_key: row.key });
-			pending = false;
-			showInfo(result);
-		} catch (error) {
-			setStatus(error.message, true);
-		} finally {
-			pending = false;
+	function renderDetails(row) {
+		const detail = element('section');
+		detail.className = 'retrieval-collection-admin-detail';
+		detail.append(element('h4', mbText('collection_definition') + ': ' + row.definition_name));
+		const summary = element('dl');
+		const data = row.backend_info || {};
+		const add = (label, value) => summary.append(element('dt', mbText(label)), element('dd', String(value ?? mbText('unknown'))));
+		add('backend_collection', row.backend_collection);
+		add('backend_status', mbText(backendLabels[row.backend_state]));
+		add('collection_points_count', row.points_count);
+		if (row.backend_state === 'exists') {
+			add('collection_backend_health', data.backend_status);
+			add('collection_indexed_vectors', data.indexed_vectors_count);
 		}
+		detail.append(summary);
+		function section(label, value, open = true) {
+			if (value === undefined || value === null) return;
+			const block = element('details');
+			block.open = open;
+			const pre = element('pre', JSON.stringify(value, null, 2));
+			pre.tabIndex = 0;
+			block.append(element('summary', mbText(label)), pre);
+			detail.append(block);
+		}
+		section('collection_expected_index_schema', data.index_schema);
+		section('collection_expected_payload_schema', data.expected_payload_schema);
+		if (row.backend_state === 'exists') {
+			section('collection_actual_vector_config', data.actual_index_schema);
+			section('collection_actual_payload_schema', data.payload_schema);
+			section('collection_backend_raw', data.qdrant_raw, false);
+		}
+		return detail;
 	}
 	function destroy() {
 		if (destroyed) return;
@@ -268,7 +294,7 @@ $json = static function ($value): string {
 		observer.observe(document.body, { childList: true, subtree: true });
 		window.addEventListener('pagehide', destroy, { once: true });
 
-		const gridModule = await import(new URL(<?php echo $json($gridJs); ?>, document.baseURI).href);
+		gridModule = await import(new URL(<?php echo $json($gridJs); ?>, document.baseURI).href);
 		if (destroyed || !root.isConnected) { destroy(); return; }
 		const dialogModule = await import(new URL(<?php echo $json($dialogJs); ?>, document.baseURI).href);
 		if (destroyed || !root.isConnected) { destroy(); return; }
@@ -318,7 +344,8 @@ $json = static function ($value): string {
 					...row,
 					vector_store_name: optionName(response.vector_store_services, row.vector_store_service),
 					embedding_service_name: optionName(response.embedding_services, row.embedding_service),
-					definition_name: optionName(response.definitions, row.definition)
+					definition_name: optionName(response.definitions, row.definition),
+					backend_state_label: mbText(backendLabels[row.backend_state])
 				}));
 				return { rows, total: rows.length };
 			}
@@ -334,27 +361,30 @@ $json = static function ($value): string {
 			adapter,
 			features: { paging: false },
 			sort: { key: 'key', direction: 'asc' },
-			plugins: [actions, gridModule.SearchPlugin, gridModule.ResetPlugin, gridModule.HeaderMenuPlugin, gridModule.InfoPlugin, gridModule.ActionStatusPlugin, gridModule.ColumnVisibilityPlugin, gridModule.RowActionsPlugin],
+			plugins: [actions, gridModule.SearchPlugin, gridModule.ResetPlugin, gridModule.HeaderMenuPlugin, gridModule.InfoPlugin, gridModule.ActionStatusPlugin, gridModule.ColumnVisibilityPlugin, gridModule.RowActionsPlugin, gridModule.RowDetailPlugin],
 			pluginOptions: {
 				search: { zone: 'toolbar', order: 10, label: mbText('search'), placeholder: gridStrings.searchPlaceholder },
-				reset: { zone: 'toolbar', order: 20, sections: ['query', 'columns'] },
+				reset: { zone: 'toolbar', order: 20, sections: ['query', 'columns', 'detailView'] },
 				columnVisibility: { zone: '' },
 				info: { zone: 'footerInfo', order: 10 },
 				actionStatus: { zone: 'footerInfo', order: 20, element: status },
+				rowDetail: { rowIdKey: 'key', clearOnDataReload: false, detailRenderer: renderDetails },
 				rowActions: {
 					headerMenu: { enabled: true, items: [{ type: 'columnVisibility', label: gridStrings.columns, showReset: true, resetLabel: gridStrings.resetColumns }] },
 					items: [
 						{ key: 'edit', label: mbText('edit'), onClick: context => edit(context.row) },
-						{ key: 'info', icon: 'info-circle', label: mbText('refresh_backend_info'), isDisabled: unavailable, onClick: context => info(context.row) },
-						{ key: 'create', icon: 'plus-lg', label: mbText('create_backend_collection'), isDisabled: unavailable, onClick: context => confirmAction(context.row, 'create', 'create_backend_collection', 'create_backend_collection_confirm', 'created') },
-						{ key: 'delete', label: mbText('delete_backend_collection'), isDisabled: unavailable, onClick: context => confirmAction(context.row, 'delete', 'delete_backend_collection', 'delete_backend_collection_confirm', 'deleted') },
+						{ key: 'info', icon: 'info-circle', label: gridStrings.showDetails, onClick: context => grid.execute('toggleDetailRow', { row: context.row, rowId: context.row.key }) },
+						{ key: 'create', icon: 'plus-lg', label: mbText('create_backend_collection'), isDisabled: context => unavailable(context) || context.row.backend_state === 'exists', onClick: context => confirmAction(context.row, 'create', 'create_backend_collection', 'create_backend_collection_confirm', 'created') },
+						{ key: 'delete', label: mbText('delete_backend_collection'), isDisabled: context => unavailable(context) || context.row.backend_state === 'missing', onClick: context => confirmAction(context.row, 'delete', 'delete_backend_collection', 'delete_backend_collection_confirm', 'deleted') },
 						{ key: 'remove', icon: 'trash', label: mbText('remove_mapping'), onClick: context => confirmAction(context.row, 'remove', 'remove_mapping', 'remove_collection_mapping_confirm', 'removed') }
 					]
 				}
 			},
 			columns: [
 				{ key: 'key', label: mbText('collection_key'), width: 185 },
-				{ key: 'backend_collection', label: mbText('backend_collection'), width: 225 },
+				{ key: 'backend_collection', label: mbText('backend_collection'), width: 200 },
+				{ key: 'backend_state_label', label: mbText('backend_status'), width: 175, render: renderBackendStatus },
+				{ key: 'points_count', label: mbText('collection_points_count'), width: 100, render(value) { return value ?? mbText('unknown'); } },
 				{ key: 'vector_store_name', label: mbText('collection_vector_store'), width: 200 },
 				{ key: 'embedding_service_name', label: mbText('collection_embedding_service'), width: 200 },
 				{ key: 'definition_name', label: mbText('collection_definition'), width: 260 },

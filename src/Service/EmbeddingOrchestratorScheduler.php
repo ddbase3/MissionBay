@@ -19,6 +19,7 @@ namespace Base3\MissionBay\Service;
 
 use Base3\CoreFoundation\State\Api\IStateStore;
 use Base3\MissionBay\Api\IEmbeddingFlowDefinitionFactory;
+use Base3\MissionBay\Api\IEmbeddingInventoryRunner;
 use Base3\MissionBay\Api\IEmbeddingOrchestratorConfigRepository;
 use Base3\MissionBay\Api\IEmbeddingOrchestratorScheduler;
 use Base3\MissionBay\Api\IEmbeddingSourceDefinition;
@@ -29,7 +30,8 @@ final class EmbeddingOrchestratorScheduler implements IEmbeddingOrchestratorSche
 	public function __construct(
 		private readonly IEmbeddingOrchestratorConfigRepository $orchestrators,
 		private readonly IEmbeddingFlowDefinitionFactory $flowDefinitionFactory,
-		private readonly IStateStore $state
+		private readonly IStateStore $state,
+		private readonly IEmbeddingInventoryRunner $inventory
 	) {}
 
 	/** {@inheritDoc} */
@@ -73,6 +75,42 @@ final class EmbeddingOrchestratorScheduler implements IEmbeddingOrchestratorSche
 
 	/** {@inheritDoc} */
 	public function requestInventoryForSource(string $sourceSystem): void {
+		foreach ($this->matchingConfigs($sourceSystem) as $id => $config) {
+			$this->markScanRequested((string)$id);
+		}
+		$this->state->flush();
+	}
+
+	/** {@inheritDoc} */
+	public function requestRefreshForSource(string $sourceSystem, string $sourceKind, array $sourceIntIds): void {
+		if (!preg_match('/^[a-z0-9._-]{1,32}$/D', $sourceSystem) || !preg_match('/^[a-z0-9._-]{1,32}$/D', $sourceKind)) {
+			throw new \InvalidArgumentException('Invalid embedding source identity.');
+		}
+		foreach ($sourceIntIds as $id) {
+			if (!is_int($id) || $id <= 0 || $id > 2147483647) throw new \InvalidArgumentException('Invalid native embedding source ID.');
+		}
+		if ($sourceIntIds === []) return;
+		$failure = null;
+		foreach ($this->matchingConfigs($sourceSystem) as $id => $config) {
+			try {
+				if ($config['enabled']) {
+					$this->inventory->requestRefresh((string)$id, $sourceSystem, $sourceKind, $sourceIntIds);
+				} else {
+					$this->markScanRequested((string)$id);
+				}
+			} catch (\Throwable $e) {
+				$failure ??= $e;
+			}
+		}
+		$this->state->flush();
+		if ($failure !== null) throw $failure;
+	}
+
+	private function markScanRequested(string $id): void {
+		$this->state->set('missionbay.embedding.enqueue.' . $id . '.requested_scan', bin2hex(random_bytes(16)));
+	}
+
+	private function matchingConfigs(string $sourceSystem): iterable {
 		foreach ($this->orchestrators->getConfigs() as $id => $config) {
 			if ($config['collection_key'] === '') continue;
 			try {
@@ -83,8 +121,7 @@ final class EmbeddingOrchestratorScheduler implements IEmbeddingOrchestratorSche
 				continue;
 			}
 			if ($source->getSourceSystem() !== $sourceSystem) continue;
-			$this->state->set('missionbay.embedding.enqueue.' . $id . '.requested_scan', bin2hex(random_bytes(16)));
+			yield $id => $config;
 		}
-		$this->state->flush();
 	}
 }

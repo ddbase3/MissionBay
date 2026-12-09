@@ -21,11 +21,13 @@ namespace Base3\MissionBay\Api;
 interface IEmbeddingIndexingRunner {
 
 	/**
-	 * Runs one indexing batch for the specified source and orchestrator, only
-	 * after its current filter selection has been reconciled by inventory.
+	 * Runs one indexing batch for the specified source and orchestrator.
+	 * The queue extractor admits upserts already reconciled by the current
+	 * selection during an unfinished scan; unreconciled jobs and deletes wait
+	 * until selection reconciliation is complete.
 	 * @param string $orchestratorId Exact stored orchestrator ID.
 	 * @param string $sourceSystem Exact source-system ID.
-	 * @return string Worker status, including a failure or a waiting reason.
+	 * @return string Worker status, including an empty batch or a failure.
 	 * @sideEffect May claim and acknowledge queue jobs, read source content,
 	 * send it to the configured embedding service and update the vector index.
 	 * Uses the existing flow and queue lifecycle; does not create jobs or

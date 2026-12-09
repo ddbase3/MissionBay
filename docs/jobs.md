@@ -77,4 +77,4 @@ The tool-use cleanup job skips when its table does not exist and reports a missi
 
 ## Host-specific indexing jobs
 
-Domain indexing queues do not belong in these generic MissionBay jobs. MissionBayIlias owns its own enqueue, worker and cleanup jobs because those jobs understand ILIAS content lifecycle and tables.
+The shared embedding inventory, indexing and cleanup jobs belong to MissionBay. Source plugins supply native content providers, source definitions and events. The common queue and cache cleanup jobs keep their existing job IDs and retention policies.

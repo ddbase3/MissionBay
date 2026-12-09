@@ -111,6 +111,6 @@ final class EmbeddingOrchestratorSchedulerTest extends TestCase {
 		$state = $this->createStub(IStateStore::class);
 		$state->method('get')->willReturnCallback(fn(string $key, mixed $default = null) => $this->state[$key] ?? $default);
 		$state->method('set')->willReturnCallback(function(string $key, mixed $value): void { $this->state[$key] = $value; });
-		return new EmbeddingOrchestratorScheduler($repo, $factory, $state);
+		return new EmbeddingOrchestratorScheduler($repo, $factory, $state, $this->createStub(IEmbeddingInventoryRunner::class));
 	}
 }

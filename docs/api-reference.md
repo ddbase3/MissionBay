@@ -626,6 +626,10 @@ public function setOptions(array $options): void;
 public function getOptions(): array;
 ```
 
+## Collection-owned read authorization
+
+`Base3\MissionBay\Api\IRetrievalCollectionReadAccess` is an optional capability of the existing collection definition/schema. `getReadFilter(string $collectionKey): ?array` supplies a structured backend-neutral filter from trusted current identity; null is no additional prefilter, not an authorization grant. `getReadablePayloadKeys(string $collectionKey, array $payloads): array` returns only the original candidate keys explicitly permitted by current native read decisions. The definition resolver delegates to the configured schema; schemas without this capability retain their existing restrictions. Qdrant applies both methods on retrieval and inspection, with no change to indexing lifecycle operations. See the interface PHPDoc and [retrieval filters](retrieval-and-vector-search.md#filters).
+
 ## Embedding indexing composition
 
 | API | Responsibility |
@@ -635,3 +639,21 @@ public function getOptions(): array;
 | `IEmbeddingIndexingRunner` | One reconciled batch using the existing queue and flow execution |
 
 All three receive or use an explicit orchestrator identity. The runner uses the same loaded configuration for composition and the filter gate. No interface introduces a new persistence or authorization path.
+
+## Shared embedding queue lifecycle
+
+The shared `embeddingqueueextractoragentresource` is composed by MissionBay, with a source-specific parser, chunker and batch size. `IEmbeddingSourceDefinition::getIndexingPayload()` provides the native parser input and permission metadata. Both `embeddingqueuecleanupjob` and `embeddingcachecleanupjob` now belong to MissionBay; their names, job configuration and daily window are unchanged. Migration `20261208003` transfers their existing StateStore keys to `missionbay.job.embeddingqueuecleanup.*` and `missionbay.job.embeddingcachecleanup.*`. Historical schema migrations and stored inventory rows are not modified. Any separately authored flow that explicitly references `iliasembeddingqueueextractoragentresource` must use the shared extractor with an explicit stored `orchestrator_id` and `collection_key`; orchestrator-generated flows require no edit.
+
+`IEmbeddingSourceDefinition::getInventoryBatchSize()` supplies the bounded native inventory page size. `IEmbeddingIndexingRunner::run()` executes the existing flow without a whole-inventory gate; its queue extractor admits already-reconciled current upserts during the first or changed selection by using the existing seen scan token and version fingerprint. `getIndexingResources()` declares `claim_limit`, a non-empty list `parsers`, and one `chunker`; the generic factory materializes the existing parser dock without a second parser dispatcher.
+
+### Targeted embedding refresh
+
+`IEmbeddingOrchestratorScheduler::requestRefreshForSource(string $sourceSystem, string $sourceKind, array $sourceIntIds): void` accepts a list of positive native integer IDs for an installed lookup-capable provider. The scheduler resolves configured scopes through the existing collection/source mapping and uses `IEmbeddingInventoryRunner::requestRefresh(string $orchestratorId, string $sourceSystem, string $sourceKind, array $sourceIntIds): void` for enabled scopes. It marks disabled scopes for the next scan. Request persistence does not read source data or execute a flow. The existing inventory job handles source reads, inclusion checks, fingerprints and queue transitions; a source failure is not a deletion. The extractor consumes only normal upsert/delete jobs.
+
+## Retrieval collection diagnostics
+
+`IRetrievalIndex::getInfo($collectionKey)` reports explicit boolean `exists`, expected and actual schemas, optional point/vector counts and backend status. Only confirmed absence is false; connection, authorization and malformed response failures throw. The existing protected Collections JSON bootstrap uses this operation for each configured mapping. Its rows include `backend_state` (`exists`, `missing`, `unavailable`, `not_checked`), nullable `points_count` and `backend_info`. Counts describe the backend collection rather than the current user's accessible points. The existing `info` action returns the same existence result; `save` and `remove` return success and the grid reloads via the existing bootstrap instead of probing all collections twice. No point inspection, configuration mutation or index creation happens as part of status loading.
+
+Run `php plugin/MissionBay/test/Display/RetrievalCollectionAdminStatusSmoke.php` from the XRM root for backend/controller checks using HTTP doubles. Run `python plugin/MissionBay/test/Display/RetrievalCollectionAdminGridTest.py` for the actual rendered UI using ClientStack and a simulated backend. The existing Node lifecycle regression remains applicable.
+
+`EmbeddingInventoryRunner` passes its already compiled selection to providers implementing `IEmbeddingSelectionAwareContentProvider` on the existing `fetchChanged()` call. Other providers keep their two-argument call. The same owner checks every candidate, reconciles the queue, and sweeps unseen units; the cursor and stored selection hash remain unchanged.

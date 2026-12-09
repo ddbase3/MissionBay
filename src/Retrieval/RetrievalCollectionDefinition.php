@@ -17,14 +17,14 @@
 
 namespace Base3\MissionBay\Retrieval;
 
-use Base3\AssistantFoundation\Api\IRetrievalCollectionDefinition;
 use Base3\AssistantFoundation\Dto\RetrievalIndexItem;
 use Base3\CoreFoundation\Api\IClassMap;
 use Base3\MissionBay\Api\IRetrievalCollectionConfigRepository;
 use Base3\MissionBay\Api\IRetrievalCollectionSchema;
+use Base3\MissionBay\Api\IRetrievalCollectionReadAccess;
 
 /** Resolves the explicitly selected schema of each collection. */
-final class RetrievalCollectionDefinition implements IRetrievalCollectionDefinition {
+final class RetrievalCollectionDefinition implements IRetrievalCollectionReadAccess {
 
 	public function __construct(
 		private readonly IRetrievalCollectionConfigRepository $repository,
@@ -77,6 +77,18 @@ final class RetrievalCollectionDefinition implements IRetrievalCollectionDefinit
 
 	public function projectPayload(string $collectionKey, array $payload): array {
 		return $this->schema($collectionKey)->projectPayload($collectionKey, $payload);
+	}
+
+	public function getReadFilter(string $collectionKey): ?array {
+		$schema = $this->schema($collectionKey);
+		return $schema instanceof IRetrievalCollectionReadAccess ? $schema->getReadFilter($collectionKey) : null;
+	}
+
+	public function getReadablePayloadKeys(string $collectionKey, array $payloads): array {
+		$schema = $this->schema($collectionKey);
+		return $schema instanceof IRetrievalCollectionReadAccess
+			? $schema->getReadablePayloadKeys($collectionKey, $payloads)
+			: array_keys($payloads);
 	}
 
 	private function schema(string $collectionKey): IRetrievalCollectionSchema {

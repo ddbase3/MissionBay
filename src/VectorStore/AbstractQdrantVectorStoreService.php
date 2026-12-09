@@ -24,6 +24,7 @@ use Base3\AssistantFoundation\Dto\RetrievalIndexItem;
 use Base3\AssistantFoundation\Dto\RetrievalSearchRequest;
 use Base3\AssistantFoundation\Dto\RetrievalSearchResult;
 use Base3\MissionBay\Api\IVectorStoreService;
+use Base3\MissionBay\Api\IRetrievalCollectionReadAccess;
 
 abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, IAiServiceTester {
 
@@ -193,7 +194,7 @@ abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, 
 
 		$collection = $this->collectionDefinition->getBackendCollectionName($request->collectionKey);
 		$schema = $this->collectionDefinition->getIndexSchema($request->collectionKey);
-		$filter = $this->buildSearchFilter($request, $schema);
+		$filter = $this->applyCollectionReadFilter($request->collectionKey, $this->buildSearchFilter($request, $schema));
 		$channels = $this->buildSearchChannels($request, $schema);
 
 		if($channels === []) {
@@ -206,7 +207,8 @@ abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, 
 
 		$data = $this->decodeResponse($r);
 		$points = $data['result']['points'] ?? [];
-		$hits = $this->buildHits($request->collectionKey, is_array($points) ? $points : []);
+		$points = $this->filterReadablePoints($request->collectionKey, is_array($points) ? $points : []);
+		$hits = $this->buildHits($request->collectionKey, $points);
 
 		return new RetrievalSearchResult(
 			$hits,
@@ -233,11 +235,11 @@ abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, 
 
 		$collection = $this->collectionDefinition->getBackendCollectionName($collectionKey);
 		$qdrantPointId = $this->normalizeQdrantPointId($pointId);
-		$mandatory = $this->buildStructuredFilter($filterSpec);
+		$mandatory = $this->applyCollectionReadFilter($collectionKey, $this->buildStructuredFilter($filterSpec));
 		$pointFilter = $this->appendMustCondition($mandatory, ['has_id' => [$qdrantPointId]]);
 		$point = $this->scrollOne($collection, $pointFilter);
 
-		if($point === null) {
+		if($point === null || $this->filterReadablePoints($collectionKey, [$point]) === []) {
 			return new RetrievalSearchResult([], ['context'], ['retrieval_ref' => $pointId]);
 		}
 
@@ -271,6 +273,14 @@ abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, 
 		$data = $this->decodeResponse($r);
 		$points = $data['result']['points'] ?? [];
 		$points = is_array($points) ? $points : [];
+		// Recheck the anchor with its neighbors in one batch before returning
+		// content. A withdrawal during the context lookup must deny the anchor.
+		array_unshift($points, $point);
+		$points = $this->filterReadablePoints($collectionKey, $points);
+		if(!isset($points[0])) {
+			return new RetrievalSearchResult([], ['context'], ['retrieval_ref' => $pointId]);
+		}
+		unset($points[0]);
 
 		usort($points, static function(array $a, array $b) use ($positionField): int {
 			$ap = (int)(is_array($a['payload'] ?? null) ? ($a['payload'][$positionField] ?? 0) : 0);
@@ -312,16 +322,34 @@ abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, 
 	public function getInfo(string $collectionKey): array {
 		$this->assertReady();
 		$collection = $this->collectionDefinition->getBackendCollectionName($collectionKey);
+		$indexSchema = $this->collectionDefinition->getIndexSchema($collectionKey);
+		$payloadSchema = $this->collectionDefinition->getPayloadSchema($collectionKey);
 		$r = $this->curlJson('GET', $this->buildUrl("/collections/{$collection}"), null);
-		$this->assertHttpSuccess($r, 'getInfo');
 		$data = $this->decodeResponse($r);
+		$http = (int)($r['http'] ?? 0);
+		// A Qdrant JSON 404 means the physical collection is absent. An HTML
+		// proxy error, transport failure or malformed response is not evidence of absence.
+		$missing = $http === 404 && is_string($data['status']['error'] ?? null)
+			&& trim($data['status']['error']) !== '';
+		if(!$missing) {
+			$this->assertHttpSuccess($r, 'getInfo');
+			if(!is_string($data['result']['status'] ?? null) || !is_array($data['result']['config']['params'] ?? null)
+				|| !is_array($data['result']['payload_schema'] ?? null)) {
+				throw new \RuntimeException(static::getName() . ': invalid collection info response.');
+			}
+		}
 
 		return [
+			'exists' => !$missing,
 			'collection_key' => $collectionKey,
 			'collection' => $collection,
-			'index_schema' => $this->collectionDefinition->getIndexSchema($collectionKey),
-			'expected_payload_schema' => $this->collectionDefinition->getPayloadSchema($collectionKey),
-			'payload_schema' => $data['result']['payload_schema'] ?? [],
+			'index_schema' => $indexSchema,
+			'expected_payload_schema' => $payloadSchema,
+			'payload_schema' => $missing ? [] : $data['result']['payload_schema'],
+			'actual_index_schema' => $missing ? null : $data['result']['config']['params'],
+			'backend_status' => $missing ? null : $data['result']['status'],
+			'points_count' => $missing ? null : ($data['result']['points_count'] ?? null),
+			'indexed_vectors_count' => $missing ? null : ($data['result']['indexed_vectors_count'] ?? null),
 			'qdrant_raw' => $data
 		];
 	}
@@ -343,7 +371,7 @@ abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, 
 			'with_vector' => $withVectorSummary
 		];
 
-		$filter = $this->buildStructuredFilter($filterSpec);
+		$filter = $this->applyCollectionReadFilter($collectionKey, $this->buildStructuredFilter($filterSpec));
 		if($filter !== null) {
 			$body['filter'] = $filter;
 		}
@@ -359,6 +387,7 @@ abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, 
 		$this->assertHttpSuccess($r, 'inspectPoints');
 		$data = $this->decodeResponse($r);
 		$points = $data['result']['points'] ?? [];
+		$points = $this->filterReadablePoints($collectionKey, is_array($points) ? $points : []);
 
 		$out = [];
 		if(is_array($points)) {
@@ -711,6 +740,24 @@ abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, 
 		}
 
 		return $filter;
+	}
+
+	/** Apply the collection-owned ACL as a separate conjunction, never merge OR groups. */
+	private function applyCollectionReadFilter(string $collectionKey, ?array $filter): ?array {
+		if(!$this->collectionDefinition instanceof IRetrievalCollectionReadAccess) return $filter;
+		$readFilter = $this->buildStructuredFilter($this->collectionDefinition->getReadFilter($collectionKey));
+		return $readFilter === null ? $filter : $this->appendMustCondition($filter, $readFilter);
+	}
+
+	/** Authorize raw candidates before either projection or diagnostic output. */
+	private function filterReadablePoints(string $collectionKey, array $points): array {
+		if(!$this->collectionDefinition instanceof IRetrievalCollectionReadAccess) return $points;
+		$payloads = [];
+		foreach($points as $key => $point) {
+			if(is_array($point) && is_array($point['payload'] ?? null)) $payloads[$key] = $point['payload'];
+		}
+		$allowed = $this->collectionDefinition->getReadablePayloadKeys($collectionKey, $payloads);
+		return array_intersect_key($points, array_intersect_key($payloads, array_flip($allowed)));
 	}
 
 	private function buildStructuredFilter(?array $spec): ?array {

@@ -52,7 +52,7 @@ final class EmbeddingOrchestratorStatusService {
 						ORDER BY j.updated_at DESC, j.job_id DESC
 					) AS rn
 				FROM base3_embedding_job j
-				WHERE j.orchestrator_id IN ($scopes) AND j.state <> 'superseded'
+				WHERE j.orchestrator_id IN ($scopes) AND j.state <> 'superseded' AND j.job_type IN ('upsert','delete')
 			),
 
 			/* Universe A: seen rows (normal progress while content exists) */
@@ -111,6 +111,9 @@ final class EmbeddingOrchestratorStatusService {
 				SELECT orchestrator_id, bucket, cnt FROM classified_seen
 				UNION ALL
 				SELECT orchestrator_id, bucket, cnt FROM classified_delete_jobs_inflight WHERE bucket IS NOT NULL
+				UNION ALL
+				SELECT DISTINCT orchestrator_id, 'refresh_pending' AS bucket, 1 AS cnt
+				FROM base3_embedding_job WHERE orchestrator_id IN ($scopes) AND job_type = 'refresh' AND state = 'pending'
 			)
 
 			SELECT
@@ -137,6 +140,10 @@ final class EmbeddingOrchestratorStatusService {
 		foreach ($rows as $row) {
 			$id = (string)$row['orchestrator_id'];
 			$bucket = (string)$row['bucket'];
+			if ($bucket === 'refresh_pending' && isset($result[$id])) {
+				$result[$id]['inventory_pending'] = true;
+				continue;
+			}
 			if (!isset($result[$id]['buckets'][$bucket])) continue;
 			$count = (int)$row['cnt'];
 			if ($count <= 0) continue;
@@ -162,20 +169,21 @@ final class EmbeddingOrchestratorStatusService {
 				COALESCE(SUM(state='pending'), 0) AS pending_total,
 				COALESCE(SUM(state='pending' AND job_type='upsert'), 0) AS pending_upsert,
 				COALESCE(SUM(state='pending' AND job_type='delete'), 0) AS pending_delete,
+				COALESCE(SUM(state='pending' AND job_type='refresh'), 0) AS pending_refresh,
 				COALESCE(SUM(state='pending' AND priority >= 2), 0) AS pending_high_prio,
-				COALESCE(TIMESTAMPDIFF(SECOND, MIN(CASE WHEN state='pending' THEN created_at END), UTC_TIMESTAMP()), 0) AS oldest_pending_age,
+				COALESCE(TIMESTAMPDIFF(SECOND, MIN(CASE WHEN state='pending' THEN created_at END), NOW()), 0) AS oldest_pending_age,
 				COALESCE(SUM(state='running'), 0) AS running_total,
-				COALESCE(SUM(state='running' AND locked_until > UTC_TIMESTAMP()), 0) AS locked_active,
-				COALESCE(SUM(state='running' AND locked_until <= UTC_TIMESTAMP()), 0) AS locked_expired,
-				COALESCE(SUM(claimed_at >= UTC_TIMESTAMP() - INTERVAL 15 MINUTE), 0) AS claimed_15m,
+				COALESCE(SUM(state='running' AND locked_until > NOW()), 0) AS locked_active,
+				COALESCE(SUM(state='running' AND locked_until <= NOW()), 0) AS locked_expired,
+				COALESCE(SUM(claimed_at >= NOW() - INTERVAL 15 MINUTE), 0) AS claimed_15m,
 				COALESCE(ROUND(AVG(CASE WHEN state='running' THEN attempts END), 2), 0) AS avg_attempts_running,
-				COALESCE(TIMESTAMPDIFF(SECOND, MIN(CASE WHEN state='running' THEN claimed_at END), UTC_TIMESTAMP()), 0) AS oldest_running_age,
-				COALESCE(SUM(state='done' AND updated_at >= UTC_TIMESTAMP() - INTERVAL 15 MINUTE), 0) AS done_15m,
-				COALESCE(SUM(state='done' AND updated_at >= UTC_TIMESTAMP() - INTERVAL 24 HOUR), 0) AS done_24h,
-				COALESCE(SUM(created_at >= UTC_TIMESTAMP() - INTERVAL 15 MINUTE), 0) AS created_15m,
-				COALESCE(SUM(state='superseded' AND updated_at >= UTC_TIMESTAMP() - INTERVAL 24 HOUR), 0) AS superseded_24h,
+				COALESCE(TIMESTAMPDIFF(SECOND, MIN(CASE WHEN state='running' THEN claimed_at END), NOW()), 0) AS oldest_running_age,
+				COALESCE(SUM(state='done' AND updated_at >= NOW() - INTERVAL 15 MINUTE), 0) AS done_15m,
+				COALESCE(SUM(state='done' AND updated_at >= NOW() - INTERVAL 24 HOUR), 0) AS done_24h,
+				COALESCE(SUM(created_at >= NOW() - INTERVAL 15 MINUTE), 0) AS created_15m,
+				COALESCE(SUM(state='superseded' AND updated_at >= NOW() - INTERVAL 24 HOUR), 0) AS superseded_24h,
 				COALESCE(SUM(state='error'), 0) AS error_total,
-				COALESCE(SUM(state='error' AND updated_at >= UTC_TIMESTAMP() - INTERVAL 24 HOUR), 0) AS error_24h,
+				COALESCE(SUM(state='error' AND updated_at >= NOW() - INTERVAL 24 HOUR), 0) AS error_24h,
 				COALESCE(SUM(state='pending' AND attempts > 0), 0) AS pending_retries,
 				COALESCE(MAX(CASE WHEN state='error' THEN attempts END), 0) AS error_max_attempts
 			FROM base3_embedding_job
@@ -195,7 +203,7 @@ final class EmbeddingOrchestratorStatusService {
 			FROM base3_embedding_seen WHERE orchestrator_id=$scope AND missing_since IS NOT NULL AND deleted_at IS NULL
 		")[0] ?? throw new \RuntimeException('Missing embedding inventory aggregate.');
 		$recent = $this->query("
-			SELECT job_id, state, job_type, attempts, priority, source_kind, source_locator, updated_at,
+			SELECT job_id, state, job_type, attempts, priority, source_kind, CASE WHEN job_type = 'refresh' THEN CAST(source_int_id AS CHAR) ELSE source_locator END AS source_locator, updated_at,
 				SUBSTRING(IFNULL(error_message, ''), 1, 200) AS error_message
 			FROM base3_embedding_job WHERE orchestrator_id=$scope
 			ORDER BY updated_at DESC, job_id DESC LIMIT 10

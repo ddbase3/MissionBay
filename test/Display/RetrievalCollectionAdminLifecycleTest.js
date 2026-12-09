@@ -19,7 +19,12 @@ const fixtureText = {
 	retrieval_collections: 'Collections',
 	collection_key: 'Collection key',
 	collection_embedding_service: 'Embedding service',
-	collection_definition: 'Collection definition'
+	collection_definition: 'Collection definition',
+	cs_grid_showDetails: 'Show details',
+	collection_backend_exists: 'Exists',
+	collection_backend_missing: 'Not created',
+	collection_backend_unavailable: 'Unavailable',
+	collection_backend_not_checked: 'Not checked'
 };
 // Render the actual PHP template, including its JSON encoding, rather than replacing PHP manually.
 const html = execFileSync('php', ['-r', `
@@ -79,6 +84,7 @@ function fixture() {
 				this.events = { on(name, handler) { handlers[name] = handler; } };
 			}
 			init() { return gridInit.promise; }
+			execute(command, value) { calls.detailCommand = { command, value }; }
 			destroy() { calls.gridDestroy++; }
 		}
 	};
@@ -144,9 +150,14 @@ assert.equal(mounted.status.textContent, 'Last action: Collections loaded.');
 mounted.handlers['data:error']({ error: 'Backend unavailable' });
 assert.equal(mounted.status.textContent, 'Error: Request failed. Backend unavailable');
 const actions = mounted.getGridOptions().pluginOptions.rowActions.items;
-const row = { key: 'ilias', backend_collection: 'physical', vector_store_name: 'Qdrant', configuration_state: 'configured' };
-assert.equal(actions.find(action => action.key === 'info').isDisabled({ row }), false);
-assert.equal(actions.find(action => action.key === 'info').isDisabled({ row: { configuration_state: 'missing' } }), true);
+const row = { key: 'ilias', backend_collection: 'physical', vector_store_name: 'Qdrant', configuration_state: 'configured', backend_state: 'exists' };
+assert.equal(mounted.getGridOptions().pluginOptions.rowDetail.rowIdKey, 'key');
+actions.find(action => action.key === 'info').onClick({ row });
+assert.equal(mounted.calls.detailCommand.command, 'toggleDetailRow');
+assert.equal(mounted.calls.detailCommand.value.rowId, 'ilias');
+assert.equal(actions.find(action => action.key === 'create').isDisabled({ row }), true);
+assert.equal(actions.find(action => action.key === 'delete').isDisabled({ row: { ...row, backend_state: 'missing' } }), true);
+assert.equal(actions.find(action => action.key === 'create').isDisabled({ row: { ...row, backend_state: 'missing' } }), false);
 actions.find(action => action.key === 'remove').onClick({ row });
 assert.equal(mounted.dialogCommands.setContent.children[0].textContent, 'Remove mapping ilias?');
 mounted.gridInit.resolve();

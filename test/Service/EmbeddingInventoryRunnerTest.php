@@ -152,6 +152,7 @@ final class EmbeddingInventoryRunnerTest extends TestCase {
 
 	private function source(?bool $indexable = null): IEmbeddingSourceDefinition {
 		$source = $this->createStub(IEmbeddingSourceDefinition::class);
+		$source->method('getInventoryBatchSize')->willReturn(5000);
 		$source->method('getSourceSystem')->willReturn('example');
 		if ($indexable !== null) $source->method('isInventoryUnitIndexable')->willReturn($indexable);
 		$source->method('getInventoryFingerprintValues')->willReturn(['native-value']);

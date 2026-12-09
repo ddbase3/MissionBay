@@ -26,6 +26,7 @@ use Base3\CoreFoundation\Api\IClassMap;
 use Base3\MissionBay\Api\IEmbeddingFlowDefinitionFactory;
 use Base3\MissionBay\Api\IEmbeddingSourceDefinition;
 use Base3\MissionBay\Api\IRetrievalCollectionConfigRepository;
+use Base3\MissionBay\Resource\Extractor\EmbeddingQueue\EmbeddingQueueExtractorAgentResource;
 
 /**
  * Builds the common indexing flow from one discovered source and configured presets.
@@ -67,18 +68,37 @@ final class EmbeddingFlowDefinitionFactory implements IEmbeddingFlowDefinitionFa
 		}
 
 		$sourceResources = $source->getIndexingResources($orchestratorId, $collectionKey);
-		$sourceDocks = [];
-		$resources = [];
-		$usedIds = ['logger' => true];
-		foreach (['extractor', 'parser', 'chunker'] as $role) {
-			$resource = $sourceResources[$role] ?? [];
-			$id = (string)($resource['id'] ?? '');
-			if ($id === '' || empty($resource['type']) || isset($usedIds[$id]) || str_starts_with($id, 'preset_')) {
-				throw new \RuntimeException('Invalid indexing resource for source ' . $sourceSystem . ': ' . $role);
+		$claimLimit = $sourceResources['claim_limit'] ?? null;
+		if (!is_int($claimLimit) || $claimLimit <= 0 || array_key_exists('extractor', $sourceResources)) {
+			throw new \RuntimeException('Invalid queue batch declaration for source ' . $sourceSystem);
+		}
+		$sourceDocks = ['extractor' => ['extractor']];
+		$resources = [[
+			'id' => 'extractor',
+			'type' => EmbeddingQueueExtractorAgentResource::getName(),
+			'config' => [
+				'claim_limit' => ['mode' => 'fixed', 'value' => $claimLimit],
+				'orchestrator_id' => ['mode' => 'fixed', 'value' => $orchestratorId],
+				'collection_key' => ['mode' => 'fixed', 'value' => $collectionKey]
+			]
+		]];
+		$usedIds = ['logger' => true, 'extractor' => true];
+		$parsers = $sourceResources['parsers'] ?? null;
+		if (!is_array($parsers) || !array_is_list($parsers) || $parsers === [] || count($parsers) > 99) {
+			throw new \RuntimeException('Invalid indexing parser declarations for source ' . $sourceSystem);
+		}
+		foreach (['parser' => $parsers, 'chunker' => [$sourceResources['chunker'] ?? []]] as $role => $declarations) {
+			$sourceDocks[$role] = [];
+			foreach ($declarations as $resource) {
+				if (!is_array($resource)) throw new \RuntimeException('Invalid indexing resource for source ' . $sourceSystem . ': ' . $role);
+				$id = (string)($resource['id'] ?? '');
+				if ($id === '' || empty($resource['type']) || isset($usedIds[$id]) || str_starts_with($id, 'preset_')) {
+					throw new \RuntimeException('Invalid indexing resource for source ' . $sourceSystem . ': ' . $role);
+				}
+				$usedIds[$id] = true;
+				$sourceDocks[$role][] = $id;
+				$resources[] = $resource;
 			}
-			$usedIds[$id] = true;
-			$sourceDocks[$role] = [$id];
-			$resources[] = $resource;
 		}
 		$resources[] = [
 			'id' => 'logger',

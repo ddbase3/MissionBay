@@ -24,7 +24,7 @@ use Base3\AssistantFoundation\Dto\ContentUnitDto;
 /**
  * Source-owned part of the existing embedding flow. MissionBay owns preset
  * expansion, node construction and execution; a source supplies only its
- * extractor, parser and chunker declarations plus source inventory semantics.
+ * parser and chunker declarations, batch size and source-specific payload and inventory semantics.
  * Discovered through ClassMap.
  */
 interface IEmbeddingSourceDefinition extends IBase {
@@ -42,19 +42,40 @@ interface IEmbeddingSourceDefinition extends IBase {
 	public function getCollectionDefinitionName(): string;
 
 	/**
-	 * Provides the source-specific resources of the indexing flow. The keys
-	 * are the indexing node's dock names, each value a resource declaration.
-	 * Resource IDs must be distinct, not logger or a generated preset ID.
-	 * The extractor must be explicitly scoped to the given orchestrator and
-	 * collection. Declarations must not contain provider secrets.
+	 * Maximum number of inventory units read in one worker invocation per provider.
+	 * @return int Positive bounded inventory page size.
+	 * @sideEffect None.
+	 */
+	public function getInventoryBatchSize(): int;
+
+	/**
+	 * Provides native parser/chunker declarations and the bounded queue batch size.
+	 * MissionBay creates the common extractor itself. Resource IDs must be distinct,
+	 * not extractor, logger or a generated preset ID. No provider secrets.
 	 * @param string $orchestratorId Exact stored orchestrator ID.
 	 * @param string $collectionKey Exact logical target collection key.
-	 * @return array{extractor:array<string,mixed>,parser:array<string,mixed>,chunker:array<string,mixed>}
+	 * @return array{claim_limit:int,parsers:list<array<string,mixed>>,chunker:array<string,mixed>}
 	 * @throws \InvalidArgumentException Invalid source or scope configuration.
 	 * @sideEffect None; does not claim jobs or read source content.
 	 */
 	public function getIndexingResources(string $orchestratorId, string $collectionKey): array;
 
+	/**
+	 * Materializes the native parser input and source-owned index metadata.
+	 * The payload is for the same unit and version claimed by the shared queue.
+	 * Common identity, title, source kind and version metadata are owned by the extractor
+	 * and cannot be overridden. Do not return queue control fields in metadata.
+	 * Preserve native permission information; a read
+	 * failure must throw, never be translated into broader access.
+	 * @param IEmbeddingContentProvider $provider Owning provider for this source/kind.
+	 * @param ContentUnitDto $unit The claimed source identity and version.
+	 * @param string $contentUuid Canonical uppercase 32-digit queue content UUID.
+	 * @param array<string,mixed> $contentPayload Non-empty current provider payload.
+	 * @return array{content_type:string,content:array<string,mixed>,metadata:array<string,mixed>}
+	 * @throws \Throwable On source resolution, permission or payload failure.
+	 * @sideEffect Read-only native metadata access; no queue or vector writes.
+	 */
+	public function getIndexingPayload(IEmbeddingContentProvider $provider, ContentUnitDto $unit, string $contentUuid, array $contentPayload): array;
 
 	/**
 	 * Checks native eligibility independently of administrator-configured filters.
