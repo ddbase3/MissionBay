@@ -37,7 +37,7 @@ final class ConversationContentCipher {
 
 	/**
 	 * Encrypt a field using the method and key ID that will be stored with its row.
-	 * A historical row can retain its original method/key after an assignment change.
+	 * A historical row can retain its original method/key after a profile change.
 	 *
 	 * @param string $plaintext Plaintext field value
 	 * @param string $method Versioned method identifier or none
@@ -59,7 +59,7 @@ final class ConversationContentCipher {
 
 	/**
 	 * Decode a persisted field solely from its stored method and key ID.
-	 * Current consumer assignments do not influence historical decryption.
+	 * Current profile selections do not influence historical decryption.
 	 *
 	 * @param string $ciphertext Persisted field value
 	 * @param string $method Persisted method or none

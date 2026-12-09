@@ -943,19 +943,28 @@ function createConfigControl(key, schema, value, mode, required = false, secretC
 	if (Array.isArray(schema && schema.enum) && schema.enum.length > 0) {
 		control = document.createElement('select');
 		control.className = 'agent-component-preset-step5-select';
-		if (required || value === null || value === undefined || value === '') {
+		const choices = Array.from(new Set(schema.enum.map(String)));
+		const current = value === null || value === undefined ? '' : String(value);
+		if (required || current === '' || choices.includes('')) {
 			const empty = document.createElement('option');
 			empty.value = '';
 			empty.textContent = mbText('select', 'Select...');
 			control.appendChild(empty);
 		}
-		schema.enum.forEach((item) => {
+		choices.filter(item => item !== '').forEach((item) => {
 			const option = document.createElement('option');
-			option.value = String(item);
-			option.textContent = String(item);
+			option.value = item;
+			option.textContent = item;
 			control.appendChild(option);
 		});
-		control.value = value === null || value === undefined ? '' : String(value);
+		// Do not silently replace an unavailable stored enum value with an empty selection.
+		if (current !== '' && !choices.includes(current)) {
+			const unavailable = document.createElement('option');
+			unavailable.value = current;
+			unavailable.textContent = current;
+			control.appendChild(unavailable);
+		}
+		control.value = current;
 	} else if (type === 'boolean') {
 		control = document.createElement('input');
 		control.type = 'checkbox';

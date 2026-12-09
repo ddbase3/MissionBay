@@ -35,6 +35,6 @@ final class MissionBayConversationMigrationProvider implements IDatabaseMigratio
 	}
 
 	public function getMigrations(): array {
-		return [Migration001ConversationIdentityAndEncryption::class];
+		return [Migration001ConversationIdentityAndEncryption::class, Migration002MemoryEncryptionProfileReference::class];
 	}
 }

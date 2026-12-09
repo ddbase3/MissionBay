@@ -50,26 +50,64 @@ Before binding or creating a persistent conversation in a `chatbot:` channel, th
 
 ## Optional encryption of persisted content with KeyHarbor
 
-**Default: no assigned encryption profile.** The `DatabaseMemoryAgentResource` has no local encryption settings. Its configured component preset is discoverable through `DatabaseMemoryEncryptionTargetProvider`, which implements the shared `Base3\CredentialFoundation\Api\IEncryptionTargetProvider` contract. KeyHarbor shows the configured memory preset and lets an administrator assign an existing encryption profile. The current assignment is stored **only** by KeyHarbor. Resource IDs are derived from the canonical preset-flow resource ID and namespaced as `missionbay:<runtime-resource-id>` to avoid confusing targets with other providers. Renaming a preset changes this identity; review its assignment before using the renamed resource.
-
-To enable encryption for `conversation-database`, create an encryption profile under **BASE3 administration / Credentials / Encryption**, add its method and key source, and assign that profile to the **Conversation Database** target. For example, the KeyHarbor profile might have ID `chat-conversation-encryption`, method `xchacha20poly1305-v1`, active key ID `chat-test-2026`, and a source of type `fixed`, `env`, `file`, or `configuration`. The preset's `config` itself stays simply:
+**Default: no selected encryption profile.** `DatabaseMemoryAgentResource` exposes
+`encryptionprofile` through its normal schema. The existing component preset editor
+lists the empty value and available profile IDs supplied by `IEncryptionProfileService`.
+Create the profile under **Credentials / Encryption Profiles**, then select its ID
+under **Agents / Component Presets / databasememoryagentresource**. For example:
 
 ```json
 {
   "namespace": "default",
   "max": 20,
   "trim": false,
-  "priority": 80
+  "priority": 80,
+  "encryptionprofile": "chat-conversation-encryption"
 }
 ```
 
+### Upgrade from legacy target assignments (conversation migration 002)
+
+Install CredentialFoundation, KeyHarbor and MissionBay changes together in a
+maintenance window. Stop all request and worker writers before deployment. Back
+up the complete SettingsStore, migration journal, conversation database, code and
+all original key sources/master key securely. Run the supplied obsolete-file
+removal script before the first bootstrap so classmap discovery uses the current
+contracts. The existing migration runner executes
+`Migration002MemoryEncryptionProfileReference` in `missionbayconversationmigrationprovider`
+after version 001, before serving requests. Do not enable traffic until it succeeds.
+
+The step derives the same `missionbay:preset_...` resource ID from each stored
+preset as the former provider did. It validates the entire mapping, copies each
+legacy `profile_id` into the corresponding preset's `config.encryptionprofile`,
+reloads and verifies every destination, then removes the old assignment entries.
+Other preset fields and key definitions are unchanged. Identical copied references
+are safe to resume after interruption. Missing profiles, orphaned target IDs,
+ambiguous preset identities and conflicting values stop the step without discarding
+legacy assignments. Resolve such a conflict using the backed-up authoritative
+configuration before rerunning. The step never guesses a replacement profile.
+Verify a migrated preset, its actual new write key and historical read key before
+reopening the application.
+
+For exact rollback, stop writers again and restore the consistent pre-upgrade code,
+settings and migration journal backup with all historical key sources. Do not
+restore only the old code, which would no longer find its assignments. The migration's
+explicit `down()` can also transfer current literal selected IDs back to the old
+representation before removing the fields, under maintenance; it is not invoked
+by normal bootstrap and does not replace an exact backup restore. Preserve new
+conversation records and any new key sources if downgrading after resumed writes.
+Do not restore an earlier key catalog over new ciphertext that needs later keys.
+
 **Historical encryption keys:** Existing encrypted records require their historical key IDs and **original secrets** in KeyHarbor. The central service requires globally unique key IDs across profiles. Reusing a key ID with different key material cannot decrypt old ciphertext. KeyHarbor does not import historical secrets automatically. Do not delete external secret files or environment variables while their ciphertext is still needed.
 
-Each conversation has its own method/key metadata for `title` and `opening_message`; each message has separate method/key metadata for `content` and serialized `payload`. A new encrypted message may be appended to an old unencrypted conversation. Reading always uses each row's **stored** method and key ID via `IEncryptionProfileService::getReadKey()`; it never depends on the current target assignment. A removed or changed assignment cannot make encrypted rows readable without their original key. New writes resolve the assigned active profile through `IEncryptionProfileService::getWriteKey()`; invalid assignments or missing key sources throw rather than writing plaintext.
+Each conversation has its own method/key metadata for `title` and `opening_message`; each message has separate method/key metadata for `content` and serialized `payload`. A new encrypted message may be appended to an old unencrypted conversation. Reading always uses each row's **stored** method and key ID via `IEncryptionProfileService::getReadKey()`; it never depends on the current profile selection. An empty or changed selection cannot make encrypted rows readable without their original key. New writes resolve the selected active profile through `IEncryptionProfileService::getWriteKey()`; invalid references or missing key sources throw rather than writing plaintext.
 
 New encryption algorithms are `ICrypt` implementations registered by the BASE3 classmap; built-in methods are owned by `Base3Framework`, not MissionBay. `SodiumCrypt` uses `xchacha20poly1305-v1`. The legacy `aes-256-cbc-legacy-v1` method remains available to read existing ciphertext; CBC does not authenticate ciphertext and should **not** be selected for new sensitive chat data.
 
-The discoverable target list covers **stored database-memory component presets**. Ad hoc flow resources that were not configured as presets do not appear in the central list and should not be assumed to have an assignment. An unassigned target continues to write plaintext by design; verify the assignment in KeyHarbor before processing sensitive data. Missing profile IDs and inaccessible historical keys are errors, never reasons to write a requested encrypted record in plaintext.
+An ad hoc database-memory resource can set the same explicit profile ID in its
+configuration. Empty or absent selection writes plaintext by design; a nonempty
+invalid or unavailable ID fails closed. The previous assignment provider and
+runtime lookup are removed, not retained as fallback paths.
 
 Encryption is server-side at rest, **not** end-to-end encryption. Authorized server-side sharing may decrypt for another permitted user if sharing is later implemented; permission decisions belong solely to `IAuthorizationService`. Encryption does not automatically protect content in session backends, logs, configured providers, model requests or backups. The database resource does not query conversation history to decide whether a key may be removed. KeyHarbor warns on destructive key changes but cannot establish absence of historical references in every consumer.
 

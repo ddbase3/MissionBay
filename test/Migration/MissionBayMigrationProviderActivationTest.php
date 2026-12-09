@@ -22,6 +22,7 @@ use Base3\CoreFoundation\Database\Api\IDatabase;
 use Base3\CoreFoundation\Migration\Api\IDatabaseMigrationProvider;
 use Base3\MissionBay\Migration\Migration001AnonymizeAiUsage;
 use Base3\MissionBay\Migration\Migration001ConversationIdentityAndEncryption;
+use Base3\MissionBay\Migration\Migration002MemoryEncryptionProfileReference;
 use Base3\MissionBay\Migration\MissionBayAiUsageMigrationProvider;
 use Base3\MissionBay\Migration\MissionBayConversationMigrationProvider;
 use PHPUnit\Framework\TestCase;
@@ -53,6 +54,6 @@ final class MissionBayMigrationProviderActivationTest extends TestCase {
 		$provider = new MissionBayConversationMigrationProvider($this->createStub(IContainer::class));
 		$this->assertInstanceOf(IDatabaseMigrationProvider::class, $provider);
 		$this->assertSame('missionbayconversationmigrationprovider', MissionBayConversationMigrationProvider::getName());
-		$this->assertSame([Migration001ConversationIdentityAndEncryption::class], $provider->getMigrations());
+		$this->assertSame([Migration001ConversationIdentityAndEncryption::class, Migration002MemoryEncryptionProfileReference::class], $provider->getMigrations());
 	}
 }

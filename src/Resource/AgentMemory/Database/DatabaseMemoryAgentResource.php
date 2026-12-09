@@ -55,6 +55,7 @@ class DatabaseMemoryAgentResource extends AbstractAgentResource implements IAgen
 	private int $max = 20;
 	private int $priority = 80;
 	private bool $trimHistory = false;
+	private ?string $encryptionProfileId = null;
 
 	public function __construct(
 		private readonly IDatabase $database,
@@ -75,14 +76,6 @@ class DatabaseMemoryAgentResource extends AbstractAgentResource implements IAgen
 
 	public function getDescription(): string {
 		return 'Provides persistent multi-conversation history through IDatabase.';
-	}
-
-	/**
-	 * Identifies one runtime memory resource in the central encryption registry.
-	 * The namespace disambiguates MissionBay consumers from other providers.
-	 */
-	public static function encryptionTargetId(string $resourceId): string {
-		return 'missionbay:' . $resourceId;
 	}
 
 	public function getSchema(): array {
@@ -109,6 +102,12 @@ class DatabaseMemoryAgentResource extends AbstractAgentResource implements IAgen
 					'type' => 'integer',
 					'description' => $this->translation->translate('ConversationMemory', 'database', 'priority'),
 					'default' => 80
+				],
+				'encryptionprofile' => [
+					'type' => 'string',
+					'description' => $this->translation->translate('ConversationMemory', 'database', 'encryptionprofile'),
+					'default' => '',
+					'enum' => ['', ...$this->encryption->getProfileIds()]
 				]
 			],
 			'required' => []
@@ -135,6 +134,14 @@ class DatabaseMemoryAgentResource extends AbstractAgentResource implements IAgen
 		$this->max = max(2, (int)($this->resolver->resolveValue($config['max'] ?? null) ?? 20));
 		$this->priority = (int)($this->resolver->resolveValue($config['priority'] ?? null) ?? 80);
 		$this->trimHistory = $this->toBool($this->resolver->resolveValue($config['trim'] ?? null), false);
+		$profileId = array_key_exists('encryptionprofile', $config) ? $config['encryptionprofile'] : '';
+		if (is_array($profileId) && ($profileId['mode'] ?? null) === 'fixed') {
+			$profileId = $profileId['value'] ?? null;
+		}
+		if (!is_string($profileId) || ($profileId !== '' && !preg_match('/^[a-z0-9][a-z0-9._:-]{0,127}$/D', $profileId))) {
+			throw new \InvalidArgumentException('Invalid encryption profile reference.');
+		}
+		$this->encryptionProfileId = $profileId === '' ? null : $profileId;
 	}
 
 	public function init(array $resources, IAgentContext $context): void {
@@ -230,7 +237,7 @@ class DatabaseMemoryAgentResource extends AbstractAgentResource implements IAgen
 			'last_active_at' => $now
 		]);
 
-		$writeKey = $this->encryption->getWriteKey(self::encryptionTargetId($this->getId()));
+		$writeKey = $this->encryption->getWriteKey($this->encryptionProfileId);
 		$method = $writeKey?->getMethod() ?? 'none';
 		$keyId = $writeKey?->getKeyId();
 		[$configGroup, $configName] = $this->requireChatbotSourceReference($scope->getChannelId());
@@ -455,7 +462,7 @@ class DatabaseMemoryAgentResource extends AbstractAgentResource implements IAgen
 		$messageKey = $this->createStorageKey();
 		$now = $this->now();
 
-		$writeKey = $this->encryption->getWriteKey(self::encryptionTargetId($this->getId()));
+		$writeKey = $this->encryption->getWriteKey($this->encryptionProfileId);
 		$method = $writeKey?->getMethod() ?? 'none';
 		$keyId = $writeKey?->getKeyId();
 		$this->database->nonQuery(

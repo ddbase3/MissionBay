@@ -322,7 +322,7 @@ final class DatabaseMemoryAgentResourceTest extends TestCase {
 	public function testManagedProfileEncryptsConversationAndMessages(): void {
 		$database = new ConversationDatabaseStub();
 		$service = $this->managedEncryption(['key-2026' => str_repeat('s', 48)], 'key-2026');
-		$resource = $this->resource($database, 42, 'session-one', [], true, $service);
+		$resource = $this->resource($database, 42, 'session-one', ['encryptionprofile' => 'profile-a'], true, $service);
 		$resource->init([], $this->context('chatbot-main'));
 		$resource->createConversation('encrypted', 'Private title', openingMessage: 'Private opening');
 		$resource->appendNodeHistory('assistant', [
@@ -347,10 +347,10 @@ final class DatabaseMemoryAgentResourceTest extends TestCase {
 		$this->assertSame('Normal title', $database->conversation['title']);
 	}
 
-	public function testHistoricalKeyRemainsUsableAfterRemovingCurrentAssignment(): void {
+	public function testHistoricalKeyRemainsUsableAfterClearingProfileReference(): void {
 		$database = new ConversationDatabaseStub();
 		$keys = ['old-key' => str_repeat('o', 48)];
-		$encrypted = $this->resource($database, 42, 'session-one', [], true, $this->managedEncryption($keys, 'old-key'));
+		$encrypted = $this->resource($database, 42, 'session-one', ['encryptionprofile' => 'profile-a'], true, $this->managedEncryption($keys, 'old-key'));
 		$encrypted->init([], $this->context('chatbot-main'));
 		$encrypted->createConversation('historical', 'Historic private title', openingMessage: 'Historic greeting');
 		$encrypted->appendNodeHistory('assistant', ['id' => 'msg1', 'role' => 'user', 'content' => 'Historic private content']);
@@ -365,12 +365,12 @@ final class DatabaseMemoryAgentResourceTest extends TestCase {
 	public function testKeyRotationKeepsOldMessagesAndUsesNewWriteKey(): void {
 		$database = new ConversationDatabaseStub();
 		$keys = ['old-key' => str_repeat('o', 48), 'new-key' => str_repeat('n', 48)];
-		$oldResource = $this->resource($database, 42, 'session-one', [], true, $this->managedEncryption($keys, 'old-key'));
+		$oldResource = $this->resource($database, 42, 'session-one', ['encryptionprofile' => 'profile-a'], true, $this->managedEncryption($keys, 'old-key'));
 		$oldResource->init([], $this->context('chatbot-main'));
 		$oldResource->createConversation('rotation', 'Rotation test');
 		$oldResource->appendNodeHistory('assistant', ['id' => 'old', 'role' => 'user', 'content' => 'Old content']);
 
-		$newResource = $this->resource($database, 42, 'session-one', [], true, $this->managedEncryption($keys, 'new-key'));
+		$newResource = $this->resource($database, 42, 'session-one', ['encryptionprofile' => 'profile-a'], true, $this->managedEncryption($keys, 'new-key'));
 		$newResource->init([], $this->context('chatbot-main'));
 		$this->assertSame('Rotation test', $newResource->getConversation('rotation')->getTitle());
 		$newResource->appendNodeHistory('assistant', ['id' => 'new', 'role' => 'assistant', 'content' => 'New content']);
@@ -378,11 +378,11 @@ final class DatabaseMemoryAgentResourceTest extends TestCase {
 		$this->assertSame(['old-key', 'new-key'], array_column($database->messages, 'encryption_key_id'));
 	}
 
-	public function testBrokenAssignedProfileCannotWritePlaintext(): void {
+	public function testBrokenSelectedProfileCannotWritePlaintext(): void {
 		$database = new ConversationDatabaseStub();
 		$service = $this->createStub(IEncryptionProfileService::class);
 		$service->method('getWriteKey')->willThrowException(new \RuntimeException('Encryption profile is missing.'));
-		$resource = $this->resource($database, 42, 'session-one', [], false, $service);
+		$resource = $this->resource($database, 42, 'session-one', ['encryptionprofile' => 'missing-profile'], false, $service);
 		$resource->init([], $this->context('chatbot-main'));
 
 		$this->expectException(\RuntimeException::class);
@@ -393,17 +393,23 @@ final class DatabaseMemoryAgentResourceTest extends TestCase {
 		}
 	}
 
-	public function testResourceSchemaHasNoLocalEncryptionSettings(): void {
-		$resource = $this->resource(new ConversationDatabaseStub(), 42, 'session-one');
-		$this->assertArrayNotHasKey('encryption', $resource->getSchema()['properties']);
+	public function testResourceSchemaUsesOnlyProfileIdSelection(): void {
+		$resource = $this->resource(new ConversationDatabaseStub(), 42, 'session-one', [], false, $this->managedEncryption([]));
+		$properties = $resource->getSchema()['properties'];
+		$this->assertArrayNotHasKey('encryption', $properties);
+		$this->assertSame(['', 'profile-a'], $properties['encryptionprofile']['enum']);
+		$this->assertSame('', $properties['encryptionprofile']['default']);
 	}
 
 	/** @param array<string,string> $keys */
 	private function managedEncryption(array $keys, ?string $activeKey = null): IEncryptionProfileService {
 		$service = $this->createStub(IEncryptionProfileService::class);
-		$service->method('getWriteKey')->willReturn(
-			$activeKey === null ? null : new EncryptionKeyMaterial('xchacha20poly1305-v1', $activeKey, $keys[$activeKey])
-		);
+		$service->method('getProfileIds')->willReturn(['profile-a']);
+		$service->method('getWriteKey')->willReturnCallback(static function(?string $id) use ($activeKey, $keys): ?EncryptionKeyMaterial {
+			if ($id === null) return null;
+			if ($id !== 'profile-a' || $activeKey === null) throw new \RuntimeException('Encryption profile is missing.');
+			return new EncryptionKeyMaterial('xchacha20poly1305-v1', $activeKey, $keys[$activeKey]);
+		});
 		$service->method('getReadKey')->willReturnCallback(
 			static function(string $method, string $keyId) use ($keys): string {
 				if ($method !== 'xchacha20poly1305-v1' || !isset($keys[$keyId])) {

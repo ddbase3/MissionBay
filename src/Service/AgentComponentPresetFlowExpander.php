@@ -193,7 +193,7 @@ final class AgentComponentPresetFlowExpander implements IAgentComponentPresetFlo
 		return false;
 	}
 
-	/** Canonical configured preset resource ID used by every flow and target provider. */
+	/** Canonical configured preset resource ID used by flow expansion and preset materialization. */
 	public static function getResourceIdForPreset(string $presetId): string {
 		$id = trim('preset_' . $presetId);
 		$id = (string)preg_replace('/[^A-Za-z0-9_]+/', '_', $id);
