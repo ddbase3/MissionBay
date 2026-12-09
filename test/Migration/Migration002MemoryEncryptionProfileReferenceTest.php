@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 
 final class Migration002MemoryEncryptionProfileReferenceTest extends TestCase {
 
-	private function groups(): array {
+	private function createMemoryEncryptionFixtureGroups(): array {
 		return [
 			'keyharbor_encryption_profiles' => ['profile-a' => ['method' => 'xchacha20poly1305-v1']],
 			'keyharbor_encryption_targets' => ['missionbay:preset_a_b' => ['profile_id' => 'profile-a']],
@@ -23,7 +23,7 @@ final class Migration002MemoryEncryptionProfileReferenceTest extends TestCase {
 	}
 
 	public function testTransferIsIdempotentAndReversibleWithoutAlteringOtherRecords(): void {
-		$groups = $this->groups();
+		$groups = $this->createMemoryEncryptionFixtureGroups();
 		$store = new ConversationSettingsStoreDouble($groups);
 		$repository = new AgentComponentPresetRepository($store);
 		$migration = new Migration002MemoryEncryptionProfileReference($store, $repository);
@@ -41,19 +41,19 @@ final class Migration002MemoryEncryptionProfileReferenceTest extends TestCase {
 
 	public function testConflictsAndOrphansAreRejectedBeforeAnySettingsChange(): void {
 		$cases = [];
-		$groups = $this->groups();
+		$groups = $this->createMemoryEncryptionFixtureGroups();
 		$groups['agent-component-preset']['a-b']['config']['encryptionprofile'] = '';
 		$cases[] = $groups;
-		$groups = $this->groups();
+		$groups = $this->createMemoryEncryptionFixtureGroups();
 		$groups['keyharbor_encryption_targets']['missionbay:preset_orphan'] = ['profile_id' => 'profile-a'];
 		$cases[] = $groups;
-		$groups = $this->groups();
+		$groups = $this->createMemoryEncryptionFixtureGroups();
 		$groups['agent-component-preset']['a_b'] = ['type' => 'databasememoryagentresource', 'config' => []];
 		$cases[] = $groups;
-		$groups = $this->groups();
+		$groups = $this->createMemoryEncryptionFixtureGroups();
 		$groups['keyharbor_encryption_profiles'] = [];
 		$cases[] = $groups;
-		$groups = $this->groups();
+		$groups = $this->createMemoryEncryptionFixtureGroups();
 		$groups['keyharbor_encryption_targets']['missionbay:preset_a_b']['unknown'] = true;
 		$cases[] = $groups;
 		foreach ($cases as $groups) {
@@ -68,7 +68,7 @@ final class Migration002MemoryEncryptionProfileReferenceTest extends TestCase {
 	}
 
 	public function testAlreadyPersistedIdenticalReferenceCanResumeAfterInterruption(): void {
-		$groups = $this->groups();
+		$groups = $this->createMemoryEncryptionFixtureGroups();
 		$groups['agent-component-preset']['a-b']['config']['encryptionprofile'] = 'profile-a';
 		$store = new ConversationSettingsStoreDouble($groups);
 		(new Migration002MemoryEncryptionProfileReference($store, new AgentComponentPresetRepository($store)))->up();
