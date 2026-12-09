@@ -17,12 +17,14 @@
 
 namespace Base3\MissionBay\Test\Display;
 
+use Base3\CoreFoundation\Api\IAssetResolver;
 use Base3\CoreFoundation\Api\IClassMap;
 use Base3\CoreFoundation\Api\IMvcView;
 use Base3\CoreFoundation\Api\IRequest;
 use Base3\CoreFoundation\Authorization\Api\IAuthorizationService;
 use Base3\CoreFoundation\LinkTarget\Api\ILinkTargetService;
 use Base3\CoreFoundation\Settings\Api\ISettingsStore;
+use Base3\CoreFoundation\Translation\Api\ITranslation;
 use Base3\MissionBay\Display\AbstractServiceConfigDisplay;
 use Base3\MissionBay\Display\EmbeddingConfigDisplay;
 use Base3\MissionBay\Display\ImageConfigDisplay;
@@ -55,7 +57,6 @@ final class ConfiguredServiceDisplayDefinitionCoverageTest extends TestCase {
 	}
 
 	/** @param class-string<AbstractServiceConfigDisplay> $class */
-	/** @param class-string<AbstractServiceConfigDisplay> $class */
 	private function display(string $class): AbstractServiceConfigDisplay {
 		$view = $this->createStub(IMvcView::class);
 		$request = $this->createStub(IRequest::class);
@@ -66,9 +67,11 @@ final class ConfiguredServiceDisplayDefinitionCoverageTest extends TestCase {
 		if ($class === ParserServiceConfigDisplay::class) {
 			return new ParserServiceConfigDisplay($view, $request, $links, $settings, $classMap,
 				$this->createStub(IConfiguredParserServiceResolver::class),
-				$this->createStub(IParserServiceTestService::class), $authorization);
+				$this->createStub(IParserServiceTestService::class), $authorization,
+				$this->createStub(IAssetResolver::class), $this->createStub(ITranslation::class));
 		}
-		return new $class($view, $request, $links, $settings, $classMap, $authorization);
+		return new $class($view, $request, $links, $settings, $classMap, $authorization,
+			$this->createStub(IAssetResolver::class), $this->createStub(ITranslation::class));
 	}
 
 	private function value(AbstractServiceConfigDisplay $display, string $method, mixed ...$arguments): mixed {

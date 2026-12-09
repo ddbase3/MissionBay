@@ -17,11 +17,15 @@
 
 namespace Base3\MissionBay\Display;
 
-final class LlmConfigDisplay extends AbstractServiceConfigDisplay {
+final class LlmConfigDisplay extends AbstractServiceConfigGridDisplay {
 
 	private const SETTINGS_GROUP = 'service-llm';
 	private const CONNECTION_GROUP = 'connection';
 	private const SERVICE_TYPE = 'llm';
+
+	protected function getGridNumericFields(): array {
+		return ['temperature', 'maxTokens', 'topP', 'timeoutSeconds', 'connectTimeoutSeconds'];
+	}
 
 	public static function getName(): string {
 		return 'llmconfigdisplay';

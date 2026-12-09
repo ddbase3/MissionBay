@@ -1,0 +1,56 @@
+<?php declare(strict_types=1);
+
+namespace Base3\MissionBay\Test\Display\Fixture;
+
+use Base3\AssistantFoundation\Api\IAiServiceTester;
+use Base3\AssistantFoundation\Api\IServiceDriverDefinition;
+use Base3\Core\ConfigValue\Mode\FixedConfigValueModeResolver;
+use Base3\Core\PluginClassMap;
+use Base3\CoreFoundation\ConfigValue\Api\IConfigValueModeResolver;
+use Base3\MissionBay\Api\ISpeechToTextDriver;
+use Base3\MissionBay\Api\ITextToSpeechDriver;
+use Base3\MissionBay\ServiceDriver\MistralSpeechToTextDriverDefinition;
+use Base3\MissionBay\ServiceDriver\MistralTextToSpeechDriverDefinition;
+use Base3\MissionBay\ServiceDriver\OpenAiSpeechToTextDriverDefinition;
+use Base3\MissionBay\ServiceDriver\OpenAiTextToSpeechDriverDefinition;
+use Base3\MissionBay\Speech\MistralSpeechToTextDriver;
+use Base3\MissionBay\Speech\MistralTextToSpeechDriver;
+use Base3\MissionBay\Speech\OpenAiSpeechToTextDriver;
+use Base3\MissionBay\Speech\OpenAiTextToSpeechDriver;
+
+/** Retains the real driver definitions and substitutes provider I/O. */
+final class SpeechConfigTestClassMap extends PluginClassMap {
+
+	public IAiServiceTester $tester;
+	public array $drivers = [];
+
+	public function &getInstancesByInterface($interface) {
+		$result = match ($interface) {
+			IServiceDriverDefinition::class => [new OpenAiSpeechToTextDriverDefinition(), new MistralSpeechToTextDriverDefinition(), new OpenAiTextToSpeechDriverDefinition(), new MistralTextToSpeechDriverDefinition()],
+			IConfigValueModeResolver::class => [new FixedConfigValueModeResolver()],
+			IAiServiceTester::class => [$this->tester],
+			default => []
+		};
+		return $result;
+	}
+
+	public function getClassByInterfaceName(string $interface, string $name): ?string {
+		return match ($interface) {
+			ISpeechToTextDriver::class => match ($name) {
+				OpenAiSpeechToTextDriver::getName() => OpenAiSpeechToTextDriver::class,
+				MistralSpeechToTextDriver::getName() => MistralSpeechToTextDriver::class,
+				default => null
+			},
+			ITextToSpeechDriver::class => match ($name) {
+				OpenAiTextToSpeechDriver::getName() => OpenAiTextToSpeechDriver::class,
+				MistralTextToSpeechDriver::getName() => MistralTextToSpeechDriver::class,
+				default => null
+			},
+			default => null
+		};
+	}
+
+	public function instantiate(string $class) {
+		return $this->drivers[$class] ?? null;
+	}
+}

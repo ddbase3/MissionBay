@@ -72,6 +72,12 @@ final class VectorSearchConfigDisplayConnectionBoundaryTest extends TestCase {
 		$template = file_get_contents(dirname(__DIR__, 2) . '/tpl/Display/VectorSearchConfigDisplay.php');
 
 		$this->assertIsString($template);
+		$this->assertStringContainsString("require __DIR__ . '/ServiceConfigGrid.php';", $template);
+		$this->assertStringContainsString("'key' => 'collection'", $template);
+		$this->assertStringNotContainsString("'test' =>", $template);
+		$this->assertStringNotContainsString("'key' => 'timeoutSeconds'", $template);
+		$this->assertStringNotContainsString("'key' => 'connectTimeoutSeconds'", $template);
+		$template .= file_get_contents(dirname(__DIR__, 2) . '/tpl/Display/ServiceConfigGrid.php');
 		$this->assertStringContainsString('name="connection"', $template);
 		$this->assertStringNotContainsString('name="baseUrl"', $template);
 		$this->assertStringNotContainsString('name="authType"', $template);

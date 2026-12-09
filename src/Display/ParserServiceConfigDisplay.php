@@ -18,15 +18,17 @@
 namespace Base3\MissionBay\Display;
 
 use Base3\CoreFoundation\Authorization\Api\IAuthorizationService;
+use Base3\CoreFoundation\Api\IAssetResolver;
 use Base3\CoreFoundation\Api\IClassMap;
 use Base3\CoreFoundation\Api\IMvcView;
 use Base3\CoreFoundation\Api\IRequest;
 use Base3\CoreFoundation\LinkTarget\Api\ILinkTargetService;
 use Base3\CoreFoundation\Settings\Api\ISettingsStore;
+use Base3\CoreFoundation\Translation\Api\ITranslation;
 use Base3\MissionBay\Api\IConfiguredParserServiceResolver;
 use Base3\MissionBay\Api\IParserServiceTestService;
 
-final class ParserServiceConfigDisplay extends AbstractServiceConfigDisplay {
+final class ParserServiceConfigDisplay extends AbstractServiceConfigGridDisplay {
 
 	private const SETTINGS_GROUP = 'service-parser';
 	private const CONNECTION_GROUP = 'connection';
@@ -40,9 +42,11 @@ final class ParserServiceConfigDisplay extends AbstractServiceConfigDisplay {
 		IClassMap $classMap,
 		private readonly IConfiguredParserServiceResolver $parserServiceResolver,
 		private readonly IParserServiceTestService $parserServiceTestService,
-		IAuthorizationService $settingsAuthorization
+		IAuthorizationService $settingsAuthorization,
+		IAssetResolver $assetResolver,
+		ITranslation $translation
 	) {
-		parent::__construct($view, $request, $linkTargetService, $settingsStore, $classMap, $settingsAuthorization);
+		parent::__construct($view, $request, $linkTargetService, $settingsStore, $classMap, $settingsAuthorization, $assetResolver, $translation);
 	}
 
 	public static function getName(): string {
@@ -105,28 +109,22 @@ final class ParserServiceConfigDisplay extends AbstractServiceConfigDisplay {
 		return 'Missing internal parser engine.';
 	}
 
-	protected function handleJson(): string {
-		$action = strtolower(trim((string)$this->request->request('action', '')));
+	/** Preserves the parser-specific test result contract through the shared request boundary. */
+	protected function testService(): array {
+		$config = $this->buildServiceConfigFromRequest();
+		$service = $this->parserServiceResolver->resolveSettings(
+			$config->getId(),
+			$config->toSettings()
+		);
+		return $this->parserServiceTestService->test($service);
+	}
 
-		if($action !== 'test') {
-			return parent::handleJson();
-		}
+	protected function getGridNumericFields(): array {
+		return ['priority', 'maxBytes', 'timeoutSeconds', 'connectTimeoutSeconds'];
+	}
 
-		try {
-			$config = $this->buildServiceConfigFromRequest();
-			$service = $this->parserServiceResolver->resolveSettings(
-				$config->getId(),
-				$config->toSettings()
-			);
-
-			return $this->jsonSuccess([
-				'group' => $this->getSettingsGroup(),
-				'test' => $this->parserServiceTestService->test($service)
-			]);
-		}
-		catch(\Throwable $e) {
-			return $this->jsonError('Exception: ' . $e->getMessage());
-		}
+	protected function getGridTextFields(): array {
+		return ['contentType', 'supportedTypesText', 'fileField'];
 	}
 
 	protected function readSpecificOptions(array $options): array {

@@ -17,11 +17,15 @@
 
 namespace Base3\MissionBay\Display;
 
-final class EmbeddingConfigDisplay extends AbstractServiceConfigDisplay {
+final class EmbeddingConfigDisplay extends AbstractServiceConfigGridDisplay {
 
 	private const SETTINGS_GROUP = 'service-embedding';
 	private const CONNECTION_GROUP = 'connection';
 	private const SERVICE_TYPE = 'embedding';
+
+	protected function getGridNumericFields(): array {
+		return ['dimensions', 'batchSize', 'timeoutSeconds', 'connectTimeoutSeconds'];
+	}
 
 	public static function getName(): string {
 		return 'embeddingconfigdisplay';

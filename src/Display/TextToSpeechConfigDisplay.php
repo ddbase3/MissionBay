@@ -19,11 +19,19 @@ namespace Base3\MissionBay\Display;
 
 use RuntimeException;
 
-final class TextToSpeechConfigDisplay extends AbstractServiceConfigDisplay {
+final class TextToSpeechConfigDisplay extends AbstractServiceConfigGridDisplay {
 
 	private const SETTINGS_GROUP = 'service-tts';
 	private const CONNECTION_GROUP = 'connection';
 	private const SERVICE_TYPE = 'tts';
+
+	protected function getGridNumericFields(): array {
+		return ['speed'];
+	}
+
+	protected function getGridTextFields(): array {
+		return ['voice', 'responseFormat'];
+	}
 
 	public static function getName(): string {
 		return 'texttospeechconfigdisplay';

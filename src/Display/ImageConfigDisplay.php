@@ -19,7 +19,7 @@ namespace Base3\MissionBay\Display;
 
 use RuntimeException;
 
-final class ImageConfigDisplay extends AbstractServiceConfigDisplay {
+final class ImageConfigDisplay extends AbstractServiceConfigGridDisplay {
 
 	private const SETTINGS_GROUP = 'service-image';
 	private const CONNECTION_GROUP = 'connection';
@@ -83,6 +83,10 @@ final class ImageConfigDisplay extends AbstractServiceConfigDisplay {
 
 	protected function getMissingModelMessage(): string {
 		return 'Missing model.';
+	}
+
+	protected function getGridNumericFields(): array {
+		return ['timeoutSeconds', 'connectTimeoutSeconds'];
 	}
 
 	protected function readSpecificOptions(array $options): array {

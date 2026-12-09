@@ -20,15 +20,18 @@ namespace Base3\MissionBay\Display;
 use Base3\CoreFoundation\Usermanager\Permission;
 use Base3\CoreFoundation\Authorization\Dto\AuthorizationRequest;
 use Base3\CoreFoundation\Authorization\Api\IAuthorizationService;
-use Base3\CoreFoundation\Api\IClassMap;
+use Base3\CoreFoundation\Api\IAssetResolver;
 use Base3\CoreFoundation\Api\IDisplay;
 use Base3\CoreFoundation\Api\IMvcView;
 use Base3\CoreFoundation\Api\IRequest;
 use Base3\CoreFoundation\ConfigValue\Api\IConfigValueResolver;
 use Base3\CoreFoundation\LinkTarget\Api\ILinkTargetService;
 use Base3\CoreFoundation\Settings\Api\ISettingsStore;
-use Base3\AssistantFoundation\Api\IConnectionDriverDefinition;
+use Base3\CoreFoundation\Translation\Api\ITranslation;
 use Base3\MissionBay\Connection\ConnectionConfig;
+use Base3\CoreFoundation\Api\IClassMap;
+use Base3\AssistantFoundation\Api\IConnectionDriverDefinition;
+use InvalidArgumentException;
 use RuntimeException;
 
 final class ConnectionConfigDisplay implements IDisplay {
@@ -40,7 +43,9 @@ final class ConnectionConfigDisplay implements IDisplay {
 		private readonly IRequest $request,
 		private readonly ILinkTargetService $linkTargetService,
 		private readonly ISettingsStore $settingsStore,
+		private readonly IAssetResolver $assetResolver,
 		private readonly IClassMap $classMap,
+		private readonly ITranslation $translation,
 		private readonly IConfigValueResolver $configValueResolver,
 		private readonly IAuthorizationService $settingsAuthorization
 	) {}
@@ -69,6 +74,10 @@ final class ConnectionConfigDisplay implements IDisplay {
 		$out = strtolower((string)$out);
 
 		if($out === 'json') {
+			if($final && !headers_sent()) {
+				header('Content-Type: application/json; charset=utf-8');
+				header('Cache-Control: no-store');
+			}
 			return $this->handleJson();
 		}
 
@@ -81,46 +90,109 @@ final class ConnectionConfigDisplay implements IDisplay {
 
 		$this->view->assign('instanceId', 'connectioncfg-' . uniqid());
 		$this->view->assign('endpoint', $this->buildEndpointBase());
-		$this->view->assign('configGroup', self::SETTINGS_GROUP);
+		$this->view->assign('resolve', fn(string $src): string => $this->assetResolver->resolve($src));
+		$this->view->assign('drivers', $this->listDriverDefinitions());
 
 		return $this->view->loadTemplate();
 	}
 
 	private function handleJson(): string {
-		$action = strtolower(trim((string)$this->request->request('action', '')));
-
 		try {
+			// The existing form-encoded API and the grid's JSON requests share one handler.
+			$payload = array_replace($this->request->allRequest(), $this->request->getJsonBody());
+			$action = strtolower(trim((string)($payload['action'] ?? '')));
+
+			// Browser writes require a non-simple same-origin AJAX POST.
+			// The host must not grant cross-origin access to this administration endpoint.
+			if(in_array($action, ['save', 'remove'], true) && (
+				strtoupper((string)$this->request->server('REQUEST_METHOD', '')) !== 'POST'
+				|| $this->request->server('HTTP_X_REQUESTED_WITH', '') !== 'XMLHttpRequest'
+				|| in_array($this->request->server('HTTP_SEC_FETCH_SITE', ''), ['cross-site', 'same-site'], true)
+			)) {
+				http_response_code(403);
+				return $this->jsonError($this->text('connection_request_denied'));
+			}
+
 			return match($action) {
-				'list' => $this->jsonSuccess([
-					'group' => self::SETTINGS_GROUP,
-					'drivers' => $this->listDriverDefinitions(),
-					'connections' => $this->listConnections(),
-					'configValueModes' => $this->configValueResolver->getModes(),
-					'configValueModeSchemas' => $this->configValueResolver->getModeSchemas(),
-					'configValueModeResolverNames' => $this->configValueResolver->getModeResolverNames()
-				]),
+				'list' => $this->jsonSuccess($this->buildListResponse($payload)),
 				'save' => $this->jsonSuccess([
 					'group' => self::SETTINGS_GROUP,
-					'connection' => $this->saveConnection()
+					'connection' => $this->saveConnection($payload)
 				]),
 				'remove' => $this->jsonSuccess([
 					'group' => self::SETTINGS_GROUP,
-					'id' => $this->removeConnection()
+					'id' => $this->removeConnection($payload)
 				]),
-				default => $this->jsonError("Unknown action '$action'. Use: list|save|remove"),
+				default => $this->jsonError($this->text('connection_invalid_request'))
 			};
 		}
+		catch(InvalidArgumentException $e) {
+			// Only explicitly defined validation messages are sent to the browser.
+			return $this->jsonError($this->validationMessage($e->getMessage()));
+		}
 		catch(\Throwable $e) {
-			return $this->jsonError('Exception: ' . $e->getMessage());
+			// Resolver, provider and storage exceptions may contain secrets.
+			return $this->jsonError($this->text('the_request_failed_please_try_again'));
 		}
 	}
 
 	/**
+	 * Lists the existing connection dataset. Infinite scroll requests a bounded
+	 * slice of the complete filtered and sorted SettingsStore snapshot.
+	 * Without page parameters the original complete list is returned.
+	 *
+	 * @param array<string,mixed> $payload
+	 * @return array<string,mixed>
+	 */
+	private function buildListResponse(array $payload): array {
+		$drivers = $this->listDriverDefinitionsByDriver();
+		$rows = $this->listConnections($drivers);
+		$search = trim((string)($payload['search'] ?? ''));
+		$filters = is_array($payload['filters'] ?? null) ? $payload['filters'] : [];
+		$searchKeys = ['name', 'id', 'driverLabel', 'driver', 'type', 'baseUrl', 'authType', 'authHeaderName', 'authSecretMode', 'authSecretSummary', 'scope', 'timeoutSeconds'];
+		$rows = array_values(array_filter($rows, function(array $row) use ($search, $filters, $searchKeys): bool {
+			foreach(['driver', 'authType'] as $field) {
+				if(isset($filters[$field]) && $filters[$field] !== '' && (string)$row[$field] !== (string)$filters[$field]) return false;
+			}
+			if(isset($filters['enabled']) && $filters['enabled'] !== '' && $row['enabled'] !== $this->normalizeBool($filters['enabled'])) return false;
+			if($search === '') return true;
+			foreach($searchKeys as $key) {
+				if(stripos((string)$row[$key], $search) !== false) return true;
+			}
+			return false;
+		}));
+		$sortKey = (string)($payload['sort'] ?? 'name');
+		if(!in_array($sortKey, [...$searchKeys, 'enabled'], true)) $sortKey = 'name';
+		$direction = ($payload['direction'] ?? 'asc') === 'desc' ? -1 : 1;
+		usort($rows, static function(array $a, array $b) use ($sortKey, $direction): int {
+			$cmp = in_array($sortKey, ['timeoutSeconds', 'enabled'], true)
+				? ((int)$a[$sortKey] <=> (int)$b[$sortKey])
+				: strcasecmp((string)$a[$sortKey], (string)$b[$sortKey]);
+			return $direction * ($cmp ?: strcmp((string)$a['id'], (string)$b['id']));
+		});
+		$total = count($rows);
+		if(isset($payload['page'])) {
+			$page = max(1, (int)$payload['page']);
+			$pageSize = max(1, min(250, (int)($payload['pageSize'] ?? 50)));
+			$rows = $page > (int)ceil($total / $pageSize) ? [] : array_slice($rows, ($page - 1) * $pageSize, $pageSize);
+		}
+		return [
+			'group' => self::SETTINGS_GROUP,
+			'drivers' => array_values($drivers),
+			'connections' => $rows,
+			'total' => $total,
+			'configValueModes' => $this->configValueResolver->getModes(),
+			'configValueModeSchemas' => $this->configValueResolver->getModeSchemas(),
+			'configValueModeResolverNames' => $this->configValueResolver->getModeResolverNames()
+		];
+	}
+
+	/**
+	 * @param array<string,array<string,mixed>> $drivers
 	 * @return array<int,array<string,mixed>>
 	 */
-	private function listConnections(): array {
+	private function listConnections(array $drivers): array {
 		$group = $this->settingsStore->getGroup(self::SETTINGS_GROUP);
-		$drivers = $this->listDriverDefinitionsByDriver();
 		$rows = [];
 
 		foreach($group as $id => $settings) {
@@ -137,26 +209,6 @@ final class ConnectionConfigDisplay implements IDisplay {
 			$rows[] = $row;
 		}
 
-		usort($rows, function(array $a, array $b): int {
-			$aSort = trim((string)($a['name'] ?? ''));
-			$bSort = trim((string)($b['name'] ?? ''));
-
-			if($aSort === '') {
-				$aSort = (string)($a['id'] ?? '');
-			}
-
-			if($bSort === '') {
-				$bSort = (string)($b['id'] ?? '');
-			}
-
-			$cmp = strcasecmp($aSort, $bSort);
-			if($cmp !== 0) {
-				return $cmp;
-			}
-
-			return strcasecmp((string)($a['id'] ?? ''), (string)($b['id'] ?? ''));
-		});
-
 		return $rows;
 	}
 
@@ -164,13 +216,7 @@ final class ConnectionConfigDisplay implements IDisplay {
 	 * @return array<int,array<string,mixed>>
 	 */
 	private function listDriverDefinitions(): array {
-		$rows = array_values($this->listDriverDefinitionsByDriver());
-
-		usort($rows, function(array $a, array $b): int {
-			return strcasecmp((string)($a['label'] ?? ''), (string)($b['label'] ?? ''));
-		});
-
-		return $rows;
+		return array_values($this->listDriverDefinitionsByDriver());
 	}
 
 	/**
@@ -191,6 +237,8 @@ final class ConnectionConfigDisplay implements IDisplay {
 				continue;
 			}
 
+			if(isset($rows[$driver])) throw new RuntimeException('Duplicate connection driver definition: ' . $driver);
+
 			$rows[$driver] = [
 				'name' => $instance::getName(),
 				'driver' => $driver,
@@ -202,35 +250,40 @@ final class ConnectionConfigDisplay implements IDisplay {
 			];
 		}
 
+		uasort($rows, static fn(array $a, array $b): int => strcasecmp($a['label'], $b['label']));
 		return $rows;
 	}
 
 	/**
 	 * @return array<string,mixed>
 	 */
-	private function saveConnection(): array {
-		$id = $this->normalizeKey((string)$this->request->request('id', ''));
-		$name = trim((string)$this->request->request('name', ''));
-		$driver = $this->normalizeKey((string)$this->request->request('driver', ''));
-		$type = $this->normalizeKey((string)$this->request->request('type', ''));
-		$baseUrl = trim((string)$this->request->request('baseUrl', ''));
-		$authType = $this->normalizeAuthType((string)$this->request->request('authType', 'none'));
-		$authHeaderName = trim((string)$this->request->request('authHeaderName', ''));
-		$timeoutSeconds = $this->readPositiveInt('timeoutSeconds', 60, 'Timeout seconds');
-		$scope = $this->normalizeKey((string)$this->request->request('scope', 'global'));
-		$enabled = $this->normalizeBool($this->request->request('enabled', 0));
-		$options = $this->readOptions();
+	private function saveConnection(array $payload): array {
+		$id = $this->normalizeKey((string)($payload['id'] ?? ''));
+		$name = trim((string)($payload['name'] ?? ''));
+		$driver = $this->normalizeKey((string)($payload['driver'] ?? ''));
+		$type = $this->normalizeKey((string)($payload['type'] ?? ''));
+		$baseUrl = trim((string)($payload['baseUrl'] ?? ''));
+		$authType = $this->normalizeAuthType((string)($payload['authType'] ?? 'none'));
+		$authHeaderName = trim((string)($payload['authHeaderName'] ?? ''));
+		$timeoutSeconds = $this->readPositiveInt($payload, 'timeoutSeconds', 60);
+		$scope = $this->normalizeKey((string)($payload['scope'] ?? 'global'));
+		$enabled = $this->normalizeBool(($payload['enabled'] ?? 0));
+		$options = $this->readOptions($payload);
 
 		if($id === '') {
-			throw new RuntimeException('Missing connection id.');
+			throw new InvalidArgumentException('connection_id_name_driver_and_type_are_required');
 		}
 
 		if($name === '') {
-			throw new RuntimeException('Missing connection name.');
+			throw new InvalidArgumentException('connection_id_name_driver_and_type_are_required');
 		}
 
 		if($driver === '') {
-			throw new RuntimeException('Missing connection driver.');
+			throw new InvalidArgumentException('connection_id_name_driver_and_type_are_required');
+		}
+
+		if(isset($payload['creating']) && $this->normalizeBool($payload['creating']) === $this->settingsStore->has(self::SETTINGS_GROUP, $id)) {
+			throw new InvalidArgumentException('connection_id_conflict');
 		}
 
 		$driverDefinition = $this->listDriverDefinitionsByDriver()[$driver] ?? null;
@@ -240,11 +293,11 @@ final class ConnectionConfigDisplay implements IDisplay {
 		}
 
 		if($type === '') {
-			throw new RuntimeException('Missing connection type.');
+			throw new InvalidArgumentException('connection_id_name_driver_and_type_are_required');
 		}
 
 		if($baseUrl === '' && $type === 'http') {
-			throw new RuntimeException('Missing base URL.');
+			throw new InvalidArgumentException('base_url_is_required_for_http_connections');
 		}
 
 		if($authType === 'none') {
@@ -255,7 +308,7 @@ final class ConnectionConfigDisplay implements IDisplay {
 			$scope = 'global';
 		}
 
-		$authSecretConfig = $this->readAuthSecretConfig($id, $authType);
+		$authSecretConfig = $this->readAuthSecretConfig($payload, $id, $authType);
 
 		$config = ConnectionConfig::createWithAuthSecretConfig(
 			$id,
@@ -278,11 +331,11 @@ final class ConnectionConfigDisplay implements IDisplay {
 		return $config->toDisplayArray();
 	}
 
-	private function removeConnection(): string {
-		$id = $this->normalizeKey((string)$this->request->request('id', ''));
+	private function removeConnection(array $payload): string {
+		$id = $this->normalizeKey((string)($payload['id'] ?? ''));
 
 		if($id === '') {
-			throw new RuntimeException('Missing connection id.');
+			throw new InvalidArgumentException('connection_id_name_driver_and_type_are_required');
 		}
 
 		$this->settingsStore->remove(self::SETTINGS_GROUP, $id);
@@ -294,8 +347,8 @@ final class ConnectionConfigDisplay implements IDisplay {
 	/**
 	 * @return array<string,mixed>
 	 */
-	private function readOptions(): array {
-		$raw = trim((string)$this->request->request('options', ''));
+	private function readOptions(array $payload): array {
+		$raw = trim((string)($payload['options'] ?? ''));
 
 		if($raw === '') {
 			return [];
@@ -304,7 +357,7 @@ final class ConnectionConfigDisplay implements IDisplay {
 		$decoded = json_decode($raw, true);
 
 		if(!is_array($decoded)) {
-			throw new RuntimeException('Options must be a valid JSON object.');
+			throw new InvalidArgumentException('options_must_be_a_json_object');
 		}
 
 		return $decoded;
@@ -313,16 +366,16 @@ final class ConnectionConfigDisplay implements IDisplay {
 	/**
 	 * @return array<string,mixed>
 	 */
-	private function readAuthSecretConfig(string $id, string $authType): array {
+	private function readAuthSecretConfig(array $payload, string $id, string $authType): array {
 		if($authType === 'none') {
 			return [];
 		}
 
-		$secretConfig = $this->readAuthSecretConfigJson();
+		$secretConfig = $this->readAuthSecretConfigJson($payload);
 
 		if($secretConfig !== null) {
-			if($this->shouldKeepExistingSecret($secretConfig)) {
-				return $this->readExistingAuthSecretConfig($id);
+			if($this->shouldKeepExistingSecret($payload, $secretConfig)) {
+				return $this->readExistingAuthSecretConfig($id, 'fixed');
 			}
 
 			$this->assertAuthSecretConfig($secretConfig);
@@ -330,15 +383,15 @@ final class ConnectionConfigDisplay implements IDisplay {
 			return $secretConfig;
 		}
 
-		if($this->normalizeBool($this->request->request('keepSecret', 0))) {
+		if($this->normalizeBool(($payload['keepSecret'] ?? 0))) {
 			return $this->readExistingAuthSecretConfig($id);
 		}
 
-		$legacySecretMode = $this->normalizeSecretMode((string)$this->request->request('secretMode', 'fixed'));
-		$legacySecretValue = trim((string)$this->request->request('secretValue', ''));
+		$legacySecretMode = $this->normalizeSecretMode((string)($payload['secretMode'] ?? 'fixed'));
+		$legacySecretValue = trim((string)($payload['secretValue'] ?? ''));
 
 		if($legacySecretValue === '') {
-			throw new RuntimeException('Missing secret value.');
+			throw new InvalidArgumentException('connection_secret_required');
 		}
 
 		if($legacySecretMode === 'env') {
@@ -357,8 +410,8 @@ final class ConnectionConfigDisplay implements IDisplay {
 	/**
 	 * @return array<string,mixed>|null
 	 */
-	private function readAuthSecretConfigJson(): ?array {
-		$raw = $this->request->request('secretConfig', null);
+	private function readAuthSecretConfigJson(array $payload): ?array {
+		$raw = ($payload['secretConfig'] ?? null);
 
 		if($raw === null || $raw === '') {
 			return null;
@@ -377,7 +430,7 @@ final class ConnectionConfigDisplay implements IDisplay {
 		$decoded = json_decode($raw, true);
 
 		if(!is_array($decoded)) {
-			throw new RuntimeException('Secret config must be a valid JSON object.');
+			throw new InvalidArgumentException('secret_payload_must_be_a_json_object');
 		}
 
 		return $decoded;
@@ -386,37 +439,27 @@ final class ConnectionConfigDisplay implements IDisplay {
 	/**
 	 * @param array<string,mixed> $secretConfig
 	 */
-	private function shouldKeepExistingSecret(array $secretConfig): bool {
-		if($this->normalizeBool($this->request->request('keepSecret', 0))) {
-			return true;
-		}
-
+	private function shouldKeepExistingSecret(array $payload, array $secretConfig): bool {
 		$mode = $this->normalizeKey((string)($secretConfig['mode'] ?? ''));
-
-		if($mode !== 'fixed') {
-			return false;
-		}
-
-		$value = trim((string)($secretConfig['value'] ?? ''));
-
-		return $value === '' && $this->normalizeBool($secretConfig['configured'] ?? false);
+		if($mode !== 'fixed' || trim((string)($secretConfig['value'] ?? '')) !== '') return false;
+		return $this->normalizeBool($payload['keepSecret'] ?? 0) || $this->normalizeBool($secretConfig['configured'] ?? false);
 	}
 
 	/**
 	 * @return array<string,mixed>
 	 */
-	private function readExistingAuthSecretConfig(string $id): array {
+	private function readExistingAuthSecretConfig(string $id, ?string $mode = null): array {
 		$settings = $this->settingsStore->get(self::SETTINGS_GROUP, $id, []);
 
 		if($settings === [] || !is_array($settings)) {
-			throw new RuntimeException('Existing secret cannot be kept because the connection does not exist.');
+			throw new InvalidArgumentException('connection_keep_secret_unavailable');
 		}
 
 		$config = ConnectionConfig::fromSettings($id, $settings);
 		$secretConfig = $config->getAuthSecretConfig();
 
-		if($secretConfig === []) {
-			throw new RuntimeException('Existing secret cannot be kept because no secret is configured.');
+		if(!$config->hasAuthSecret() || ($mode !== null && $config->getAuthSecretMode() !== $mode)) {
+			throw new InvalidArgumentException('connection_keep_secret_unavailable');
 		}
 
 		return $secretConfig;
@@ -429,18 +472,18 @@ final class ConnectionConfigDisplay implements IDisplay {
 		$mode = $this->normalizeKey((string)($secretConfig['mode'] ?? ''));
 
 		if($mode === '') {
-			throw new RuntimeException('Secret config has no mode.');
+			throw new InvalidArgumentException('connection_secret_required');
 		}
 
 		$schema = $this->configValueResolver->getModeSchema($mode);
 
 		if(is_array($schema)) {
-			$this->assertRequiredSecretFields($mode, $secretConfig, $schema);
+			$this->assertRequiredSecretFields($secretConfig, $schema);
 			return;
 		}
 
 		if(count($secretConfig) <= 1) {
-			throw new RuntimeException('Secret config has no values.');
+			throw new InvalidArgumentException('connection_secret_required');
 		}
 	}
 
@@ -448,7 +491,7 @@ final class ConnectionConfigDisplay implements IDisplay {
 	 * @param array<string,mixed> $secretConfig
 	 * @param array<string,mixed> $schema
 	 */
-	private function assertRequiredSecretFields(string $mode, array $secretConfig, array $schema): void {
+	private function assertRequiredSecretFields(array $secretConfig, array $schema): void {
 		$required = is_array($schema['required'] ?? null) ? $schema['required'] : [];
 
 		foreach($required as $field) {
@@ -456,21 +499,21 @@ final class ConnectionConfigDisplay implements IDisplay {
 				continue;
 			}
 
-			if(!array_key_exists($field, $secretConfig) || trim((string)$secretConfig[$field]) === '') {
-				throw new RuntimeException('Missing secret config field: ' . $mode . '.' . $field);
+			if(!array_key_exists($field, $secretConfig) || $secretConfig[$field] === null || (is_string($secretConfig[$field]) && trim($secretConfig[$field]) === '')) {
+				throw new InvalidArgumentException('connection_secret_required');
 			}
 		}
 	}
 
-	private function readPositiveInt(string $key, int $default, string $label): int {
-		$value = trim((string)$this->request->request($key, ''));
+	private function readPositiveInt(array $payload, string $key, int $default): int {
+		$value = trim((string)($payload[$key] ?? ''));
 
 		if($value === '') {
 			return $default;
 		}
 
 		if(!ctype_digit($value)) {
-			throw new RuntimeException($label . ' must be a positive integer.');
+			throw new InvalidArgumentException('connection_timeout_invalid');
 		}
 
 		$value = (int)$value;
@@ -515,6 +558,18 @@ final class ConnectionConfigDisplay implements IDisplay {
 		$value = strtolower(trim((string)$value));
 
 		return in_array($value, ['1', 'true', 'yes', 'on'], true);
+	}
+
+	private function text(string $key): string {
+		return $this->translation->translate('Administration', 'missionbay_admin', $key);
+	}
+
+	private function validationMessage(string $key): string {
+		return $this->text(in_array($key, [
+			'connection_id_name_driver_and_type_are_required', 'base_url_is_required_for_http_connections',
+			'options_must_be_a_json_object', 'secret_payload_must_be_a_json_object', 'connection_secret_required',
+			'connection_keep_secret_unavailable', 'connection_timeout_invalid', 'connection_id_conflict'
+		], true) ? $key : 'the_request_failed_please_try_again');
 	}
 
 	private function buildEndpointBase(): string {

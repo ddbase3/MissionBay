@@ -19,7 +19,7 @@ namespace Base3\MissionBay\Display;
 
 use RuntimeException;
 
-final class SpeechToTextConfigDisplay extends AbstractServiceConfigDisplay {
+final class SpeechToTextConfigDisplay extends AbstractServiceConfigGridDisplay {
 
 	private const SETTINGS_GROUP = 'service-stt';
 	private const CONNECTION_GROUP = 'connection';
@@ -50,6 +50,14 @@ final class SpeechToTextConfigDisplay extends AbstractServiceConfigDisplay {
 		'mode',
 		'interimResults'
 	];
+
+	protected function getGridNumericFields(): array {
+		return ['clientSecretTtlSeconds', 'fastStreamingDelayMs', 'slowStreamingDelayMs', 'chunkDurationMs', 'sessionTimeoutMs', 'finalizationTimeoutMs'];
+	}
+
+	protected function getGridTextFields(): array {
+		return ['requiredWords', 'languages', 'delay', 'noiseReduction'];
+	}
 
 	public static function getName(): string {
 		return 'speechtotextconfigdisplay';

@@ -25,9 +25,12 @@ final class ImageConfigDisplayConnectionBoundaryTest extends TestCase {
 		$template = file_get_contents(dirname(__DIR__, 2) . '/tpl/Display/ImageConfigDisplay.php');
 
 		$this->assertIsString($template);
+		$this->assertStringContainsString("require __DIR__ . '/ServiceConfigGrid.php';", $template);
+		$this->assertStringContainsString("'key' => 'timeoutSeconds'", $template);
+		$this->assertStringContainsString("'key' => 'connectTimeoutSeconds'", $template);
+		$template = file_get_contents(dirname(__DIR__, 2) . '/tpl/Display/ServiceConfigGrid.php');
+		$this->assertIsString($template);
 		$this->assertStringContainsString('name="connection"', $template);
-		$this->assertStringContainsString('name="timeoutSeconds"', $template);
-		$this->assertStringContainsString('name="connectTimeoutSeconds"', $template);
 		$this->assertStringNotContainsString('name="baseUrl"', $template);
 		$this->assertStringNotContainsString('name="authType"', $template);
 		$this->assertStringNotContainsString('name="apiKey"', $template);

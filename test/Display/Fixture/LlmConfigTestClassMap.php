@@ -1,0 +1,39 @@
+<?php declare(strict_types=1);
+
+namespace Base3\MissionBay\Test\Display\Fixture;
+
+use Base3\AssistantFoundation\Api\IAiChatModel;
+use Base3\AssistantFoundation\Api\IAiServiceTester;
+use Base3\AssistantFoundation\Api\IServiceDriverDefinition;
+use Base3\Core\ConfigValue\Mode\FixedConfigValueModeResolver;
+use Base3\Core\PluginClassMap;
+use Base3\CoreFoundation\ConfigValue\Api\IConfigValueModeResolver;
+use Base3\MissionBay\ChatModel\OpenAiChatModel;
+use Base3\MissionBay\ServiceDriver\OpenAiChatServiceDriverDefinition;
+use Base3\MissionBay\ServiceDriver\OpenAiEmbeddingServiceDriverDefinition;
+use Base3\MissionBay\ServiceDriver\OpenAiResponsesChatServiceDriverDefinition;
+
+/** Replaces only provider I/O while exercising the real service resolver and tester. */
+final class LlmConfigTestClassMap extends PluginClassMap {
+
+	public IAiChatModel $model;
+	public IAiServiceTester $tester;
+
+	public function &getInstancesByInterface($interface) {
+		$result = match ($interface) {
+			IServiceDriverDefinition::class => [new OpenAiChatServiceDriverDefinition(), new OpenAiResponsesChatServiceDriverDefinition(), new OpenAiEmbeddingServiceDriverDefinition()],
+			IConfigValueModeResolver::class => [new FixedConfigValueModeResolver()],
+			IAiServiceTester::class => [$this->tester],
+			default => []
+		};
+		return $result;
+	}
+
+	public function getClassByInterfaceName(string $interface, string $name): ?string {
+		return $interface === IAiChatModel::class && $name === OpenAiChatModel::getName() ? OpenAiChatModel::class : null;
+	}
+
+	public function instantiate(string $class) {
+		return $class === OpenAiChatModel::class ? $this->model : null;
+	}
+}

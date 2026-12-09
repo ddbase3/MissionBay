@@ -17,7 +17,7 @@
 
 namespace Base3\MissionBay\Display;
 
-final class VectorStoreConfigDisplay extends AbstractServiceConfigDisplay {
+final class VectorStoreConfigDisplay extends AbstractServiceConfigGridDisplay {
 
 	private const SETTINGS_GROUP = 'service-vectorstore';
 	private const CONNECTION_GROUP = 'connection';
@@ -81,6 +81,10 @@ final class VectorStoreConfigDisplay extends AbstractServiceConfigDisplay {
 
 	protected function getMissingModelMessage(): string {
 		return 'Missing internal vector store engine.';
+	}
+
+	protected function getGridNumericFields(): array {
+		return ['timeoutSeconds', 'connectTimeoutSeconds'];
 	}
 
 	protected function readSpecificOptions(array $options): array {

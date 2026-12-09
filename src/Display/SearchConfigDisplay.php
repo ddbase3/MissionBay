@@ -17,7 +17,7 @@
 
 namespace Base3\MissionBay\Display;
 
-final class SearchConfigDisplay extends AbstractServiceConfigDisplay {
+final class SearchConfigDisplay extends AbstractServiceConfigGridDisplay {
 
 	private const SETTINGS_GROUP = 'service-search';
 	private const CONNECTION_GROUP = 'connection';
@@ -151,6 +151,24 @@ final class SearchConfigDisplay extends AbstractServiceConfigDisplay {
 		}
 
 		return false;
+	}
+
+	/** @return array<int,array<string,mixed>> */
+	protected function listDriverDefinitions(): array {
+		$rows = parent::listDriverDefinitions();
+		foreach($rows as &$row) {
+			$row['modelRequired'] = $this->isModelRequiredForDriver($row['driver'], $row);
+		}
+		unset($row);
+		return $rows;
+	}
+
+	protected function getGridNumericFields(): array {
+		return ['maxResults', 'timeoutSeconds', 'connectTimeoutSeconds'];
+	}
+
+	protected function getGridTextFields(): array {
+		return ['searchContextSize', 'returnTokenBudget', 'toolChoice', 'allowedDomainsText', 'blockedDomainsText'];
 	}
 
 	protected function readSpecificOptions(array $options): array {

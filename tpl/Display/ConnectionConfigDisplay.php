@@ -1,1170 +1,508 @@
 <?php
 $this->loadBricks('Administration');
-$mbUiText = is_array($this->_['bricks']['missionbay_admin'] ?? null) ? $this->_['bricks']['missionbay_admin'] : [];
-$mbText = static fn(string $key, string $fallback): string => trim((string)($mbUiText[$key] ?? '')) !== '' ? (string)$mbUiText[$key] : $fallback;
-$mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchars($mbText($key, $fallback), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$mbUiText = $this->_['bricks']['missionbay_admin'];
+$e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$text = static fn(string $key): string => $e($mbUiText[$key]);
+$resolve = $this->_['resolve'];
+$gridCss = $resolve('plugin/ClientStack/assets/modulargrid/styles/modulargrid.css');
+$gridJs = $resolve('plugin/ClientStack/assets/modulargrid/index.js');
+$dialogCss = $resolve('plugin/ClientStack/assets/modulardialog/styles/modulardialog.css');
+$dialogJs = $resolve('plugin/ClientStack/assets/modulardialog/index.js');
+$id = $this->_['instanceId'];
+$json = static function ($value): string {
+	$encoded = json_encode($value, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+	return preg_replace_callback('/\{(\s*[A-Za-z0-9_.-]+\s*)\}/', static fn(array $match): string => '\u007b' . $match[1] . '\u007d', $encoded);
+};
 ?>
-<div id="<?php echo htmlspecialchars((string)$this->_['instanceId'], ENT_QUOTES); ?>" class="connection-config-admin">
-	<h3><?php echo $mbTextEsc('connections', 'Connections'); ?></h3>
-
-	<div class="ccad-meta">
-		<div><strong><?php echo $mbTextEsc('settings_group', 'Settings group:'); ?></strong> <span class="mono"><?php echo htmlspecialchars((string)$this->_['configGroup'], ENT_QUOTES); ?></span></div>
-		<div><strong><?php echo $mbTextEsc('last_update', 'Last update:'); ?></strong> <span data-role="lastupdate" class="mono">-</span></div>
-		<div data-role="loading" class="ccad-loading"><?php echo $mbTextEsc('please_wait', 'Please wait...'); ?></div>
-	</div>
-
-	<div class="ccad-hint">
-		Connections contain reusable technical access data only: endpoint, authentication header and secret. Services reference these connections.
-	</div>
-
-	<div class="ccad-layout">
-		<div class="ccad-listbox">
-			<div class="ccad-toolbar">
-				<button type="button" data-role="new"><?php echo $mbTextEsc('new_connection', 'New connection'); ?></button>
-				<button type="button" data-role="reload"><?php echo $mbTextEsc('reload', 'Reload'); ?></button>
-			</div>
-
-			<table class="ccad-table">
-				<thead>
-					<tr>
-						<th><?php echo $mbTextEsc('id', 'ID'); ?></th>
-						<th><?php echo $mbTextEsc('name', 'Name'); ?></th>
-						<th><?php echo $mbTextEsc('driver', 'Driver'); ?></th>
-						<th><?php echo $mbTextEsc('base_url', 'Base URL'); ?></th>
-						<th><?php echo $mbTextEsc('auth', 'Auth'); ?></th>
-						<th><?php echo $mbTextEsc('secret', 'Secret'); ?></th>
-						<th><?php echo $mbTextEsc('status', 'Status'); ?></th>
-						<th></th>
-					</tr>
-				</thead>
-				<tbody data-role="tbody">
-					<tr><td colspan="8" class="mono"><?php echo $mbTextEsc('loading', 'Loading...'); ?></td></tr>
-				</tbody>
-			</table>
-		</div>
-
-		<div class="ccad-formbox">
-			<form data-role="form">
-				<h4 data-role="legend"><?php echo $mbTextEsc('create_connection', 'Create connection'); ?></h4>
-
-				<div class="ccad-hint" data-role="idhint">
-					Technical connection id. This becomes the fixed lookup key used by service configurations.
+<link rel="stylesheet" href="<?php echo $e($gridCss); ?>">
+<link rel="stylesheet" href="<?php echo $e($dialogCss); ?>">
+<div id="<?php echo $e($id); ?>" class="connection-config-admin">
+	<h3><?php echo $text('connections'); ?></h3>
+	<p><?php echo $text('connections_contain_endpoint_authentication_header_and_secret'); ?></p>
+	<div data-grid></div>
+	<div data-status role="status"></div>
+	<span data-meta></span>
+	<template data-editor>
+		<form class="connection-config-form" autocomplete="off">
+			<fieldset>
+				<legend><?php echo $text('connection_general'); ?></legend>
+				<label><span><?php echo $text('connection_id'); ?></span><input name="id" required pattern="[a-z0-9._\-]+" aria-describedby="<?php echo $e($id); ?>_id_hint"></label>
+				<label><span><?php echo $text('name'); ?></span><input name="name" required></label>
+				<p class="connection-field-full connection-hint" data-id-hint id="<?php echo $e($id); ?>_id_hint"></p>
+				<label><span><?php echo $text('driver'); ?></span><select name="driver" required></select></label>
+				<label><span><?php echo $text('type'); ?></span><input name="type" readonly></label>
+				<label class="connection-field-full"><span><?php echo $text('base_url'); ?></span><input name="baseUrl"></label>
+			</fieldset>
+			<fieldset>
+				<legend><?php echo $text('connection_authentication'); ?></legend>
+				<label><span><?php echo $text('auth_type'); ?></span><select name="authType"><option value="none">none</option><option value="bearer">bearer</option><option value="api-key">api-key</option><option value="basic">basic</option></select></label>
+				<label><span><?php echo $text('auth_header_name'); ?></span><input name="authHeaderName"></label>
+				<div class="connection-field-full" data-secret-section>
+					<label><span><?php echo $text('secret_source'); ?></span><select name="secretMode" required aria-describedby="<?php echo $e($id); ?>_secret_hint"></select></label>
+					<label class="connection-checkbox" data-keep-wrap hidden><input type="checkbox" name="keepSecret"><span><?php echo $text('keep_existing_fixed_secret'); ?></span></label>
+					<div data-secret-fields></div>
 				</div>
-
-				<div class="ccad-grid">
-					<div class="ccad-field">
-						<label><?php echo $mbTextEsc('connection_id', 'Connection id'); ?></label>
-						<input type="text" name="id" placeholder="openai" autocomplete="off">
-					</div>
-
-					<div class="ccad-field">
-						<label><?php echo $mbTextEsc('name', 'Name'); ?></label>
-						<input type="text" name="name" placeholder="OpenAI" autocomplete="off">
-					</div>
-
-					<div class="ccad-field ccad-field-row">
-						<div>
-							<label><?php echo $mbTextEsc('driver', 'Driver'); ?></label>
-							<select name="driver"><option value=""><?php echo $mbTextEsc('loading_drivers', 'Loading drivers...'); ?></option></select>
-						</div>
-						<div>
-							<label><?php echo $mbTextEsc('type', 'Type'); ?></label>
-							<input type="text" name="type" placeholder="http" autocomplete="off" readonly>
-						</div>
-					</div>
-
-					<div class="ccad-field">
-						<label><?php echo $mbTextEsc('base_url', 'Base URL'); ?></label>
-						<input type="text" name="baseUrl" placeholder="https://api.openai.com" autocomplete="off">
-					</div>
-
-					<div class="ccad-field ccad-field-row">
-						<div>
-							<label><?php echo $mbTextEsc('auth_type', 'Auth type'); ?></label>
-							<select name="authType">
-								<option value="none">none</option>
-								<option value="bearer">bearer</option>
-								<option value="api-key">api-key</option>
-								<option value="basic">basic</option>
-							</select>
-						</div>
-						<div>
-							<label><?php echo $mbTextEsc('auth_header_name', 'Auth header name'); ?></label>
-							<input type="text" name="authHeaderName" placeholder="Authorization / api-key / X-API-Key" autocomplete="off">
-						</div>
-					</div>
-
-					<div class="ccad-field ccad-field-row">
-						<div>
-							<label><?php echo $mbTextEsc('secret_source', 'Secret source'); ?></label>
-							<select name="secretMode"><option value="fixed">fixed</option></select>
-						</div>
-						<div class="ccad-keepsecret" data-role="keepsecretwrap" style="display:none">
-							<label class="ccad-checkbox ccad-keepsecret-label">
-								<input type="checkbox" name="keepSecret">
-								<span><?php echo $mbTextEsc('keep_existing_fixed_secret', 'Keep existing fixed secret'); ?></span>
-							</label>
-						</div>
-					</div>
-
-					<div data-role="secretfields" class="ccad-secret-fields"></div>
-
-					<div class="ccad-hint ccad-inline-hint" data-role="secrethint">
-						Select how the authentication secret should be resolved at runtime.
-					</div>
-
-					<div class="ccad-field ccad-field-row">
-						<div>
-							<label><?php echo $mbTextEsc('timeout_seconds', 'Timeout seconds'); ?></label>
-							<input type="text" name="timeoutSeconds" placeholder="60" autocomplete="off">
-						</div>
-						<div>
-							<label><?php echo $mbTextEsc('scope', 'Scope'); ?></label>
-							<input type="text" name="scope" placeholder="global" autocomplete="off">
-						</div>
-					</div>
-
-					<div class="ccad-field">
-						<label><?php echo $mbTextEsc('options_json', 'Options JSON'); ?></label>
-						<textarea name="options" spellcheck="false" placeholder="{&#10;}"></textarea>
-						<div class="ccad-hint ccad-inline-hint"><?php echo $mbTextEsc('optional_connection_driver_options_secrets_are_stored_only_in_the_auth_block_above', 'Optional connection-driver options. Secrets are stored only in the auth block above.'); ?></div>
-					</div>
-
-					<div class="ccad-field ccad-field-checkbox">
-						<label class="ccad-checkbox"><input type="checkbox" name="enabled" checked><span><?php echo $mbTextEsc('enabled', 'Enabled'); ?></span></label>
-					</div>
-				</div>
-
-				<div data-role="formfeedback" class="ccad-form-feedback" style="display:none"></div>
-
-				<div class="ccad-actions">
-					<button type="submit" class="primary"><?php echo $mbTextEsc('save_connection', 'Save connection'); ?></button>
-					<button type="button" data-role="delete" disabled><?php echo $mbTextEsc('delete_connection', 'Delete connection'); ?></button>
-				</div>
-			</form>
-		</div>
-	</div>
+				<p class="connection-field-full connection-hint" data-secret-hint id="<?php echo $e($id); ?>_secret_hint"></p>
+				<p class="connection-field-full connection-hint" data-basic-hint hidden><?php echo $text('connection_basic_hint'); ?></p>
+			</fieldset>
+			<fieldset>
+				<legend><?php echo $text('connection_advanced'); ?></legend>
+				<label><span><?php echo $text('timeout_seconds'); ?></span><input type="number" min="1" step="1" name="timeoutSeconds" required></label>
+				<label><span><?php echo $text('scope'); ?></span><input name="scope"></label>
+				<label class="connection-field-full"><span><?php echo $text('options_json'); ?></span><textarea name="options" rows="4" spellcheck="false" aria-describedby="<?php echo $e($id); ?>_options_hint"></textarea></label>
+				<p class="connection-field-full connection-hint" id="<?php echo $e($id); ?>_options_hint"><?php echo $text('optional_connection_driver_options_secrets_are_stored_only_in_the_auth_block_above'); ?></p>
+				<label class="connection-checkbox"><input type="checkbox" name="enabled"><span><?php echo $text('enabled'); ?></span></label>
+			</fieldset>
+		</form>
+	</template>
 </div>
-
 <style>
-.connection-config-admin{background:#fff;border:1px solid #d6d6d6;padding:16px;border-radius:4px;max-width:100%;font-family:Arial,sans-serif;color:#333}.connection-config-admin h3{margin-top:0;margin-bottom:12px;font-size:1.1em}.connection-config-admin h4{margin-top:0;margin-bottom:10px;font-size:1em}.ccad-meta{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:13px;color:#555}.mono{font-family:Consolas,monospace}.ccad-loading{display:none;color:#666;font-style:italic}.ccad-layout{display:grid;grid-template-columns:minmax(720px,1fr) minmax(380px,520px);gap:16px;align-items:start}.ccad-listbox,.ccad-formbox{border:1px solid #ddd;border-radius:4px;background:#fafafa;padding:12px}.ccad-toolbar{display:flex;gap:8px;margin-bottom:10px}.ccad-toolbar button,.ccad-actions button{border:1px solid #c9c9c9;background:#f1f1f1;color:#333;border-radius:6px;padding:8px 12px;cursor:pointer}.ccad-toolbar button:hover,.ccad-actions button:hover{background:#e8e8e8}.ccad-actions .primary{background:#eaf3ff;border-color:#aac6ea}.ccad-actions .primary:hover{background:#dcecff}.ccad-actions button[disabled]{opacity:.5;cursor:not-allowed}.ccad-table{width:100%;border-collapse:collapse;background:#fff;table-layout:fixed}.ccad-table th,.ccad-table td{padding:8px 10px;border-bottom:1px solid #e0e0e0;vertical-align:middle;text-align:left;font-size:13px}.ccad-table th{background:#f5f5f5;font-weight:600;border-bottom:2px solid #cfcfcf}.ccad-table th:nth-child(1){width:80px}.ccad-table th:nth-child(2){width:100px}.ccad-table th:nth-child(3){width:60px}.ccad-table th:nth-child(4){width:190px}.ccad-table th:nth-child(5){width:110px}.ccad-table th:nth-child(6){width:120px}.ccad-table th:nth-child(7){width:80px}.ccad-table th:nth-child(8){width:58px}.ccad-table tr.selected td{background:#eef5ff}.ccad-table td.id-col,.ccad-table td.kind-col,.ccad-table td.url-col,.ccad-table td.auth-col,.ccad-table td.secret-col{font-family:Consolas,monospace;font-size:12px}.ccad-table td.url-col{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ccad-table td.kind-col,.ccad-table td.auth-col,.ccad-table td.secret-col{line-height:1.35}.ccad-subline{color:#777}.ccad-edit-btn{border:1px solid #c9c9c9;background:#f1f1f1;border-radius:6px;padding:5px 8px;cursor:pointer;font-size:12px}.ccad-edit-btn:hover{background:#e8e8e8}.badge{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #ccc;background:#f6f6f6;color:#333;font-size:12px;white-space:nowrap}.badge.ok{border-color:#8d8;background:#f6fff6;color:#2d6b2d}.badge.off{border-color:#d7c17a;background:#fff8df;color:#876c11}.ccad-hint{margin-bottom:12px;font-size:12px;color:#666}.ccad-inline-hint{margin-top:6px;margin-bottom:0}.ccad-grid{display:grid;grid-template-columns:1fr;gap:12px}.ccad-field label{display:block;font-weight:600;margin-bottom:6px;font-size:13px}.ccad-field input[type=text],.ccad-field select,.ccad-field textarea,.ccad-secret-field input[type=text],.ccad-secret-field textarea,.ccad-secret-field select{width:100%;box-sizing:border-box;border:1px solid #cfcfcf;border-radius:6px;padding:8px 10px;background:#fff;color:#333}.ccad-field input[readonly],.ccad-field input[disabled],.ccad-field select[disabled],.ccad-secret-field input[disabled],.ccad-secret-field select[disabled]{background:#f6f6f6;color:#666}.ccad-field textarea,.ccad-secret-field textarea{min-height:150px;font-family:Consolas,monospace;font-size:12px;resize:vertical}.ccad-field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ccad-field-checkbox{padding-top:4px}.ccad-checkbox{display:inline-flex;align-items:center;gap:8px;font-weight:600}.ccad-actions{display:flex;gap:8px;margin-top:14px}.ccad-secret-fields{display:grid;grid-template-columns:1fr;gap:10px}.ccad-secret-field label{display:block;font-weight:600;margin-bottom:6px;font-size:13px}.ccad-secret-field .ccad-description{font-size:12px;color:#777;margin-top:5px}.ccad-keepsecret{display:flex;align-items:end;padding-top:23px}.ccad-keepsecret-label{border:1px solid #ddd;background:#fff;border-radius:6px;padding:8px 10px;box-sizing:border-box;width:100%}.ccad-form-feedback{margin-top:14px;border:1px solid #ddd;border-radius:6px;padding:9px 11px;font-size:13px;line-height:1.4}.ccad-form-feedback.success{border-color:#8d8;background:#f6fff6;color:#2d6b2d}.ccad-form-feedback.error{border-color:#d88;background:#fff5f5;color:#a33}@media (max-width:1200px){.ccad-layout{grid-template-columns:1fr}}@media (max-width:620px){.ccad-field-row{grid-template-columns:1fr}}
+	.connection-config-admin .connection-button-primary {
+		background: #2f5d91;
+		border-color: #2f5d91;
+		color: #fff;
+	}
+	.connection-config-admin .connection-button-primary:hover:not(:disabled) { background: #284f7c; }
+	.connection-config-form fieldset {
+		border: 1px solid #cfcfcf;
+		border-radius: 4px;
+		padding: 12px;
+		margin: 0 0 12px;
+		min-width: 0;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 12px;
+	}
+	.connection-config-form legend { font-weight: 600; padding: 0 5px; }
+	.connection-config-form label { display: block; margin: 0; min-width: 0; }
+	.connection-config-form label > span { display: block; margin-bottom: 5px; font-size: 12px; font-weight: 600; }
+	.connection-config-form label > input:not([type="checkbox"]), .connection-config-form select, .connection-config-form textarea {
+		box-sizing: border-box;
+		width: 100%;
+		min-width: 0;
+		margin: 0;
+		border: 1px solid #777;
+		border-radius: 4px;
+		background: #fff;
+		color: #222;
+		font: inherit;
+		padding: 7px 9px;
+	}
+	.connection-config-form input[readonly], .connection-config-form input:disabled { background: #f2f2f2; }
+	.connection-config-form .connection-checkbox { display: flex; align-items: center; gap: 8px; }
+	.connection-config-form .connection-checkbox > span { margin: 0; }
+	.connection-config-form [hidden] { display: none !important; }
+	.connection-field-full { grid-column: 1 / -1; }
+	.connection-config-form .connection-hint { color: #555; font-size: 12px; margin: 0; overflow-wrap: anywhere; }
+	.connection-config-form [data-secret-fields], .connection-config-form [data-secret-section] { display: grid; gap: 10px; min-width: 0; }
+	.connection-cell { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+	.connection-cell > small { color: #555; }
+	@media (max-width: 620px) { .connection-config-form fieldset { grid-template-columns: minmax(0, 1fr); } }
 </style>
-
 <script>
-(function() {
-	const MB_UI_TEXT = <?php echo json_encode($mbUiText, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
-	const mbText = (key, fallback, replacements = {}) => {
-		let value = String(MB_UI_TEXT[key] || fallback || '');
-		Object.entries(replacements).forEach(([name, replacement]) => {
-			value = value.split('{' + name + '}').join(String(replacement));
-		});
+(async function() {
+	const root = document.getElementById(<?php echo $json($id); ?>);
+	if (!root || root.dataset.ready === '1') return;
+	root.dataset.ready = '1';
+	const translations = <?php echo $json($mbUiText); ?>;
+	const text = (key, replacements = {}) => {
+		let value = String(translations[key]);
+		for (const [name, replacement] of Object.entries(replacements)) value = value.split('{' + name + '}').join(String(replacement));
 		return value;
 	};
-	const mbStringSet = (prefix) => Object.fromEntries(
-		Object.entries(MB_UI_TEXT)
-			.filter(([key, value]) => key.startsWith(prefix) && String(value || '').trim() !== '')
-			.map(([key, value]) => [key.slice(prefix.length), value])
-	);
+	const strings = prefix => Object.fromEntries(Object.entries(translations).filter(([key]) => key.startsWith(prefix)).map(([key, value]) => [key.slice(prefix.length), value]));
+	const endpoint = <?php echo $json($this->_['endpoint']); ?>;
+	const initialDrivers = <?php echo $json($this->_['drivers']); ?>;
+	const status = root.querySelector('[data-status]');
+	const meta = root.querySelector('[data-meta]');
+	const form = root.querySelector('[data-editor]').content.firstElementChild.cloneNode(true);
+	const field = name => form.elements.namedItem(name);
+	const secretFields = form.querySelector('[data-secret-fields]');
+	const keepWrap = form.querySelector('[data-keep-wrap]');
+	const lifetime = new AbortController();
+	const authTypes = ['none', 'bearer', 'api-key', 'basic'];
+	let grid = null;
+	let dialog = null;
+	let observer = null;
+	let metadata = null;
+	let editRecord = null;
+	let secretBase = {};
+	let addButton = null;
+	let pending = false;
+	let destroyed = false;
 
-	var instanceId = <?php echo json_encode((string)$this->_['instanceId']); ?>;
-	var endpointBase = <?php echo json_encode((string)$this->_['endpoint']); ?>;
-	var configGroup = <?php echo json_encode((string)$this->_['configGroup']); ?>;
-
-	function init() {
-		var root = document.getElementById(instanceId);
-
-		if(!root || root.dataset.initialized === "1") {
-			return;
-		}
-
-		root.dataset.initialized = "1";
-
-		var refs = {
-			loading: root.querySelector("[data-role='loading']"),
-			lastupdate: root.querySelector("[data-role='lastupdate']"),
-			formfeedback: root.querySelector("[data-role='formfeedback']"),
-			tbody: root.querySelector("[data-role='tbody']"),
-			form: root.querySelector("[data-role='form']"),
-			legend: root.querySelector("[data-role='legend']"),
-			idhint: root.querySelector("[data-role='idhint']"),
-			secrethint: root.querySelector("[data-role='secrethint']"),
-			secretfields: root.querySelector("[data-role='secretfields']"),
-			keepSecretWrap: root.querySelector("[data-role='keepsecretwrap']"),
-			newBtn: root.querySelector("[data-role='new']"),
-			reloadBtn: root.querySelector("[data-role='reload']"),
-			deleteBtn: root.querySelector("[data-role='delete']"),
-			id: root.querySelector("input[name='id']"),
-			name: root.querySelector("input[name='name']"),
-			driver: root.querySelector("select[name='driver']"),
-			type: root.querySelector("input[name='type']"),
-			baseUrl: root.querySelector("input[name='baseUrl']"),
-			authType: root.querySelector("select[name='authType']"),
-			authHeaderName: root.querySelector("input[name='authHeaderName']"),
-			secretMode: root.querySelector("select[name='secretMode']"),
-			keepSecret: root.querySelector("input[name='keepSecret']"),
-			timeoutSeconds: root.querySelector("input[name='timeoutSeconds']"),
-			scope: root.querySelector("input[name='scope']"),
-			options: root.querySelector("textarea[name='options']"),
-			enabled: root.querySelector("input[name='enabled']")
+	function element(tag, value = '') {
+		const node = document.createElement(tag);
+		node.textContent = value;
+		return node;
+	}
+	function object(value) { return value !== null && typeof value === 'object' && !Array.isArray(value); }
+	function jsonObject(raw, invalidKey, objectKey) {
+		let value;
+		try { value = JSON.parse(raw.trim() || '{}'); } catch (error) { throw new Error(text(invalidKey)); }
+		if (!object(value)) throw new Error(text(objectKey));
+		return value;
+	}
+	function formatObject(value) { return JSON.stringify(object(value) ? value : {}, null, 2); }
+	function setStatus(message, error = false) {
+		if (destroyed) return;
+		status.dataset.error = error ? '1' : '0';
+		status.textContent = text(error ? 'error_prefix' : 'last_action') + ' ' + message;
+	}
+	function setPending(value) {
+		pending = value;
+		if (addButton) addButton.disabled = value || !metadata;
+	}
+	async function post(payload) {
+		let response;
+		try { response = await fetch(endpoint, {
+			method: 'POST', credentials: 'same-origin',
+			headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+			body: JSON.stringify(payload), signal: lifetime.signal
+		}); } catch (error) { throw new Error(text('the_request_failed_please_try_again')); }
+		if (response.status === 403) throw new Error(text('connection_request_denied'));
+		if (!response.ok) throw new Error(text('the_request_failed_please_try_again'));
+		let result;
+		try { result = await response.json(); } catch (error) { throw new Error(text('the_server_response_could_not_be_read')); }
+		if (result?.status !== 'ok') throw new Error(result?.message || text('the_request_failed_please_try_again'));
+		return result.data;
+	}
+	function openDialog(title, content, buttons) {
+		dialog.execute('setTitle', title);
+		dialog.execute('setContent', content);
+		dialog.execute('setButtons', buttons);
+		dialog.execute('clearStatus');
+		dialog.open();
+	}
+	const cancel = () => ({ key: 'cancel', label: text('cancel'), action: 'close' });
+	function modes() {
+		return [...new Set([...metadata.modes, ...Object.keys(metadata.schemas)].filter(mode => typeof mode === 'string' && mode !== ''))];
+	}
+	function fillModes(selected) {
+		const choices = modes();
+		if (selected && !choices.includes(selected)) choices.push(selected);
+		field('secretMode').replaceChildren(...choices.map(mode => new Option(mode, mode)));
+		field('secretMode').value = selected || choices[0] || '';
+	}
+	function originalSecret() {
+		return object(editRecord?.authSecretConfig) ? editRecord.authSecretConfig : {};
+	}
+	function updateSecretHint() {
+		const mode = field('secretMode').value;
+		const noAuth = field('authType').value === 'none';
+		const hints = {
+			fixed: field('keepSecret').checked ? 'connection_secret_keep_hint' : 'connection_secret_fixed_hint',
+			env: 'enter_the_environment_variable_name_the_runtime_resolves_it_when_the_connection_is_used',
+			configuration: 'enter_the_base3_configuration_group_and_key_the_runtime_resolves_the_value_through_the_configuration_service',
+			file: 'enter_the_file_path_the_runtime_reads_the_secret_from_this_file'
 		};
-
-		var fallbackSchemas = {
-			fixed: {
-				type: "object",
-				properties: {
-					value: {
-						type: "string",
-						description: "Static value returned by the resolver."
-					}
+		form.querySelector('[data-secret-hint]').textContent = text(noAuth ? 'no_secret_is_used_when_auth_type_is_none' : (hints[mode] || 'this_secret_source_is_provided_by_a_config_value_mode_resolver'));
+		form.querySelector('[data-basic-hint]').hidden = field('authType').value !== 'basic';
+	}
+	function syncAuth() {
+		const noAuth = field('authType').value === 'none';
+		form.querySelector('[data-secret-section]').hidden = noAuth;
+		field('authHeaderName').disabled = noAuth;
+		field('secretMode').disabled = noAuth;
+		field('keepSecret').disabled = noAuth || keepWrap.hidden;
+		for (const control of secretFields.querySelectorAll('input, select, textarea')) {
+			control.disabled = noAuth || (field('secretMode').value === 'fixed' && control.dataset.secretField === 'value' && field('keepSecret').checked);
+		}
+		if (field('authType').value === 'bearer' && !field('authHeaderName').value) field('authHeaderName').value = 'Authorization';
+		updateSecretHint();
+	}
+	function renderSecret(config, keep = false) {
+		fillModes(config.mode);
+		const mode = field('secretMode').value;
+		secretBase = { ...config, mode };
+		delete secretBase.configured;
+		secretFields.replaceChildren();
+		const canKeep = mode === 'fixed' && editRecord?.authSecretMode === 'fixed' && editRecord.authSecretConfigured;
+		keepWrap.hidden = !canKeep;
+		field('keepSecret').checked = Boolean(canKeep && keep);
+		const schema = metadata.schemas[mode];
+		const properties = Object.entries(object(schema?.properties) ? schema.properties : {}).filter(([key]) => key !== 'mode');
+		if (!properties.length) {
+			const label = element('label');
+			const area = element('textarea');
+			const payload = Object.assign({}, secretBase);
+			delete payload.mode;
+			area.dataset.secretJson = '1';
+			area.rows = 4;
+			area.spellcheck = false;
+			area.value = formatObject(payload);
+			label.append(element('span', text('mode_payload_json')), area);
+			secretFields.append(label);
+		}
+		for (const [key, property] of properties) {
+			const label = element('label');
+			const builtin = { 'fixed.value': 'connection_secret_value', 'env.name': 'name', 'configuration.group': 'group', 'configuration.key': 'key', 'file.path': 'connection_file_path', 'file.trim': 'connection_file_trim' };
+			const labelKey = builtin[mode + '.' + key];
+			const caption = element('span', labelKey ? text(labelKey) : (property.title || property.label || key));
+			const required = (Array.isArray(schema.required) ? schema.required : []).includes(key) || property.required === true;
+			const value = config[key] ?? property.default;
+			let input;
+			if (property.type === 'boolean') {
+				input = element('input');
+				input.type = 'checkbox';
+				input.checked = value === true || value === '1' || value === 1 || value === 'true';
+				label.className = 'connection-checkbox';
+				label.append(input, caption);
+			} else {
+				if (Array.isArray(property.enum)) {
+					input = element('select');
+					input.replaceChildren(new Option(text('select'), ''), ...property.enum.map(item => new Option(String(item), String(item))));
+					if (value != null && !property.enum.some(item => String(item) === String(value))) input.add(new Option(String(value), String(value)));
+					input.value = value == null ? '' : String(value);
+				} else if (property.type === 'object' || property.type === 'array') {
+					input = element('textarea');
+					input.rows = 3;
+					input.value = value == null ? '' : JSON.stringify(value, null, 2);
+				} else {
+					input = element('input');
+					input.type = (mode === 'fixed' && key === 'value') || property.format === 'password' ? 'password' : 'text';
+					input.autocomplete = input.type === 'password' ? 'new-password' : 'off';
+					input.value = mode === 'fixed' && key === 'value' && canKeep ? '' : String(value ?? '');
+				}
+				input.required = required;
+				label.append(caption, input);
+			}
+			input.dataset.secretField = key;
+			if (required) input.setAttribute('aria-required', 'true');
+			if (!labelKey && property.description) label.append(element('small', property.description));
+			secretFields.append(label);
+		}
+		syncAuth();
+	}
+	function readSecret() {
+		if (field('authType').value === 'none') return {};
+		const mode = field('secretMode').value;
+		if (!mode) throw new Error(text('connection_secret_required'));
+		if (mode === 'fixed' && field('keepSecret').checked) return { mode, configured: true };
+		const area = secretFields.querySelector('[data-secret-json]');
+		if (area) return { ...jsonObject(area.value, 'secret_payload_must_be_valid_json', 'secret_payload_must_be_a_json_object'), mode };
+		const config = { ...secretBase, mode };
+		const schema = metadata.schemas[mode];
+		for (const input of secretFields.querySelectorAll('[data-secret-field]')) {
+			const key = input.dataset.secretField;
+			const property = schema.properties[key];
+			let value = input.type === 'checkbox' ? input.checked : input.value;
+			if (input.type !== 'checkbox' && value === '' && !input.required) { delete config[key]; continue; }
+			if (property.type === 'integer' || property.type === 'number') {
+				value = Number(value);
+				if (!Number.isFinite(value) || (property.type === 'integer' && !Number.isInteger(value))) throw new Error(text('connection_secret_required'));
+			} else if (property.type === 'object' || property.type === 'array') {
+				try { value = JSON.parse(value); } catch (error) { throw new Error(text('secret_payload_must_be_valid_json')); }
+				if (property.type === 'object' ? !object(value) : !Array.isArray(value)) throw new Error(text('secret_payload_must_be_a_json_object'));
+			} else if (Array.isArray(property.enum)) {
+				value = property.enum.find(item => String(item) === value) ?? value;
+			}
+			config[key] = value;
+		}
+		return config;
+	}
+	function openEditor(record = null) {
+		if (pending || !metadata) return;
+		editRecord = record;
+		form.reset();
+		const drivers = metadata.drivers;
+		const driverId = record?.driver || drivers[0]?.driver || '';
+		const driver = drivers.find(item => item.driver === driverId);
+		const defaults = driver?.defaultConfig || {};
+		const auth = defaults.auth || {};
+		field('driver').replaceChildren(...drivers.map(item => new Option(item.label + ' (' + item.type + ')', item.driver)));
+		if (driverId && !driver) field('driver').add(new Option(driverId, driverId));
+		if (!field('driver').options.length) field('driver').add(new Option(text('no_drivers_available'), ''));
+		field('driver').value = driverId;
+		field('id').value = record?.id || '';
+		field('id').readOnly = Boolean(record);
+		form.querySelector('[data-id-hint]').textContent = text(record ? 'connection_id_fixed_hint' : 'connection_id_hint');
+		field('name').value = record?.name || '';
+		field('type').value = record?.type || driver?.type || defaults.type || '';
+		field('baseUrl').value = record?.baseUrl ?? defaults.baseUrl ?? '';
+		field('baseUrl').required = field('type').value === 'http';
+		field('authType').value = record?.authType || auth.type || 'bearer';
+		field('authHeaderName').value = record?.authHeaderName ?? auth.headerName ?? '';
+		field('timeoutSeconds').value = record?.timeoutSeconds ?? defaults.timeoutSeconds ?? 60;
+		field('scope').value = record?.scope ?? defaults.scope ?? 'global';
+		field('options').value = formatObject(record?.options ?? defaults.options);
+		field('enabled').checked = record?.enabled ?? defaults.enabled ?? true;
+		const config = record ? originalSecret() : (object(auth.secret) ? auth.secret : {});
+		renderSecret({ ...config, mode: config.mode || record?.authSecretMode || auth.secretMode || (modes().includes('fixed') ? 'fixed' : modes()[0]) }, record?.authSecretConfigured === true);
+		openDialog(text(record ? 'connection_edit' : 'new_connection'), form, [cancel(), {
+			key: 'save', label: text('save_connection'), primary: true,
+			action: async () => {
+				if (!form.reportValidity()) return;
+				const options = jsonObject(field('options').value, 'options_must_be_valid_json', 'options_must_be_a_json_object');
+				const secret = readSecret();
+				await mutate({
+					action: 'save', creating: !editRecord, id: field('id').value, name: field('name').value,
+					driver: field('driver').value, type: field('type').value, baseUrl: field('baseUrl').value,
+					authType: field('authType').value, authHeaderName: field('authHeaderName').value,
+					timeoutSeconds: field('timeoutSeconds').value, scope: field('scope').value, enabled: field('enabled').checked,
+					options: JSON.stringify(options), secretConfig: JSON.stringify(secret), keepSecret: secret.mode === 'fixed' && field('keepSecret').checked
+				}, 'connection_saved');
+			}
+		}]);
+	}
+	async function mutate(payload, message) {
+		if (pending) return;
+		setPending(true);
+		try {
+			await post(payload);
+			if (destroyed) return;
+			setStatus(text(message));
+			await grid.reload({ page: 1 });
+			if (destroyed) return;
+			setPending(false);
+			dialog.close();
+		} finally { setPending(false); }
+	}
+	function remove(row) {
+		if (pending) return;
+		openDialog(text('delete_connection'), element('p', text('connection_delete_confirm', { id: row.id })), [cancel(), {
+			key: 'delete', label: text('delete_connection'), danger: true,
+			action: () => mutate({ action: 'remove', id: row.id }, 'connection_deleted')
+		}]);
+	}
+	function clearEditor() {
+		form.reset();
+		secretFields.replaceChildren();
+		secretBase = {};
+		editRecord = null;
+	}
+	function destroy() {
+		if (destroyed) return;
+		destroyed = true;
+		lifetime.abort();
+		observer?.disconnect();
+		window.removeEventListener('pagehide', destroy);
+		clearEditor();
+		grid?.destroy();
+		dialog?.destroy();
+	}
+	try {
+		observer = new MutationObserver(() => { if (!root.isConnected) destroy(); });
+		observer.observe(document.body, { childList: true, subtree: true });
+		window.addEventListener('pagehide', destroy, { once: true });
+		const gridModule = await import(new URL(<?php echo $json($gridJs); ?>, document.baseURI).href);
+		if (destroyed || !root.isConnected) { destroy(); return; }
+		const dialogModule = await import(new URL(<?php echo $json($dialogJs); ?>, document.baseURI).href);
+		if (destroyed || !root.isConnected) { destroy(); return; }
+		dialog = dialogModule.createStandardDialog({
+			id: root.id + '_dialog', strings: strings('cs_dialog_'), size: 'large', title: text('new_connection'),
+			content: form, closeButtonPlugin: { label: text('close') }, statusPlugin: { renderEmpty: false }, buttons: []
+		});
+		dialog.init();
+		dialog.events.on('beforeClose', event => { if (pending) event.preventDefault(); });
+		dialog.events.on('afterClose', clearEditor);
+		form.addEventListener('submit', event => { event.preventDefault(); dialog.execute('clickButton', 'save'); });
+		field('id').addEventListener('input', () => {
+			if (!field('id').readOnly) field('id').value = field('id').value.toLowerCase().replace(/[^a-z0-9._-]/g, '');
+		});
+		field('driver').addEventListener('change', () => {
+			const driver = metadata.drivers.find(item => item.driver === field('driver').value);
+			if (driver) field('type').value = driver.type;
+			field('baseUrl').required = field('type').value === 'http';
+		});
+		field('authType').addEventListener('change', syncAuth);
+		field('keepSecret').addEventListener('change', syncAuth);
+		field('secretMode').addEventListener('change', () => {
+			const mode = field('secretMode').value;
+			const original = originalSecret();
+			renderSecret(original.mode === mode ? original : { mode: mode }, original.mode === mode && editRecord?.authSecretConfigured);
+		});
+		const gridStrings = strings('cs_grid_');
+		const actions = {
+			name: 'connectionActions',
+			layoutContributions: [{ zone: 'toolbar', order: 5, render() {
+				const wrapper = element('div');
+				wrapper.className = 'mg-inline-buttons';
+				addButton = element('button', text('new_connection'));
+				const reload = element('button', text('reload'));
+				addButton.type = reload.type = 'button';
+				addButton.className = 'mg-button connection-button-primary';
+				addButton.disabled = pending || !metadata;
+				reload.className = 'mg-button';
+				addButton.addEventListener('click', () => openEditor());
+				reload.addEventListener('click', () => grid.reload({ page: 1 }));
+				wrapper.append(gridModule.addControlIcon(addButton, 'plus-lg'), gridModule.addControlIcon(reload, 'arrow-clockwise'));
+				return wrapper;
+			} }, { zone: 'footerInfo', order: 30, render: () => meta }]
+		};
+		const adapter = new gridModule.AjaxAdapter({
+			url: endpoint, method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' }, fetchOptions: { credentials: 'same-origin', signal: lifetime.signal },
+			mapRequest(request) { return { action: 'list', page: request.page, pageSize: request.pageSize, search: request.search, sort: request.sortKey, direction: request.sortDirection, filters: grid.getState().filters || {} }; },
+			mapResponse(response) {
+				if (response?.status !== 'ok' || !Array.isArray(response.data?.connections) || !Array.isArray(response.data.drivers) || !Array.isArray(response.data.configValueModes)) throw new Error(response?.message || text('connections_could_not_be_loaded'));
+				return { rows: response.data.connections, total: response.data.total };
+			}
+		});
+		function cell(main, sub = '') {
+			const node = element('div');
+			node.className = 'connection-cell';
+			node.append(main);
+			if (sub) node.append(element('small', sub));
+			return node;
+		}
+		const sortOptions = fields => ({ sortOptions: fields.map(pair => ({ key: pair[0], label: text(pair[1]) })) });
+		const selectOptions = (all, items) => [{ value: '', label: text(all) }, ...items];
+		grid = new gridModule.ModularGrid(root.querySelector('[data-grid]'), {
+			strings: gridStrings,
+			layout: { type: 'stack', children: [{ type: 'zone', key: 'toolbar' }, { type: 'zone', key: 'filters' }, { type: 'view', key: 'main', className: 'mg-admin-table-view' }, { type: 'zone', key: 'footerInfo' }] },
+			adapter, dataMode: 'server', server: { searchDebounceMs: 220, watchStateKeys: ['query', 'filters'] },
+			features: { paging: false }, pageSize: 50, sort: { key: 'name', direction: 'asc' },
+			plugins: [actions, gridModule.SearchPlugin, gridModule.FiltersPlugin, gridModule.HeaderMenuPlugin, gridModule.InfoPlugin, gridModule.ActionStatusPlugin, gridModule.ColumnVisibilityPlugin, gridModule.ResetPlugin, gridModule.RowActionsPlugin, gridModule.InfiniteScrollPlugin],
+			pluginOptions: {
+				search: { zone: 'toolbar', order: 10, label: text('search'), placeholder: gridStrings.searchPlaceholder },
+				reset: { zone: 'toolbar', order: 20, label: text('reset'), sections: ['query', 'filters', 'columns'] },
+				filters: { zone: 'filters', order: 10, stateKey: 'filters', showClearButton: true, clearLabel: gridStrings.clearFilters, fields: [
+					{ key: 'driver', label: text('driver'), type: 'select', options: selectOptions('connection_all_drivers', initialDrivers.map(driver => ({ value: driver.driver, label: driver.label }))) },
+					{ key: 'authType', label: text('auth_type'), type: 'select', options: selectOptions('connection_all_auth_types', authTypes.map(type => ({ value: type, label: type }))) },
+					{ key: 'enabled', label: text('status'), type: 'select', options: selectOptions('all_states', [{ value: '1', label: text('enabled') }, { value: '0', label: text('disabled') }]) }
+				] },
+				columnVisibility: { zone: '' },
+				info: { zone: 'footerInfo', order: 10, displayMode: 'loaded' },
+				actionStatus: { zone: 'footerInfo', order: 20, element: status },
+				rowActions: {
+					headerMenu: { enabled: true, items: [{ type: 'columnVisibility', label: gridStrings.columns, showReset: true, resetLabel: gridStrings.resetColumns }] },
+					items: [
+						{ key: 'edit', label: text('edit'), onClick: context => openEditor(context.row) },
+						{ key: 'delete', label: text('delete_connection'), onClick: context => remove(context.row) }
+					]
 				},
-				required: ["value"]
+				infiniteScroll: { threshold: 180, pageSize: 50, containerSelector: '.mg-table-scroll' }
 			},
-			env: {
-				type: "object",
-				properties: {
-					name: {
-						type: "string",
-						description: "Environment variable name."
-					}
-				},
-				required: ["name"]
-			}
-		};
-
-		var state = {
-			connections: [],
-			drivers: [],
-			configValueModes: [],
-			configValueModeSchemas: {},
-			selectedId: ""
-		};
-
-		function esc(s) {
-			var map = {
-				"&": "&amp;",
-				"<": "&lt;",
-				">": "&gt;",
-				'"': "&quot;",
-				"'": "&#039;"
-			};
-
-			return String(s === null || s === undefined ? "" : s).replace(/[&<>"']/g, function(c) {
-				return map[c];
-			});
-		}
-
-		function normalizeKey(s) {
-			s = String(s === null || s === undefined ? "" : s).trim().toLowerCase();
-			return s.replace(/[^a-z0-9._-]+/g, "");
-		}
-
-		function setLoading(active) {
-			refs.loading.style.display = active ? "block" : "none";
-		}
-
-		function setLastUpdate(ts) {
-			refs.lastupdate.textContent = ts || "-";
-		}
-
-		function showFeedback(message, type) {
-			refs.formfeedback.style.display = "block";
-			refs.formfeedback.className = "ccad-form-feedback " + (type === "error" ? "error" : "success");
-			refs.formfeedback.textContent = message;
-		}
-
-		function clearFeedback() {
-			refs.formfeedback.style.display = "none";
-			refs.formfeedback.className = "ccad-form-feedback";
-			refs.formfeedback.textContent = "";
-		}
-
-		function findDriver(driver) {
-			var i;
-
-			for(i = 0; i < state.drivers.length; i++) {
-				if(String(state.drivers[i].driver || "") === String(driver || "")) {
-					return state.drivers[i];
-				}
-			}
-
-			return null;
-		}
-
-		function findConnection(id) {
-			var i;
-
-			for(i = 0; i < state.connections.length; i++) {
-				if(String(state.connections[i].id || "") === String(id || "")) {
-					return state.connections[i];
-				}
-			}
-
-			return null;
-		}
-
-		function formatOptions(options) {
-			if(options && typeof options === "object" && !Array.isArray(options) && Object.keys(options).length > 0) {
-				return JSON.stringify(options, null, 2);
-			}
-
-			return "{\n}";
-		}
-
-		function setEditMode(editing) {
-			refs.id.readOnly = editing;
-			refs.deleteBtn.disabled = !editing;
-			refs.legend.textContent = editing ? "Edit connection" : mbText('create_connection', 'Create connection');
-			refs.idhint.textContent = editing
-				? "Technical connection id is fixed for existing entries. Create a new entry if you need another key."
-				: "Technical connection id. This becomes the fixed lookup key used by service configurations.";
-		}
-
-		function getModes() {
-			var modes = [];
-			var i;
-
-			for(i = 0; i < state.configValueModes.length; i++) {
-				if(normalizeKey(state.configValueModes[i]) !== "") {
-					modes.push(normalizeKey(state.configValueModes[i]));
-				}
-			}
-
-			if(modes.indexOf("fixed") === -1) {
-				modes.push("fixed");
-			}
-
-			if(modes.indexOf("env") === -1) {
-				modes.push("env");
-			}
-
-			return modes;
-		}
-
-		function getFirstSecretMode(preferred) {
-			var modes = getModes();
-			var normalized = normalizeKey(preferred);
-
-			if(normalized !== "" && modes.indexOf(normalized) !== -1) {
-				return normalized;
-			}
-
-			if(modes.indexOf("fixed") !== -1) {
-				return "fixed";
-			}
-
-			return modes.length > 0 ? modes[0] : "fixed";
-		}
-
-		function getModeSchema(mode) {
-			mode = normalizeKey(mode);
-
-			if(state.configValueModeSchemas && typeof state.configValueModeSchemas === "object" && state.configValueModeSchemas[mode]) {
-				return state.configValueModeSchemas[mode];
-			}
-
-			if(fallbackSchemas[mode]) {
-				return fallbackSchemas[mode];
-			}
-
-			return {
-				type: "object",
-				properties: {},
-				required: []
-			};
-		}
-
-		function getSchemaProperties(schema) {
-			if(schema && schema.properties && typeof schema.properties === "object" && !Array.isArray(schema.properties)) {
-				return schema.properties;
-			}
-
-			return {};
-		}
-
-		function getRequiredFields(schema) {
-			if(schema && Array.isArray(schema.required)) {
-				return schema.required;
-			}
-
-			return [];
-		}
-
-		function isRequiredField(schema, key) {
-			return getRequiredFields(schema).indexOf(key) !== -1;
-		}
-
-		function humanizeKey(key) {
-			return String(key || "").replace(/[_-]+/g, " ").replace(/\b\w/g, function(c) {
-				return c.toUpperCase();
-			});
-		}
-
-		function renderSecretModeOptions(selected) {
-			var modes = getModes();
-			var selectedMode = getFirstSecretMode(selected);
-			var i;
-			var option;
-
-			refs.secretMode.innerHTML = "";
-
-			for(i = 0; i < modes.length; i++) {
-				option = document.createElement("option");
-				option.value = modes[i];
-				option.textContent = modes[i];
-				refs.secretMode.appendChild(option);
-			}
-
-			refs.secretMode.value = selectedMode;
-		}
-
-		function normalizeSecretConfig(config) {
-			var out = {};
-			var key;
-
-			if(!config || typeof config !== "object" || Array.isArray(config)) {
-				return {
-					mode: getFirstSecretMode("")
-				};
-			}
-
-			for(key in config) {
-				if(Object.prototype.hasOwnProperty.call(config, key)) {
-					out[key] = config[key];
-				}
-			}
-
-			out.mode = getFirstSecretMode(out.mode || "");
-
-			return out;
-		}
-
-		function getConnectionSecretConfig(connection) {
-			var config = {};
-
-			if(connection && connection.authSecretConfig && typeof connection.authSecretConfig === "object" && !Array.isArray(connection.authSecretConfig)) {
-				config = normalizeSecretConfig(connection.authSecretConfig);
-				config.mode = getFirstSecretMode(config.mode || connection.authSecretMode || connection.secretMode || "");
-				return config;
-			}
-
-			return {
-				mode: getFirstSecretMode(connection && connection.authSecretMode ? connection.authSecretMode : "")
-			};
-		}
-
-		function getDefaultSecretConfig(auth) {
-			if(auth && auth.secret && typeof auth.secret === "object" && !Array.isArray(auth.secret)) {
-				return normalizeSecretConfig(auth.secret);
-			}
-
-			return {
-				mode: getFirstSecretMode(auth && auth.secretMode ? auth.secretMode : "fixed")
-			};
-		}
-
-		function renderSecretFields(config, keepExisting) {
-			var authType = normalizeKey(refs.authType.value);
-			var mode;
-			var schema;
-			var properties;
-			var keys;
-			var i;
-
-			config = normalizeSecretConfig(config);
-			renderSecretModeOptions(config.mode);
-
-			refs.secretfields.innerHTML = "";
-			refs.keepSecret.checked = !!keepExisting && normalizeKey(config.mode) === "fixed";
-			refs.keepSecretWrap.style.display = "none";
-
-			if(authType === "none") {
-				refs.secretMode.disabled = true;
-				refs.authHeaderName.disabled = true;
-				refs.keepSecret.checked = false;
-				refs.secrethint.textContent = mbText('no_secret_is_used_when_auth_type_is_none', 'No secret is used when auth type is none.');
-				return;
-			}
-
-			refs.secretMode.disabled = false;
-			refs.authHeaderName.disabled = false;
-
-			if(authType === "bearer" && !refs.authHeaderName.value) {
-				refs.authHeaderName.value = "Authorization";
-			}
-
-			mode = normalizeKey(refs.secretMode.value);
-			schema = getModeSchema(mode);
-			properties = getSchemaProperties(schema);
-			keys = Object.keys(properties);
-
-			if(mode === "fixed" && !!keepExisting) {
-				refs.keepSecretWrap.style.display = "flex";
-			}
-
-			for(i = 0; i < keys.length; i++) {
-				renderSecretField(mode, keys[i], properties[keys[i]] || {}, config[keys[i]], schema);
-			}
-
-			if(keys.length === 0) {
-				renderUnknownSecretJson(config);
-			}
-
-			updateSecretHint(mode);
-		}
-
-		function renderSecretField(mode, key, property, value, schema) {
-			var wrap = document.createElement("div");
-			var label = document.createElement("label");
-			var checkboxLabel;
-			var input;
-			var span;
-			var description;
-
-			wrap.className = "ccad-secret-field";
-			label.textContent = humanizeKey(key) + (isRequiredField(schema, key) ? " *" : "");
-			wrap.appendChild(label);
-
-			if(property.type === "boolean") {
-				checkboxLabel = document.createElement("label");
-				checkboxLabel.className = "ccad-checkbox ccad-keepsecret-label";
-
-				input = document.createElement("input");
-				input.type = "checkbox";
-				input.setAttribute("data-secret-field", key);
-				input.checked = value === undefined ? property.default === true : toBool(value, false);
-
-				span = document.createElement("span");
-				span.textContent = property.description || humanizeKey(key);
-
-				checkboxLabel.appendChild(input);
-				checkboxLabel.appendChild(span);
-				wrap.appendChild(checkboxLabel);
-				refs.secretfields.appendChild(wrap);
-				return;
-			}
-
-			input = document.createElement("input");
-			input.type = "text";
-			input.setAttribute("data-secret-field", key);
-			input.autocomplete = "off";
-
-			if(mode === "fixed" && key === "value" && refs.keepSecret.checked) {
-				input.value = "";
-				input.placeholder = mbText('leave_empty_keep_existing_secret', 'Leave empty to keep the existing stored secret.');
-			}
-			else {
-				input.value = value === undefined || value === null ? "" : String(value);
-				input.placeholder = property.description || "";
-			}
-
-			wrap.appendChild(input);
-
-			if(property.description) {
-				description = document.createElement("div");
-				description.className = "ccad-description";
-				description.textContent = property.description;
-				wrap.appendChild(description);
-			}
-
-			refs.secretfields.appendChild(wrap);
-		}
-
-		function renderUnknownSecretJson(config) {
-			var wrap = document.createElement("div");
-			var label = document.createElement("label");
-			var textarea = document.createElement("textarea");
-			var payload = {};
-			var key;
-
-			wrap.className = "ccad-secret-field";
-			label.textContent = mbText('mode_payload_json', 'Mode payload JSON');
-			wrap.appendChild(label);
-
-			for(key in config) {
-				if(Object.prototype.hasOwnProperty.call(config, key) && key !== "mode") {
-					payload[key] = config[key];
-				}
-			}
-
-			textarea.setAttribute("data-secret-json", "1");
-			textarea.spellcheck = false;
-			textarea.value = JSON.stringify(payload, null, 2);
-
-			wrap.appendChild(textarea);
-			refs.secretfields.appendChild(wrap);
-		}
-
-		function updateSecretHint(mode) {
-			if(mode === "fixed") {
-				refs.secrethint.textContent = refs.keepSecret.checked
-					? "The existing stored secret will be kept. Enter a new value only if you want to replace it."
-					: "Enter the API key directly. The value will be stored in the SettingsStore.";
-				return;
-			}
-
-			if(mode === "env") {
-				refs.secrethint.textContent = mbText('enter_the_environment_variable_name_the_runtime_resolves_it_when_the_connection_is_used', 'Enter the environment variable name. The runtime resolves it when the connection is used.');
-				return;
-			}
-
-			if(mode === "configuration") {
-				refs.secrethint.textContent = mbText('enter_the_base3_configuration_group_and_key_the_runtime_resolves_the_value_through_the_configuration_service', 'Enter the BASE3 configuration group and key. The runtime resolves the value through the configuration service.');
-				return;
-			}
-
-			if(mode === "file") {
-				refs.secrethint.textContent = mbText('enter_the_file_path_the_runtime_reads_the_secret_from_this_file', 'Enter the file path. The runtime reads the secret from this file.');
-				return;
-			}
-
-			refs.secrethint.textContent = mbText('this_secret_source_is_provided_by_a_config_value_mode_resolver', 'This secret source is provided by a config value mode resolver.');
-		}
-
-		function updateAuthUi() {
-			var config = readRenderedSecretConfig(false);
-
-			if(!config) {
-				config = {
-					mode: getFirstSecretMode(refs.secretMode.value)
-				};
-			}
-
-			renderSecretFields(config, refs.keepSecret.checked);
-		}
-
-		function renderDriverOptions(selected) {
-			var i;
-			var option;
-			var driver;
-
-			refs.driver.innerHTML = "";
-
-			if(state.drivers.length === 0) {
-				option = document.createElement("option");
-				option.value = "";
-				option.textContent = mbText('no_drivers_available', 'No drivers available');
-				refs.driver.appendChild(option);
-				return;
-			}
-
-			for(i = 0; i < state.drivers.length; i++) {
-				driver = state.drivers[i];
-				option = document.createElement("option");
-				option.value = driver.driver || "";
-				option.textContent = (driver.label || driver.driver || "") + " (" + (driver.type || "unknown") + ")";
-				refs.driver.appendChild(option);
-			}
-
-			refs.driver.value = selected || refs.driver.value || state.drivers[0].driver || "";
-			applyDriverDefaults(false);
-		}
-
-		function applyDriverDefaults(force) {
-			var driver = findDriver(refs.driver.value);
-			var defaults;
-			var auth;
-
-			if(!driver) {
-				return;
-			}
-
-			defaults = driver.defaultConfig && typeof driver.defaultConfig === "object" ? driver.defaultConfig : {};
-			auth = defaults.auth && typeof defaults.auth === "object" ? defaults.auth : {};
-
-			refs.type.value = driver.type || defaults.type || refs.type.value || "";
-
-			if(force) {
-				refs.authType.value = auth.type || "bearer";
-				refs.authHeaderName.value = auth.headerName || "";
-				refs.timeoutSeconds.value = defaults.timeoutSeconds || "60";
-				refs.scope.value = defaults.scope || "global";
-				refs.enabled.checked = defaults.enabled !== false;
-				refs.options.value = formatOptions(defaults.options || {});
-				renderSecretFields(getDefaultSecretConfig(auth), false);
-				return;
-			}
-
-			updateAuthUi();
-		}
-
-		function resetForm() {
-			refs.form.reset();
-			refs.id.value = "";
-			refs.name.value = "";
-			refs.baseUrl.value = "";
-			refs.authHeaderName.value = "";
-			refs.authType.value = "bearer";
-			refs.timeoutSeconds.value = "60";
-			refs.scope.value = "global";
-			refs.options.value = "{\n}";
-			refs.enabled.checked = true;
-			state.selectedId = "";
-			setEditMode(false);
-			renderDriverOptions("");
-			applyDriverDefaults(true);
-			highlightSelection();
-		}
-
-		function fillForm(connection) {
-			var config;
-			var keepExisting;
-
-			if(!connection) {
-				resetForm();
-				return;
-			}
-
-			refs.id.value = connection.id || "";
-			refs.name.value = connection.name || "";
-			refs.driver.value = connection.driver || "";
-			refs.type.value = connection.type || "";
-			refs.baseUrl.value = connection.baseUrl || "";
-			refs.authType.value = connection.authType || "none";
-			refs.authHeaderName.value = connection.authHeaderName || "";
-			refs.timeoutSeconds.value = connection.timeoutSeconds || "60";
-			refs.scope.value = connection.scope || "global";
-			refs.options.value = formatOptions(connection.options || {});
-			refs.enabled.checked = !!connection.enabled;
-			state.selectedId = connection.id || "";
-
-			config = getConnectionSecretConfig(connection);
-			keepExisting = normalizeKey(config.mode) === "fixed" && !!connection.authSecretConfigured && String(config.value || "").trim() === "";
-
-			setEditMode(true);
-			renderSecretFields(config, keepExisting);
-			highlightSelection();
-		}
-
-		function statusBadge(enabled) {
-			return enabled ? "<span class='badge ok'><?php echo $mbTextEsc('enabled_2', 'enabled'); ?></span>" : "<span class='badge off'><?php echo $mbTextEsc('disabled', 'disabled'); ?></span>";
-		}
-
-		function renderRows() {
-			var i;
-			var connection;
-			var tr;
-			var driverText;
-			var headerText;
-			var secretMode;
-			var secretSummary;
-
-			refs.tbody.innerHTML = "";
-
-			if(state.connections.length === 0) {
-				refs.tbody.innerHTML = "<tr><td colspan='8' class='mono'><?php echo $mbTextEsc('no_connections_configured_2', 'No connections configured.'); ?></td></tr>";
-				return;
-			}
-
-			for(i = 0; i < state.connections.length; i++) {
-				connection = state.connections[i];
-				tr = document.createElement("tr");
-				driverText = connection.driverLabel || connection.driver || "";
-				headerText = connection.authHeaderName || "";
-				secretMode = connection.authSecretMode || connection.secretMode || "";
-				secretSummary = connection.authSecretSummary || (connection.authSecretConfigured ? "configured" : "");
-
-				tr.setAttribute("data-id", String(connection.id || ""));
-				tr.innerHTML =
-					"<td class='id-col'>" + esc(connection.id) + "</td>" +
-					"<td>" + esc(connection.name) + "</td>" +
-					"<td class='kind-col'><span>" + esc(connection.type) + "</span><br><span class='ccad-subline'>" + esc(driverText) + "</span></td>" +
-					"<td class='url-col' title='" + esc(connection.baseUrl) + "'>" + esc(connection.baseUrl) + "</td>" +
-					"<td class='auth-col'><span>" + esc(connection.authType) + "</span><br><span class='ccad-subline'>" + esc(headerText) + "</span></td>" +
-					"<td class='secret-col' title='" + esc(secretSummary) + "'><span>" + esc(secretMode || "none") + "</span><br><span class='ccad-subline'>" + esc(secretSummary) + "</span></td>" +
-					"<td>" + statusBadge(!!connection.enabled) + "</td>" +
-					"<td><button type='button' class='ccad-edit-btn' data-action='edit' data-id='" + esc(connection.id) + "'><?php echo $mbTextEsc('edit', 'Edit'); ?></button></td>";
-
-				refs.tbody.appendChild(tr);
-			}
-
-			highlightSelection();
-		}
-
-		function highlightSelection() {
-			var rows = root.querySelectorAll("tbody tr[data-id]");
-			var i;
-
-			for(i = 0; i < rows.length; i++) {
-				if(rows[i].getAttribute("data-id") === state.selectedId) {
-					rows[i].classList.add("selected");
-				}
-				else {
-					rows[i].classList.remove("selected");
-				}
-			}
-		}
-
-		function callApi(params) {
-			var body;
-
-			if(!endpointBase) {
-				showFeedback(mbText('the_request_endpoint_is_missing_the_connection_cannot_be_loaded_or_saved', 'The request endpoint is missing. The connection cannot be loaded or saved.'), "error");
-				return Promise.resolve(null);
-			}
-
-			setLoading(true);
-
-			body = new URLSearchParams();
-
-			Object.keys(params || {}).forEach(function(key) {
-				body.append(key, params[key]);
-			});
-
-			return fetch(endpointBase, {
-				method: "POST",
-				headers: {
-					"Accept": "application/json",
-					"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"
-				},
-				body: body.toString()
-			}).then(function(response) {
-				return response.text();
-			}).then(function(text) {
-				var json = null;
-
-				try {
-					json = JSON.parse(text);
-				}
-				catch(e) {
-					showFeedback(mbText('the_server_response_could_not_be_read', 'The server response could not be read.'), "error");
-					return null;
-				}
-
-				setLastUpdate(json.timestamp || "");
-
-				if(json.status !== "ok") {
-					showFeedback(json.message || "The request could not be completed.", "error");
-					return null;
-				}
-
-				return json;
-			}).catch(function() {
-				showFeedback(mbText('the_request_failed_please_try_again', 'The request failed. Please try again.'), "error");
-				return null;
-			}).finally(function() {
-				setLoading(false);
-			});
-		}
-
-		function loadList(preselectId) {
-			callApi({
-				action: "list"
-			}).then(function(json) {
-				var selected;
-
-				if(!json) {
-					refs.tbody.innerHTML = "<tr><td colspan='8' class='mono'><?php echo $mbTextEsc('connections_could_not_be_loaded', 'Connections could not be loaded.'); ?></td></tr>";
-					return;
-				}
-
-				state.drivers = json.data && Array.isArray(json.data.drivers) ? json.data.drivers : [];
-				state.connections = json.data && Array.isArray(json.data.connections) ? json.data.connections : [];
-				state.configValueModes = json.data && Array.isArray(json.data.configValueModes) ? json.data.configValueModes : [];
-				state.configValueModeSchemas = json.data && json.data.configValueModeSchemas && typeof json.data.configValueModeSchemas === "object" ? json.data.configValueModeSchemas : {};
-
-				renderDriverOptions(refs.driver.value || "");
-				renderRows();
-
-				selected = findConnection(preselectId || state.selectedId);
-
-				if(selected) {
-					fillForm(selected);
-				}
-				else if(state.connections.length === 0) {
-					resetForm();
-				}
-				else {
-					updateAuthUi();
-				}
-			});
-		}
-
-		function readOptionsJson() {
-			var raw = String(refs.options.value || "").trim();
-			var parsed;
-
-			if(!raw) {
-				return "{}";
-			}
-
-			try {
-				parsed = JSON.parse(raw);
-
-				if(!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-					showFeedback(mbText('options_must_be_a_json_object', 'Options must be a JSON object.'), "error");
-					return null;
-				}
-
-				return JSON.stringify(parsed);
-			}
-			catch(e) {
-				showFeedback(mbText('options_must_be_valid_json', 'Options must be valid JSON.'), "error");
-				return null;
-			}
-		}
-
-		function readRenderedSecretConfig(validate) {
-			var authType = normalizeKey(refs.authType.value);
-			var mode;
-			var schema;
-			var config;
-			var jsonField;
-			var payload;
-			var fields;
-			var i;
-			var key;
-
-			if(authType === "none") {
-				return {};
-			}
-
-			mode = normalizeKey(refs.secretMode.value || getFirstSecretMode(""));
-			schema = getModeSchema(mode);
-			config = {
-				mode: mode
-			};
-
-			jsonField = refs.secretfields.querySelector("[data-secret-json]");
-
-			if(jsonField) {
-				try {
-					payload = JSON.parse(String(jsonField.value || "{}"));
-
-					if(!payload || typeof payload !== "object" || Array.isArray(payload)) {
-						if(validate) {
-							showFeedback(mbText('secret_payload_must_be_a_json_object', 'Secret payload must be a JSON object.'), "error");
-						}
-
-						return null;
-					}
-
-					for(key in payload) {
-						if(Object.prototype.hasOwnProperty.call(payload, key)) {
-							config[key] = payload[key];
-						}
-					}
-				}
-				catch(e) {
-					if(validate) {
-						showFeedback(mbText('secret_payload_must_be_valid_json', 'Secret payload must be valid JSON.'), "error");
-					}
-
-					return null;
-				}
-			}
-
-			fields = refs.secretfields.querySelectorAll("[data-secret-field]");
-
-			for(i = 0; i < fields.length; i++) {
-				key = fields[i].getAttribute("data-secret-field") || "";
-
-				if(!key) {
-					continue;
-				}
-
-				if(fields[i].type === "checkbox") {
-					config[key] = !!fields[i].checked;
-				}
-				else {
-					config[key] = String(fields[i].value || "").trim();
-				}
-			}
-
-			if(mode === "fixed" && refs.keepSecret.checked && String(config.value || "").trim() === "") {
-				config.configured = true;
-				return config;
-			}
-
-			if(validate && !validateSecretConfig(config, schema)) {
-				return null;
-			}
-
-			return config;
-		}
-
-		function validateSecretConfig(config, schema) {
-			var required = getRequiredFields(schema);
-			var i;
-			var key;
-			var value;
-
-			for(i = 0; i < required.length; i++) {
-				key = required[i];
-				value = config[key];
-
-				if(value === undefined || value === null || String(value).trim() === "") {
-					showFeedback("Please fill the required secret field: " + humanizeKey(key) + ".", "error");
-					return false;
-				}
-			}
-
-			return true;
-		}
-
-		function toBool(value, defaultValue) {
-			value = value === undefined ? null : value;
-
-			if(value === null || value === "") {
-				return defaultValue;
-			}
-
-			if(typeof value === "boolean") {
-				return value;
-			}
-
-			if(typeof value === "number") {
-				return value !== 0;
-			}
-
-			return ["1", "true", "yes", "on"].indexOf(String(value).trim().toLowerCase()) !== -1;
-		}
-
-		function saveCurrent() {
-			var id = normalizeKey(refs.id.value);
-			var name = String(refs.name.value || "").trim();
-			var driver = normalizeKey(refs.driver.value);
-			var type = normalizeKey(refs.type.value);
-			var baseUrl = String(refs.baseUrl.value || "").trim();
-			var authType = normalizeKey(refs.authType.value);
-			var authHeaderName = String(refs.authHeaderName.value || "").trim();
-			var timeoutSeconds = String(refs.timeoutSeconds.value || "").trim();
-			var scope = normalizeKey(refs.scope.value || "global");
-			var options = readOptionsJson();
-			var secretConfig = readRenderedSecretConfig(true);
-
-			clearFeedback();
-
-			if(options === null || secretConfig === null) {
-				return;
-			}
-
-			refs.id.value = id;
-			refs.driver.value = driver;
-			refs.type.value = type;
-			refs.scope.value = scope;
-
-			if(!id || !name || !driver || !type) {
-				showFeedback(mbText('connection_id_name_driver_and_type_are_required', 'Connection id, name, driver and type are required.'), "error");
-				return;
-			}
-
-			if(type === "http" && !baseUrl) {
-				showFeedback(mbText('base_url_is_required_for_http_connections', 'Base URL is required for HTTP connections.'), "error");
-				return;
-			}
-
-			callApi({
-				action: "save",
-				id: id,
-				name: name,
-				driver: driver,
-				type: type,
-				baseUrl: baseUrl,
-				authType: authType,
-				authHeaderName: authHeaderName,
-				secretConfig: JSON.stringify(secretConfig),
-				keepSecret: refs.keepSecret.checked ? "1" : "0",
-				timeoutSeconds: timeoutSeconds,
-				scope: scope,
-				enabled: refs.enabled.checked ? "1" : "0",
-				options: options
-			}).then(function(json) {
-				var connection;
-
-				if(!json) {
-					return;
-				}
-
-				connection = json.data && json.data.connection ? json.data.connection : null;
-				showFeedback(mbText('connection_saved', 'Connection saved.'), "success");
-				loadList(connection && connection.id ? connection.id : id);
-			});
-		}
-
-		function removeCurrent() {
-			var id = String(state.selectedId || refs.id.value || "").trim();
-
-			clearFeedback();
-
-			if(!id) {
-				showFeedback(mbText('no_connection_selected', 'No connection selected.'), "error");
-				return;
-			}
-
-			if(!window.confirm(mbText('delete_connection_confirm', "Delete connection '{id}'?", {id}))) {
-				return;
-			}
-
-			callApi({
-				action: "remove",
-				id: id
-			}).then(function(json) {
-				if(!json) {
-					return;
-				}
-
-				showFeedback(mbText('connection_deleted', 'Connection deleted.'), "success");
-				resetForm();
-				loadList();
-			});
-		}
-
-		refs.form.addEventListener("submit", function(e) {
-			e.preventDefault();
-			saveCurrent();
+			columns: [
+				{ key: 'name', label: text('connection'), width: 210, headerMenu: sortOptions([['name', 'name'], ['id', 'id']]), render(value, row) { return cell(gridModule.createCellLabel(value), row.id); } },
+				{ key: 'driverLabel', label: text('driver'), width: 130, headerMenu: sortOptions([['driverLabel', 'driver'], ['type', 'type']]), render(value, row) { return cell(gridModule.createCellPills([value]), row.type); } },
+				{ key: 'baseUrl', label: text('base_url'), width: 250 },
+				{ key: 'authType', label: text('auth'), width: 155, headerMenu: sortOptions([['authType', 'auth_type'], ['authHeaderName', 'auth_header_name']]), render(value, row) { return cell(gridModule.createCellPills([value]), row.authHeaderName); } },
+				{ key: 'authSecretMode', label: text('secret'), width: 210, render(value, row) { return cell(gridModule.createCellPills([value || 'none']), row.authSecretMode === 'fixed' && row.authSecretConfigured ? text('connection_secret_stored') : row.authSecretSummary); } },
+				{ key: 'enabled', label: text('status'), width: 115, render(value) { return gridModule.createStatusPill(text(value ? 'enabled' : 'disabled'), value ? 'enabled' : 'disabled'); } },
+				{ key: 'scope', label: text('scope'), width: 130, visible: false },
+				{ key: 'timeoutSeconds', label: text('timeout_seconds'), width: 140, visible: false }
+			]
 		});
-
-		refs.newBtn.addEventListener("click", function() {
-			clearFeedback();
-			resetForm();
+		grid.events.on('data:loaded', event => {
+			const response = event.result.payload;
+			metadata = { drivers: response.data.drivers, modes: response.data.configValueModes, schemas: response.data.configValueModeSchemas || {} };
+			setPending(pending);
+			meta.textContent = text('settings_group') + ' ' + response.data.group + ' | ' + text('last_update') + ' ' + new Date(response.timestamp).toLocaleString();
 		});
-
-		refs.reloadBtn.addEventListener("click", function() {
-			clearFeedback();
-			loadList(state.selectedId || "");
-		});
-
-		refs.deleteBtn.addEventListener("click", function() {
-			removeCurrent();
-		});
-
-		refs.driver.addEventListener("change", function() {
-			applyDriverDefaults(false);
-		});
-
-		refs.authType.addEventListener("change", function() {
-			updateAuthUi();
-		});
-
-		refs.secretMode.addEventListener("change", function() {
-			renderSecretFields({
-				mode: refs.secretMode.value
-			}, false);
-		});
-
-		refs.keepSecret.addEventListener("change", function() {
-			updateAuthUi();
-		});
-
-		refs.tbody.addEventListener("click", function(e) {
-			var btn = e.target.closest("button[data-action='edit']");
-
-			if(!btn) {
-				return;
+		grid.events.on('data:error', event => {
+			if (event.status === 401 || event.status === 403) {
+				metadata = null;
+				meta.textContent = '';
+				setPending(pending);
+				if (!pending) dialog.close();
 			}
-
-			clearFeedback();
-			fillForm(findConnection(btn.getAttribute("data-id")));
+			setStatus(text('connections_could_not_be_loaded'), true);
 		});
-
-		loadList();
-	}
-
-	if(document.readyState === "loading") {
-		document.addEventListener("DOMContentLoaded", init);
-	}
-	else {
-		init();
+		await grid.init();
+	} catch (error) {
+		setStatus(text('initialization_failed'), true);
+		destroy();
 	}
 })();
 </script>

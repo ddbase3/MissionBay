@@ -125,6 +125,16 @@ Administration displays can test configured provider services. Parser testing is
 
 A successful service test proves that the current connection, driver, model and secret can perform the test operation. It does not prove that an agent or profile points to that service preset.
 
+In the Language models ModularGrid, Test LLM in the row menu opens the shared editor and runs the existing model test. The same editor can test a new or modified configuration before saving. A test uses the current draft through the existing authorized `test` operation and `IAiServiceTester`; it does not persist the service preset. See [administration](administration.md) for the UI and request contract.
+
+Embedding services uses the same grid and editor implementation. Test embedding service runs the existing embedding tester on the saved or edited draft with `ping` and displays the returned vector count, dimensions and metadata. The test does not modify the embedding preset, vector collection or embedding queue. A successful test is not a vector-collection schema validation. Dimensions, batch size, normalization, timeouts and advanced options retain their existing configuration semantics.
+
+Speech-to-text and text-to-speech use the same grid, editor and existing draft-test operation. The STT test creates a realtime session and reports provider, transport, model, encoding, sample rate and expiry, but does not expose its client token or send microphone audio. The TTS test synthesizes `ping` and reports MIME type and audio size without returning audio to the administration UI. Tests do not persist the preset. OpenAI/Mistral driver definitions, defaults, provider-specific option mapping and validation continue to own speech behavior; the grid only configures the presentation and submits the existing fields. See [administration](administration.md) for the UI and request contract.
+
+Image generation and Search use the same grid, editor and draft-test operation. The image editor renders the installed driver's existing schema and filters compatible connections; the search editor uses the existing server-side model requirement and retains all domain and search options. The configured image tester uses its existing bounded icon-generation request and reports image count and metadata. The configured search tester uses its existing fixed query and result/context/timeout overrides and reports answer text, counts and metadata. Tests do not save the preset or return generated image bytes. See [administration](administration.md) for the UI and request contract.
+
+Parser, Vector Store and Vector Search administration use the shared service grid and editor. Parser tests retain the existing resolver, synthetic input, parsed-text preview and temporary-file cleanup; Qdrant vector-store tests retain the existing collection-list check. Neither test saves the draft. Vector Search retains the required collection and existing feature authorization, without a new tester or driver. The supplied package has no vector-search driver definition; installed extensions may provide one through the existing class map. The internal engine values remain hidden in the editor. See [administration](administration.md) for the UI and request contract.
+
 ## Extension
 
 A provider extension normally adds:

@@ -205,7 +205,17 @@ See [docs/component-presets.md](docs/component-presets.md).
 
 ## Connections and configured services
 
-Provider connections live in the `connection` Settings Store group. Service presets reference a connection and a service driver.
+Provider connections live in the `connection` Settings Store group. Service presets reference a connection and a service driver. Provider / Connections uses the shared ModularGrid with infinite scrolling, a ModularDialog editor with the existing dynamic authentication schemas, and per-row edit and delete actions. Connection credentials are exercised through the existing service tests. See [administration](docs/administration.md) and [configured services](docs/configured-services.md).
+
+Provider / Language models uses the same ModularGrid layout and infinite scrolling. The shared dialog retains all model configuration options and supports testing the current draft without saving. The row menu provides edit, test and delete actions using the existing model-test service.
+
+Provider / Embedding services shares the same service-grid implementation with Language models, including the standard toolbar, pills, infinite scrolling and editor. Embedding-specific fields and the existing embedding test (vector count and returned dimensions) remain available without changing the runtime or indexing pipeline.
+
+Provider / Speech-to-text and Text-to-speech use the same service-grid and dialog implementation. The existing OpenAI and Mistral speech fields, driver-specific defaults, advanced options and draft tests are retained. STT tests create a realtime session without exposing its client token; TTS tests report audio size and MIME type without returning the audio. See [administration](docs/administration.md) for the shared request contract and regression commands.
+
+Provider / Image generation and Search services use the same shared service grid and editor. Image generation fields are rendered from the selected driver's schema, and the existing server-side model requirement determines whether a search driver requires a model. Both retain the existing service tester, including its bounded test parameters and support for unsaved configurations. See [administration](docs/administration.md) for details and regression commands.
+
+Parser, Vector Store and Vector Search configuration now complete the provider administration conversion to the shared service grid and editor. Parser and vector-store tests retain their existing execution and result contracts. Vector Search retains its existing driver discovery, collection setting and authorization feature without adding a test operation to the UI. See [administration](docs/administration.md) for details and regression commands.
 
 Current service groups are:
 

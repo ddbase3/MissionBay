@@ -135,13 +135,7 @@ abstract class AbstractServiceConfigDisplay implements IDisplay {
 
 		try {
 			return match($action) {
-				'list' => $this->jsonSuccess([
-					'group' => $this->getSettingsGroup(),
-					'connectionGroup' => $this->getConnectionGroup(),
-					'drivers' => $this->listDriverDefinitions(),
-					'connections' => $this->listConnections(),
-					$this->getListDataKey() => $this->listServices()
-				]),
+				'list' => $this->jsonSuccess($this->buildListResponse()),
 				'save' => $this->jsonSuccess([
 					'group' => $this->getSettingsGroup(),
 					$this->getSingleDataKey() => $this->saveService()
@@ -160,6 +154,86 @@ abstract class AbstractServiceConfigDisplay implements IDisplay {
 		catch(\Throwable $e) {
 			return $this->jsonError('Exception: ' . $e->getMessage());
 		}
+	}
+
+	/**
+	 * Existing full-list response, with an optional bounded grid slice. Search,
+	 * filters and sorting apply to the complete SettingsStore list before slicing.
+	 * The original response and ordering are unchanged without a page parameter.
+	 *
+	 * @return array<string,mixed>
+	 */
+	protected function buildListResponse(): array {
+		$data = [
+			'group' => $this->getSettingsGroup(),
+			'connectionGroup' => $this->getConnectionGroup(),
+			'drivers' => $this->listDriverDefinitions(),
+			'connections' => $this->listConnections(),
+			$this->getListDataKey() => $this->listServices()
+		];
+
+		if($this->request->request('page', null) === null) {
+			return $data;
+		}
+
+		$fields = ['id', 'name', 'connection', 'connectionName', 'connectionType', 'driver', 'driverLabel', 'model'];
+		$numeric = $this->getGridNumericFields();
+		$searchFields = [...$fields, ...$numeric, ...$this->getGridTextFields()];
+		$search = trim((string)$this->request->request('search', ''));
+		$filters = $this->request->request('filters', []);
+		$filters = is_array($filters) ? $filters : [];
+		$rows = array_values(array_filter($data[$this->getListDataKey()], static function(array $row) use ($filters, $search, $searchFields): bool {
+			foreach(['driver', 'connection'] as $key) {
+				if(isset($filters[$key]) && $filters[$key] !== '' && (string)($row[$key] ?? '') !== (string)$filters[$key]) return false;
+			}
+			$status = !$row['enabled'] ? 'disabled' : (!$row['connectionEnabled'] ? 'connection_off' : 'enabled');
+			if(isset($filters['status']) && $filters['status'] !== '' && $filters['status'] !== $status) return false;
+			if($search === '') return true;
+			foreach($searchFields as $key) {
+				if(stripos((string)($row[$key] ?? ''), $search) !== false) return true;
+			}
+			return false;
+		}));
+		$sort = (string)$this->request->request('sort', 'name');
+		if(!in_array($sort, [...$searchFields, 'enabled', 'connectionEnabled'], true)) $sort = 'name';
+		$direction = $this->request->request('direction', 'asc') === 'desc' ? -1 : 1;
+		usort($rows, static function(array $a, array $b) use ($sort, $direction, $numeric): int {
+			$left = $a[$sort] ?? '';
+			$right = $b[$sort] ?? '';
+			if(in_array($sort, $numeric, true)) {
+				$cmp = ($left === '' || $right === '') ? (($left !== '') <=> ($right !== '')) : ((float)$left <=> (float)$right);
+			} elseif(in_array($sort, ['enabled', 'connectionEnabled'], true)) {
+				$cmp = (int)$left <=> (int)$right;
+			} else {
+				$cmp = strcasecmp((string)$left, (string)$right);
+			}
+			return $direction * ($cmp ?: strcmp((string)$a['id'], (string)$b['id']));
+		});
+		$total = count($rows);
+		$page = max(1, (int)$this->request->request('page', 1));
+		$pageSize = max(1, min(200, (int)$this->request->request('pageSize', 50)));
+		$data[$this->getListDataKey()] = $page > (int)ceil($total / $pageSize) ? [] : array_slice($rows, ($page - 1) * $pageSize, $pageSize);
+		$data['total'] = $total;
+		return $data;
+	}
+
+	/**
+	 * Numeric display fields which may be searched and sorted by the grid.
+	 * Concrete displays expose only their own expanded option fields.
+	 *
+	 * @return list<string>
+	 */
+	protected function getGridNumericFields(): array {
+		return [];
+	}
+
+	/**
+	 * Additional textual display fields which may be searched and sorted.
+	 *
+	 * @return list<string>
+	 */
+	protected function getGridTextFields(): array {
+		return [];
 	}
 
 	/**

@@ -1,0 +1,24 @@
+<?php declare(strict_types=1);
+
+namespace Base3\MissionBay\Test\Display\Fixture;
+
+use Base3\CoreFoundation\Api\IClassMap;
+
+/** Small class-map fixture for the real connection and config-value resolvers. */
+final class ConnectionConfigTestClassMap implements IClassMap {
+
+	public function __construct(private array $instances) {}
+
+	public function instantiate(string $class) { return null; }
+	public function instantiateWith(string $class, array $arguments = []) { return null; }
+	public function generate($regenerate = false): void {}
+	public function getApps() { return []; }
+	public function &getInstances(array $criteria = []) { $result = []; return $result; }
+	public function &getInstancesByInterface($interface) { $result = $this->instances[$interface] ?? []; return $result; }
+	public function &getInstancesByAppInterface($app, $interface, $retry = false) { $result = []; return $result; }
+	public function &getInstanceByAppName($app, $name, $retry = false) { $result = null; return $result; }
+	public function getClassByInterfaceName(string $interface, string $name): ?string { return null; }
+	public function &getInstanceByInterfaceName($interface, $name, $retry = false) { $result = null; return $result; }
+	public function &getInstanceByAppInterfaceName($app, $interface, $name, $retry = false) { $result = null; return $result; }
+	public function getPlugins() { return []; }
+}

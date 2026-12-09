@@ -19,7 +19,7 @@ namespace Base3\MissionBay\Display;
 
 use Base3\MissionBay\Feature\VectorSearchConfigFeature;
 
-final class VectorSearchConfigDisplay extends AbstractServiceConfigDisplay {
+final class VectorSearchConfigDisplay extends AbstractServiceConfigGridDisplay {
 
 	private const SETTINGS_GROUP = 'service-vectorsearch';
 	private const CONNECTION_GROUP = 'connection';
@@ -83,6 +83,10 @@ final class VectorSearchConfigDisplay extends AbstractServiceConfigDisplay {
 
 	protected function getMissingModelMessage(): string {
 		return 'Missing vector-search engine.';
+	}
+
+	protected function getGridTextFields(): array {
+		return ['collection'];
 	}
 
 	protected function readSpecificOptions(array $options): array {
