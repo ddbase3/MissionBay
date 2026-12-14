@@ -173,6 +173,23 @@ REGEX;
 			}
 			return;
 		}
+		// Recognize the loop syntax without invalidating older programs that used
+		// "while" as a local identifier in this restricted language.
+		if ($this->peek() === 'while' && $this->peek(1) === '(') {
+			$this->expect('while');
+			$this->expect('(');
+			$condition = count($this->code);
+			$this->expression();
+			$this->expect(')');
+			$endJump = $this->emit('branch', 0);
+			$this->loops[] = ['continue' => $condition, 'breaks' => [], 'scope' => array_key_last($this->scopes)];
+			$this->block();
+			$this->emit('jump', $condition);
+			$end = count($this->code);
+			$this->patch($endJump, $end);
+			$this->finishLoop($end);
+			return;
+		}
 		if ($this->accept('for')) {
 			$this->expect('(');
 			$this->expect('let');

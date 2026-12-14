@@ -72,6 +72,7 @@ final class DefaultRetrievalCollectionDefinition implements IRetrievalCollection
 		return [
 			'text' => [
 				'type' => 'text',
+				'output_schema' => ['type' => 'string'],
 				'index' => true,
 				'params' => [
 					'tokenizer' => 'word',
@@ -83,8 +84,8 @@ final class DefaultRetrievalCollectionDefinition implements IRetrievalCollection
 			'collection_key' => ['type' => 'keyword', 'index' => false],
 			'content_uuid' => ['type' => 'keyword', 'index' => true],
 			'chunktoken' => ['type' => 'keyword', 'index' => true],
-			'chunk_index' => ['type' => 'integer', 'index' => true],
-			'num_chunks' => ['type' => 'integer', 'index' => false]
+			'chunk_index' => ['type' => 'integer', 'index' => true, 'output_schema' => ['type' => 'integer']],
+			'num_chunks' => ['type' => 'integer', 'index' => false, 'output_schema' => ['type' => 'integer']]
 		];
 	}
 

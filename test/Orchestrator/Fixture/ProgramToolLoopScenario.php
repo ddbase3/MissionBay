@@ -125,6 +125,10 @@ final class ProgramToolLoopScenario {
 			['let ids = [10,2,1]; let sorted = ids.sort(); return [ids,sorted];', [[1,10,2],[1,10,2]]],
 			['let ids = [2,"2",1,null,false]; return JSON.stringify(ids.sort());', '[1,2,"2",false,null]'],
 			['let ids = []; return ids.sort();', []],
+			['let i = 0; while (false) { i++; } return i;', 0],
+			['let i = 0; let sum = 0; while (i < 10) { i++; if (i === 2) { continue; } if (i === 5) { break; } sum += i; } return [i,sum];', [5,8]],
+			['let i = 0; let j = 99; let sum = 0; while (i < 2) { i++; let j = 0; while (j < 3) { j++; if (j === 2) { continue; } sum += i*j; } } return [j,sum];', [99,12]],
+			['let while = 4; while += 2; return while;', 6],
 			['return null === {} || [] === 0;', false]
 		] as [$source, $expected]) {
 			$result = $vm->advance($parser->parse($source), new ToolProgramState(), 'language', static fn(): bool => false)['result'];
@@ -184,6 +188,7 @@ final class ProgramToolLoopScenario {
 		self::check(str_contains($diagnostic, 'non-identifier key omitted') && str_contains($diagnostic, '"status", "output"') && !str_contains($diagnostic, 'fixture-private-value') && !str_contains($diagnostic, 'private arbitrary key') && !str_contains($diagnostic, 'private-key-') && strlen($diagnostic) < 400, 'Property diagnostic exposed values or unbounded keys.');
 		foreach ([
 			'let i = 0; for (let n = 0; true; n++) { i++; } return i;',
+			'while (true) {} return null;',
 			'return [' . implode(',', array_fill(0, 2000, '0')) . '].map(x => x + 1);',
 			'let a = [' . implode(',', range(999, 0)) . ']; return a.sort();'
 		] as $source) {
@@ -199,6 +204,11 @@ final class ProgramToolLoopScenario {
 		try { $vm->advance($parser->parse('return [1,2,3,4,5].map(x => x+1);'), $state, 'language', static function() use (&$ticks): bool { return ++$ticks > 20; }); }
 		catch (\RuntimeException $e) { $rejected = str_contains($e->getMessage(), 'cancelled'); }
 		self::check($rejected, 'Callback execution ignored cancellation.');
+		$ticks = 0;
+		$rejected = false;
+		try { $vm->advance($parser->parse('while (true) {} return null;'), new ToolProgramState(), 'language', static function() use (&$ticks): bool { return ++$ticks > 20; }); }
+		catch (\RuntimeException $e) { $rejected = str_contains($e->getMessage(), 'cancelled'); }
+		self::check($rejected, 'While execution ignored cancellation.');
 	}
 
 	/** @return array<int,array<string,mixed>> */
@@ -648,26 +658,29 @@ final class ProgramToolLoopScenario {
 			$run = self::runTurn($orchestrator, $tool, self::startModel($source));
 			self::check(self::result($run)['status'] === 'failed' && $tool->reads === 0 && $tool->mutation->getCallCount() === 0, 'Expanded language bypassed whole-program preflight.');
 		}
-		// The classic loop, pure array operations, truthiness and templates survive two HITL pauses.
-		foreach ([AgentInteractionResponse::DECISION_APPROVE, AgentInteractionResponse::DECISION_DENY] as $decision) {
-			[$tool, $orchestrator, $resume] = self::harness(true);
-			$source = 'let r = tools.read_records({}); if (r.status !== "success" || !r.output) { return null; } let ids = r.output.items.filter(x => x > 0).map(x => x); let done = []; for (let i = 0; i < ids.length; i++) { let id = ids[i]; let result = tools.update_record({id:id,title:`reviewed-${id}`}); if (result.status === "success") { done.push(id); } } return {done:done,all:ids.every(x => done.includes(x)),summary:`Done: ${done.length}`};';
-			$model = self::startModel($source, false);
-			$run = self::runTurn($orchestrator, $tool, $model);
-			$instruction = json_encode($model->getMessageSets()[0], JSON_THROW_ON_ERROR);
-			self::check(str_contains($instruction, 'HITL is solely the orchestrator') && str_contains($instruction, 'never conversational approval'), 'Approval responsibility not conveyed to the native program model.');
-			self::check($run->isSuspended() && $tool->reads === 1 && $tool->mutation->getCallCount() === 0, 'First classic-loop mutation did not suspend.');
-			for ($i = 0; $i < 2; $i++) {
-				$prepared = $resume->prepare(new AgentResume($run->getResumeHandle(), [new AgentInteractionResponse($run->getInteractionRequests()[0]->getId(), $decision)]));
-				self::check($prepared->getSuspension()->getState()['program_state']['version'] === ToolProgram::VERSION, 'New language version not persisted.');
-				$run = self::runTurn($orchestrator, $tool, new AgentSelectedNativeQueueModel($i === 0 ? [] : [self::terminal()]), $prepared);
-				self::check($tool->reads === 1 && $tool->mutation->getCallCount() === ($decision === AgentInteractionResponse::DECISION_APPROVE ? $i+1 : 0), 'Classic-loop resume replayed or bypassed an action.');
-				self::check($i === 0 ? $run->isSuspended() : $run->isCompleted(), 'Unexpected classic-loop resume state.');
+		// Both loop forms, pure array operations, truthiness and templates survive two HITL pauses.
+		foreach ([false, true] as $whileLoop) {
+			foreach ([AgentInteractionResponse::DECISION_APPROVE, AgentInteractionResponse::DECISION_DENY] as $decision) {
+				[$tool, $orchestrator, $resume] = self::harness(true);
+				$source = 'let r = tools.read_records({}); if (r.status !== "success" || !r.output) { return null; } let ids = r.output.items.filter(x => x > 0).map(x => x); let done = []; for (let i = 0; i < ids.length; i++) { let id = ids[i]; let result = tools.update_record({id:id,title:`reviewed-${id}`}); if (result.status === "success") { done.push(id); } } return {done:done,all:ids.every(x => done.includes(x)),summary:`Done: ${done.length}`};';
+				if ($whileLoop) $source = str_replace('for (let i = 0; i < ids.length; i++) { let id = ids[i];', 'let i = 0; while (i < ids.length) { let id = ids[i]; i++;', $source);
+				$model = self::startModel($source, false);
+				$run = self::runTurn($orchestrator, $tool, $model);
+				$instruction = json_encode($model->getMessageSets()[0], JSON_THROW_ON_ERROR);
+				self::check(str_contains($instruction, 'HITL is solely the orchestrator') && str_contains($instruction, 'never conversational approval'), 'Approval responsibility not conveyed to the native program model.');
+				self::check($run->isSuspended() && $tool->reads === 1 && $tool->mutation->getCallCount() === 0, 'First classic-loop mutation did not suspend.');
+				for ($i = 0; $i < 2; $i++) {
+					$prepared = $resume->prepare(new AgentResume($run->getResumeHandle(), [new AgentInteractionResponse($run->getInteractionRequests()[0]->getId(), $decision)]));
+					self::check($prepared->getSuspension()->getState()['program_state']['version'] === ToolProgram::VERSION, 'New language version not persisted.');
+					$run = self::runTurn($orchestrator, $tool, new AgentSelectedNativeQueueModel($i === 0 ? [] : [self::terminal()]), $prepared);
+					self::check($tool->reads === 1 && $tool->mutation->getCallCount() === ($decision === AgentInteractionResponse::DECISION_APPROVE ? $i+1 : 0), 'Classic-loop resume replayed or bypassed an action.');
+					self::check($i === 0 ? $run->isSuspended() : $run->isCompleted(), 'Unexpected classic-loop resume state.');
+				}
+				$result = (array)self::result($run)['result'];
+				$approved = $decision === AgentInteractionResponse::DECISION_APPROVE;
+				self::check($result['done'] === ($approved ? [42,43] : []) && $result['all'] === $approved && $result['summary'] === ($approved ? 'Done: 2' : 'Done: 0'), 'Expanded-language approval/denial result differs.');
+				self::check(!$approved || $tool->mutation->getLastArguments()['title'] === 'reviewed-43', 'Template argument was lost on resume.');
 			}
-			$result = (array)self::result($run)['result'];
-			$approved = $decision === AgentInteractionResponse::DECISION_APPROVE;
-			self::check($result['done'] === ($approved ? [42,43] : []) && $result['all'] === $approved && $result['summary'] === ($approved ? 'Done: 2' : 'Done: 0'), 'Expanded-language approval/denial result differs.');
-			self::check(!$approved || $tool->mutation->getLastArguments()['title'] === 'reviewed-43', 'Template argument was lost on resume.');
 		}
 		// A prior language continuation cannot be resumed at incompatible VM instruction positions.
 		[$tool, $orchestrator, $resume] = self::harness(true);

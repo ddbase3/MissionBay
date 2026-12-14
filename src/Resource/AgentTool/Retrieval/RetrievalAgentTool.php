@@ -27,6 +27,7 @@ use Base3\AssistantFoundation\Api\IRetrievalIndexInspector;
 use Base3\AssistantFoundation\Dto\RetrievalHit;
 use Base3\AssistantFoundation\Dto\RetrievalSearchRequest;
 use Base3\CoreFoundation\Api\ISchemaProvider;
+use Base3\CoreFoundation\Api\IOutputSchemaProvider;
 use Base3\CoreFoundation\Logger\Api\ILogger;
 use Base3\MissionBay\Agent\AgentNodeDock;
 use Base3\MissionBay\Api\IAgentConfigValueResolver;
@@ -39,7 +40,7 @@ use Base3\MissionBay\Retrieval\PhoneticTextMaterializer;
  * Domain-specific collection schemas, mandatory filters, filter exposure, and
  * result projection remain outside this generic tool.
  */
-final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTool, ISchemaProvider {
+final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTool, ISchemaProvider, IOutputSchemaProvider {
 
 	private int $limit = 5;
 	private int $candidateLimit = 20;
@@ -188,7 +189,7 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 				'requiresApproval' => false,
 				'function' => [
 					'name' => 'retrieval_search',
-					'description' => 'Searches indexed content for factual content questions, explanations, passage discovery, and grounded summaries. Use retrieval_search whenever the user asks to find content by meaning, topic, wording, phrase, phonetics, or exact text. Do not replace a requested content search with retrieval_browse. Preserve the user\'s core topical intent in query; when metadata filters already encode the scope, query should describe what to find rather than repeat the scope name. When an exact filter identifier is already known from the user or trusted context, pass that exact value unchanged and never broaden the requested scope by substituting a parent or ancestor identifier. When the answer or summary may span more than one chunk, use retrieval_search to find relevant anchor chunks, then call retrieval_context with selected hits to load their preceding and following chunks before answering. Search additional aspects when the first anchors do not cover the requested subject. Use auto when no search strategy is requested. If the user explicitly requests semantic, lexical/BM25/full-text, phonetic, or exact search, set mode to semantic, lexical, phonetic, or exact accordingly. Use phrases for ordered multi-token phrases: in phonetic mode they are matched after phonetic normalization; in all other modes they are matched in the normal text index. Use required_terms for required terms and excluded_terms for exclusions. If retrieval_search returns hits, treat them as retrieval evidence and summarize the relevant hit contents when the user asks for details. Do not describe a non-empty result set as no results; distinguish partial or indirect evidence from an empty result set. Use only metadata filters exposed by this schema; if a requested filter is unavailable, do not claim it was applied and do not silently substitute an unfiltered search. If filtering is required but field semantics, identifier kinds, or value shapes are unclear, call retrieval_filter_help before searching. Never guess a filter field, identifier kind, or value.',
+					'description' => 'Searches indexed content for factual content questions, explanations, passage discovery, and grounded summaries. Use retrieval_search whenever the user asks to find content by meaning, topic, wording, phrase, phonetics, or exact text. Do not replace a requested content search with retrieval_browse. Preserve the user\'s core topical intent in query; when metadata filters already encode the scope, query should describe what to find rather than repeat the scope name. When an exact filter identifier is already known from the user or trusted context, pass that exact value unchanged and never broaden the requested scope by substituting a parent or ancestor identifier. When the answer or summary may span more than one chunk, use retrieval_search to find relevant anchor chunks, then call retrieval_context with selected hits to load their preceding and following chunks before answering. Search additional aspects when the first anchors do not cover the requested subject. Use auto when no search strategy is requested. If the user explicitly requests semantic, lexical/BM25/full-text, phonetic, or exact search, set mode to semantic, lexical, phonetic, or exact accordingly. Use phrases for ordered multi-token phrases: in phonetic mode they are matched after phonetic normalization; in all other modes they are matched in the normal text index. Use required_terms for required terms and excluded_terms for exclusions. If retrieval_search returns hits, treat them as retrieval evidence and summarize the relevant hit contents when the user asks for details. Do not describe a non-empty result set as no results; distinguish partial or indirect evidence from an empty result set. Use only metadata filters exposed by this schema; if a requested filter is unavailable, do not claim it was applied and do not silently substitute an unfiltered search. If filtering is required but field semantics, identifier kinds, or value shapes are unclear, call retrieval_filter_help before searching. Never guess a filter field, identifier kind, or value. For domain tools, use native identifiers from context or constrain retrieval using exact identifiers from a live domain query. Never use retrieval_ref as a domain entry identifier.',
 					'parameters' => $this->getSearchToolParameters()
 				]
 			],
@@ -270,13 +271,54 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 	}
 
 	public function callTool(string $toolName, array $arguments, IAgentContext $context): array {
-		return match($toolName) {
+		$out = match($toolName) {
 			'retrieval_search' => $this->callSearch($arguments),
 			'retrieval_browse' => $this->callBrowse($arguments),
 			'retrieval_context' => $this->callContext($arguments),
 			'retrieval_filter_help' => $this->callFilterHelp(),
 			default => throw new \InvalidArgumentException("Unsupported tool: {$toolName}")
 		};
+		return ['ok' => !isset($out['error'])] + $out;
+	}
+
+	/** Explicit result contracts also make the four operations eligible for Program Tool Loop. */
+	public function getOutputSchemas(): array {
+		$string = ['type' => 'string'];
+		$integer = ['type' => 'integer'];
+		$list = static fn(array $item): array => ['type' => 'array', 'items' => $item];
+		$object = static fn(array $properties, array $required): array => ['type' => 'object', 'properties' => $properties, 'required' => $required, 'additionalProperties' => false];
+		$success = static fn(array $properties, array $required): array => $object(['ok' => ['const' => true]] + $properties, ['ok', ...$required]);
+		$error = $object(['ok' => ['const' => false], 'error' => $string], ['ok', 'error']);
+		$wrap = static fn(array $schema): array => ['anyOf' => [$schema, $error]];
+		$payload = $this->collectionDefinition->getPayloadSchema($this->collectionKey);
+		$context = [];
+		foreach ($this->collectionDefinition->getAgentContextFields($this->collectionKey) as $field) {
+			$definition = $payload[$field] ?? [];
+			if (is_array($definition['output_schema'] ?? null)) {
+				$context[$field] = $definition['output_schema'];
+				continue;
+			}
+			// Backend types do not specify cardinality. A collection can explicitly
+			// declare its native scalar/list shape via output_schema.
+			$scalar = match ($definition['type'] ?? '') {
+				'integer' => $integer,
+				'float', 'number' => ['type' => 'number'],
+				'bool', 'boolean' => ['type' => 'boolean'],
+				'keyword', 'text', 'datetime', 'uuid' => $string,
+				default => ['type' => ['string', 'integer', 'number', 'boolean', 'object']]
+			};
+			$context[$field] = ['anyOf' => [$scalar, $list($scalar), ['type' => 'null']]];
+		}
+		$hit = $object(['retrieval_ref' => $string, 'context' => $object($context, []), 'score' => ['type' => 'number']], ['retrieval_ref', 'context']);
+		$offset = ['type' => ['integer', 'string', 'null']];
+		$example = $object(['field' => $string, 'operator' => $string, 'value' => ['type' => ['string', 'integer', 'number', 'boolean', 'array', 'object', 'null']]], ['field', 'operator', 'value']);
+		$filter = $object(['field' => $string, 'type' => $string, 'operators' => $list($string), 'description' => $string, 'value_description' => $string, 'examples' => $list($example)], ['field', 'type', 'operators']);
+		return [
+			'retrieval_search' => $wrap($success(['query' => $string, 'mode' => $string, 'channels' => $list($string), 'results' => $list($hit)], ['query', 'mode', 'channels', 'results'])),
+			'retrieval_browse' => $wrap($success(['offset' => $offset, 'returned' => $integer, 'has_more' => ['type' => 'boolean'], 'next_offset' => $offset, 'results' => $list($hit), 'guidance' => $string], ['offset', 'returned', 'has_more', 'next_offset', 'results'])),
+			'retrieval_context' => $wrap($success(['retrieval_ref' => $string, 'chunks' => $list($hit)], ['retrieval_ref', 'chunks'])),
+			'retrieval_filter_help' => $wrap($success(['collection_key' => $string, 'filters' => $list($filter), 'guidance' => $list($string)], ['collection_key', 'filters', 'guidance']))
+		];
 	}
 
 	private function callSearch(array $arguments): array {
