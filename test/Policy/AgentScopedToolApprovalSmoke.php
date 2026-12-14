@@ -58,4 +58,19 @@ $context->setVar(AgentToolLoopContextKeys::TOOL_DEFINITIONS, [$definition]);
 unset($configurations->agents['test-agent']['tool_approval_grants']['external_mcp__write']);
 checkGrant($policy->evaluate($action, $context)->getDecision() === AgentActionDecision::DECISION_REQUIRE_APPROVAL, 'Revocation did not restore approval requirement.');
 
+
+// A dynamic dispatcher must never inherit a broad grant, even when its
+// public contract fingerprint is intentionally constant.
+$publicExecute = (new \Base3\MissionBay\Mcp\McpToolDefinitionMapper())->getPublicTools()[1];
+$dynamic = (new \Base3\MissionBay\Mcp\Client\McpRemoteToolDefinitionMapper())->toAgentTool($publicExecute);
+$dynamicAction = new AgentAction('dynamic-1', AgentAction::TYPE_TOOL_CALL, 'missionbay_execute', ['tool' => 'change_record']);
+$context->setVar(AgentToolLoopContextKeys::TOOL_DEFINITIONS, [$dynamic]);
+$configurations->agents['test-agent']['tool_approval_grants']['missionbay_execute'] = [
+	'scope' => 'agent', 'fingerprint' => $fp->createToolDefinitionFingerprint($dynamic)
+];
+$decision = $policy->evaluate($dynamicAction, $context);
+checkGrant(($dynamic['approvalReusable'] ?? true) === false, 'Remote dynamic approval opt-out was lost.');
+checkGrant($decision->getDecision() === AgentActionDecision::DECISION_REQUIRE_APPROVAL, 'Dynamic dispatcher inherited a permanent grant.');
+checkGrant(!isset($decision->getMetadata()['tool_definition_fingerprint']), 'Dynamic dispatcher offered a reusable fingerprint.');
+
 echo "Agent-scoped action policy approval and revocation: OK\n";

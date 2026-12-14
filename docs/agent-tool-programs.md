@@ -85,6 +85,10 @@ The existing server-side suspension snapshot retains the program, contract finge
 
 The parent `missionbay_execute_program` is logged via the normal tool-started and tool-finished or tool-failed events. Exploration results include a separate `execution.catalog_operations` count and, after successful selection, `selected_tool_names`. Searches do not count as concrete domain calls. Its `arguments.program` holds the source, its result holds the return value or partial failure summary. Concrete configured-tool events and action audit entries carry `program_call_id` and `program_step` correlation. A suspended program remains pending until resumed; abandonment follows the existing suspension/log lifecycle. No new log table or retention policy is introduced.
 
+## MCP use of the shared interpreter
+
+The inbound MCP server uses the same parser, interpreter, state, contract validation and syntax reference. It is not an agent orchestrator: it accepts only explicitly read-only program functions, requires current full-discovery fingerprints, does not support catalog operations or suspended continuations, and calls the existing configured tool wrappers. MCP single calls retain client-owned approval. See [mcp.md](mcp.md) for the public contracts and transport-specific limits.
+
 ## Interpreter limits
 
 | Limit | Value |

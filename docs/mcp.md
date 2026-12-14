@@ -1,10 +1,10 @@
-# MissionBay MCP Server v1
+# MissionBay MCP Server v2: Code Mode
 
-MissionBay provides a profile-based inbound MCP server for exposing selected agent tools, resources and prompts to MCP clients.
+MissionBay provides a profile-based inbound MCP server with two stable public tools for discovering and executing the currently configured functions. Resources and prompts remain available through the existing catalogs.
 
 This document covers the inbound server endpoint. The outbound remote MCP client resource is documented in [mcp-client-agent-resource.md](mcp-client-agent-resource.md).
 
-This document describes the v1 boundary. OAuth, additional domain-specific resources/tools and native SSE-based elicitation are intentionally outside this MCP server completion step.
+This is a replacement of the previous directly exposed function list, not an additional server or profile type. The endpoint, profile IDs, credential service IDs and authentication configuration are unchanged. Existing clients that imported v1 function definitions must refresh their integration once; later profile changes do not change the public tool definitions.
 
 ## Endpoint
 
@@ -60,7 +60,7 @@ Not supported:
 GET text/event-stream
 ```
 
-`GET`, `DELETE` and other non-POST methods are rejected with `405 Method Not Allowed`. This server does not provide SSE streaming in v1.
+`GET`, `DELETE` and other non-POST methods are rejected with `405 Method Not Allowed`. This server does not provide SSE streaming.
 
 Clients send the normal MCP headers plus one enabled authentication form. Fixed and personal Bearer access both use `Authorization: Bearer ...`. KeyHarbor HMAC access additionally sends:
 
@@ -90,84 +90,93 @@ prompts/list
 prompts/get
 ```
 
-Notifications are accepted with HTTP `202` and an empty body. `notifications/cancelled` is explicitly accepted and logged so clients can cancel outstanding work without causing protocol errors. The synchronous v1 server does not interrupt already-running PHP tool code.
+Notifications are accepted with HTTP `202` and an empty body. `notifications/cancelled` is explicitly accepted and logged so clients can cancel outstanding work without causing protocol errors. The synchronous server does not interrupt already-running PHP tool code.
 
-## Tools
+## Stable public tools
 
-Tools are resolved from the presets configured in the MCP profile. MissionBay maps `IAgentTool` definitions to MCP tool definitions.
+`tools/list` returns exactly two definitions for every authorized enabled MCP profile. It does not instantiate the profile tools. `tools.listChanged=false` is intentional: changing a profile, preset or concrete function contract does not change these public definitions. `tools/call` accepts only these two names. Concrete functions are not directly registered as public MCP tools.
 
-`tools/list` supports `cursor` and may return `nextCursor`.
+| Public name | Purpose |
+| --- | --- |
+| `missionbay_search_tools` | Discover the effective functions and obtain their actual contracts. |
+| `missionbay_execute` | Invoke one function or execute a bounded read-only program. |
 
-MissionBay exposes the four standard MCP safety annotations for every tool:
+Every search and execution request loads the enabled profile and materializes its current presets through the existing component-preset materializer. The catalog exists only for that request. No separate selection, session, profile mode, tool registry or persisted function list is required. Discovery does not grant authorization. Duplicate effective function names are rejected rather than resolved by order.
 
-```text
-readOnlyHint
-destructiveHint
-idempotentHint
-openWorldHint
-```
+### Discovery
 
-Explicit boolean values from the MissionBay tool definition are preserved. Top-level MissionBay annotations are mapped to the MCP `annotations` object. Missing values are completed conservatively:
+Call `missionbay_search_tools` with the following arguments. All are optional.
 
-```text
-explicit readOnlyHint=true
-  destructiveHint=false when unspecified
-  idempotentHint=true when unspecified
-  openWorldHint=true when unspecified
+| Argument | Meaning |
+| --- | --- |
+| `query` | Lexical search using the existing capability ranker; up to 512 UTF-8 bytes. |
+| `names` | Up to 25 exact names instead of `query`. Unknown names are omitted. |
+| `detail` | `summary` (default) or `full`. |
+| `limit` | 1 to 25, default 8. |
+| `offset` | Nonnegative offset, default 0. |
 
-readOnlyHint missing or false
-  readOnlyHint=false
-  destructiveHint=true when unspecified
-  idempotentHint=false when unspecified
-  openWorldHint=true when unspecified
-```
+Omit both `query` and `names` to enumerate the catalog in name order. Use the same query, detail and limit with the returned `nextOffset` to continue. Pages reflect the current profile; a concurrent profile change can change the ordering or contents. Summary records include names, descriptions and mapped safety annotations. Full records include the declared input and output schemas where present, `fingerprint`, `programCallable` and the response's shared `programming` guide. A missing schema is not invented. Use exact names and `detail=full` before executing. Discovery results are capped at 64 KiB of compact JSON; use smaller pages if needed.
 
-A contradictory explicit combination is preserved so the client can apply its own stricter policy.
-
-MissionBay does not expose an additional confirmation tool. The MCP client or host decides whether user approval is required before `tools/call`, based on these annotations and its own security policy.
-
-## Structured tool output
-
-Tool results include MCP text content. Object-like PHP results are also returned as `structuredContent`.
+Example JSON-RPC request (search only, no domain action):
 
 ```json
 {
-	"content": [
-		{
-			"type": "text",
-			"text": "..."
+	"jsonrpc": "2.0",
+	"id": 1,
+	"method": "tools/call",
+	"params": {
+		"name": "missionbay_search_tools",
+		"arguments": {
+			"query": "current time",
+			"detail": "full",
+			"limit": 5
 		}
-	],
-	"structuredContent": {
-		"ok": true
 	}
 }
 ```
 
-Output schemas can be provided through `Base3\CoreFoundation\Api\IOutputSchemaProvider`.
+The `fingerprint` is a SHA-256 identifier of the concrete definition, resolved declared schemas, configured source identity and implementation, including explicit target fingerprints supplied by a tool. It is not a permission, an approval, a signature or a guarantee that domain state or every opaque configuration value is unchanged. Every execution compares it against the current catalog. A removed function or changed contract is rejected; search again and rebuild the call.
 
-## Tool authorization and approval ownership
+### Execute one function
 
-The inbound MCP endpoint uses a client-authorized execution model.
+Send `missionbay_execute` with exactly `tool`, `arguments` and `fingerprint`. The arguments are the actual object accepted by the discovered function. The following illustrates the envelope; substitute an exact discovered name and its actual fingerprint and arguments.
 
-```text
-MCP client or host
-  -> evaluates tool annotations
-  -> obtains user approval when required
-  -> sends tools/call
-
-MissionBay MCP server
-  -> loads the selected MCP profile
-  -> accepts an enabled fixed token or authorizes the profile service through CredentialFoundation
-  -> verifies that the requested tool belongs to that profile
-  -> executes the authorized tools/call directly
+```json
+{
+	"tool": "exact_name",
+	"arguments": {},
+	"fingerprint": "<64 lowercase hex characters from full discovery>"
+}
 ```
 
-The server does not create a second pending confirmation and does not expose `missionbay_confirm_action`. This avoids duplicate human-in-the-loop dialogs and keeps the endpoint interoperable with standard MCP clients.
+Both execution forms use the same catalog invocation method and configured tool wrappers, including the existing audit boundary. Declared input and output schemas are checked with the existing contract validator. A function without a declared schema remains individually callable; it is not automatically eligible for programs. A successful response contains `structuredContent.result` and equivalent JSON in text content. The single-function result is bounded to 1 MiB of compact JSON. This is a result-size limit, not a limit on the bytes the function can allocate before returning or on the encoded MCP envelope. If output validation or the deadline fails after execution, the operation may already have taken effect. Do not retry blindly.
 
-Server-side security remains mandatory. A credential only receives profiles explicitly granted through CredentialFoundation, and every profile only exposes its configured tools. Fixed profile tokens remain available for technical compatibility. Personal credentials establish the BASE3 user identity through access control before the profile grant is checked.
+### Execute a read-only program
 
-`IConfirmableAgentTool` remains available for direct in-process callers. It is not part of the inbound MCP execution path. The policy-controlled MissionBay agent harness continues to use action policies and mutation commit guards for its own local tool execution.
+Send exactly `program` and `fingerprints`. The latter maps every statically referenced concrete function name to its current full-search fingerprint; it must contain no extra or missing names. A pure calculation uses an empty object. Only functions with explicit read-only semantics and supported declared input/output contracts are eligible (`programCallable=true`). Functions marked as mutating, requiring approval, or lacking sufficient contracts are rejected before execution even when referenced in an unreachable branch. The existing restricted JavaScript parser, interpreter, state and contract validator are used directly. No unrestricted JavaScript, PHP evaluation, dynamic function names or separate code runtime is provided.
+
+```json
+{
+	"program": "let r = tools[\"exact_name\"]({}); if (r.status !== \"success\") { return {error: r.error_code}; } return r.output;",
+	"fingerprints": {
+		"exact_name": "<64 lowercase hex characters from full discovery>"
+	}
+}
+```
+
+The language guide is available in full discovery and `missionbay://docs/programming`. Unlike the internal Program Tool Loop, MCP programs cannot use `catalog.search` or `catalog.select`, cannot suspend for approval, and cannot perform writes. Use the separate public discovery tool and individually approved mutation calls instead. Check the concrete result's technical `status` and then its declared domain output. A completed program can report failed child calls; `structuredContent.execution` contains `calls`, `successful` and `failed` counts. A program failure is not a transaction rollback.
+
+The common interpreter limits are documented in [agent-tool-programs.md](agent-tool-programs.md): source 64 KiB, syntax nesting 16, 10,000 instructions, 100 concrete calls, 2 MiB VM state, 8 MiB cumulative tool results, 256 MiB state processing work, 64 KiB returned value. Search and execution also have a 20-second monotonic request budget including profile materialization. It is checked at defined boundaries, not a preemptive hard timeout of PHP domain code. A host must enforce its own request/worker limits, downstream timeouts and concurrency controls. Profile and credential changes are effective for newly authorized requests; this is not cancellation of an already running call.
+
+### Authorization and approval
+
+The existing client-authorized execution model remains: the endpoint authenticates each request, authorizes the profile credential service and restricts execution to its effective configured functions. Domain authorization inside each concrete tool remains mandatory. The MCP client owns user review and approval; no additional pending confirmation, server-side approval store or alternate authorization system is introduced.
+
+The public search tool is marked read-only and idempotent, with `openWorldHint=true` because materialization may query external providers. The public execute tool is conservatively marked write-capable, destructive, non-idempotent and open-world. Concrete mapped hints are visible in discovery, but cannot change the generic tool's registration. The client must not reuse a blanket approval of `missionbay_execute` for arbitrary later operations. It must obtain explicit approval for each write-capable or unknown action, showing the concrete target and arguments. Clients that cannot enforce this must use profiles limited to trusted read-only operations. This is an external-client requirement, not a new server-side grant mechanism.
+
+MissionBay's own outbound MCP adapter preserves the server's `_meta["missionbay/approvalReusable"] = false` declaration. The existing mutation-approval policy then omits a reusable definition fingerprint and requires an exact-action approval even if an old reusable grant for the generic tool exists. Other MCP tools retain their existing policy behavior. Third-party clients may ignore this extension: do not claim that generic approvals are universally prevented by MCP. Explicitly read-only declarations must be accurate; annotations do not independently prove a tool has no side effects.
+
+`IConfirmableAgentTool` remains available to direct in-process callers. It is not part of inbound MCP. Internal agent execution retains its existing action-policy and commit-guard stages, including its own program approval and resume lifecycle.
 
 ## Resources
 
@@ -191,9 +200,14 @@ Current built-in resources include:
 
 ```text
 missionbay://profile/<profile-id>
+missionbay://docs/usage
+missionbay://docs/programming
+missionbay://docs/examples
 generalinfo://topics
 generalinfo://topic/<topic>
 ```
+
+`initialize.instructions` and the public tool descriptions contain the essential usage instructions. Resources are supplementary: a client that supports only tools can obtain the programming guide through full discovery. The language reference is shared with the internal interpreter.
 
 Current built-in resource templates include:
 
@@ -244,7 +258,7 @@ The ILIAS endpoint registers `Base3IliasLab\Resource\IliasContextResourceProvide
 
 ## Security notes
 
-Implemented in v1:
+Implemented:
 
 ```text
 optional fixed profile Bearer token
@@ -258,14 +272,16 @@ max request body size
 audit logging for MCP calls
 ping support
 cancellation notification acceptance
-tool annotations for read-only and write-capable tools
+stable public tool annotations and discovered concrete contracts
+request-local discovery and execution with contract fingerprints
+read-only bounded programs using the existing interpreter
 client-owned approval before tools/call
 no server-side pending confirmation tool
 no SSE endpoint
-read-only functions remain direct in mixed read/write tools
+concrete single calls remain available in mixed read/write profiles
 ```
 
-Intentionally outside v1:
+Not implemented:
 
 ```text
 OAuth client registration
@@ -278,13 +294,13 @@ additional domain-specific resources and tools
 
 ## Pagination
 
-List methods use simple numeric cursors. A first request may omit `cursor`; a response with `nextCursor` can be passed into the next list request.
+MCP list methods use simple numeric cursors. `tools/list` has only two entries and does not need multiple pages. Resources, resource templates and prompts retain their existing pagination. The separate function discovery tool uses `offset` and `nextOffset`, not MCP cursors.
 
 ```json
 {
 	"jsonrpc": "2.0",
 	"id": 1,
-	"method": "tools/list",
+	"method": "resources/list",
 	"params": {
 		"cursor": "50"
 	}
@@ -293,6 +309,6 @@ List methods use simple numeric cursors. A first request may omit `cursor`; a re
 
 ## Runtime test
 
-Use the MCP profile and Agent Component Preset administration test actions for runtime verification. These paths use the same catalogs, configured wrappers, security policy, and audit boundary as production requests.
+Use the existing profile and Agent Component Preset administration test actions for component verification. For end-to-end MCP acceptance, connect a real client to the authorized endpoint, import the two public tools, add and remove a preset without reconnecting, and verify discovery and execution against the same connection. Test updated schemas, credential revocation, client approval, timeouts, concurrent requests and host rollback. `test/Mcp/McpClientAuthorizedExecutionTest.php` exercises the code-mode scenario through the actual endpoint/handler with test fixtures; `test/Orchestrator/ProgramToolLoopTest.php` covers the internal program loop. These local tests do not establish live provider or concurrent production behavior.
 
 The legacy `scripts/mcp-smoke.sh` path is intentionally disabled and contains no request logic.

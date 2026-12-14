@@ -35,6 +35,8 @@ use PHPUnit\Framework\TestCase;
 
 final class ClientAuthorizedToolTestDouble implements IAgentTool, IConfirmableAgentTool {
 
+	public string $readDescription = 'Lists plugins.';
+	public bool $invalidRead = false;
 	private int $callCount = 0;
 	private int $confirmationRequestCount = 0;
 
@@ -48,9 +50,10 @@ final class ClientAuthorizedToolTestDouble implements IAgentTool, IConfirmableAg
 				'type' => 'function',
 				'label' => 'List plugins',
 				'readOnlyHint' => true,
+				'outputSchema' => ['type' => 'object', 'properties' => ['plugins' => ['type' => 'array', 'items' => ['type' => 'string']]], 'required' => ['plugins']],
 				'function' => [
 					'name' => 'list_plugins',
-					'description' => 'Lists plugins.',
+					'description' => $this->readDescription,
 					'parameters' => ['type' => 'object', 'properties' => []]
 				]
 			],
@@ -59,6 +62,7 @@ final class ClientAuthorizedToolTestDouble implements IAgentTool, IConfirmableAg
 				'label' => 'Set plugin state',
 				'readOnlyHint' => false,
 				'mutation' => true,
+				'outputSchema' => ['type' => 'object', 'properties' => ['ok' => ['type' => 'boolean'], 'plugin' => ['type' => 'string'], 'state' => ['type' => 'string']], 'required' => ['ok', 'plugin', 'state']],
 				'requiresApproval' => true,
 				'function' => [
 					'name' => 'set_plugin_state',
@@ -80,7 +84,7 @@ final class ClientAuthorizedToolTestDouble implements IAgentTool, IConfirmableAg
 		$this->callCount++;
 
 		if($name === 'list_plugins') {
-			return ['plugins' => []];
+			return ['plugins' => $this->invalidRead ? 123 : ['one', 'two']];
 		}
 
 		if($name === 'set_plugin_state') {

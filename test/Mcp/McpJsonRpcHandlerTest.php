@@ -50,6 +50,8 @@ final class McpJsonRpcHandlerTest extends TestCase {
 		$default = $handler->handle(['id' => 1, 'method' => 'initialize'], 'profile');
 		$this->assertSame('2025-11-25', $default['result']['protocolVersion']);
 		$this->assertSame('MissionBay MCP', $default['result']['serverInfo']['name']);
+		$this->assertSame('2.0.0', $default['result']['serverInfo']['version']);
+		$this->assertStringContainsString('missionbay_search_tools', $default['result']['instructions']);
 		$this->assertFalse($default['result']['capabilities']['tools']['listChanged']);
 		$compatibility = $handler->handle(['id' => 2, 'method' => 'initialize', 'params' => ['protocolVersion' => '2025-03-26']], 'profile');
 		$this->assertSame('2025-03-26', $compatibility['result']['protocolVersion']);

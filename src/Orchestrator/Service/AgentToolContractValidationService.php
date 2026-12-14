@@ -90,18 +90,34 @@ final class AgentToolContractValidationService {
 		foreach ($names as $name) {
 			$entry = $resolved[$name];
 			if (!$entry['tool'] instanceof IAgentTool) { continue; }
-			$contract = $this->programContract($name, $entry['tool'], $entry['definition']);
+			$contract = $this->getProgramContractForDefinition($name, $entry['tool'], $entry['definition']);
 			if ($contract !== null) { $result[$name] = $contract; }
 		}
 		return $result;
 	}
 
-	private function programContract(string $name, IAgentTool $tool, array $definition): ?array {
+	/**
+	 * Describes the actual input and output contracts of an already resolved
+	 * tool definition. No contract is synthesized for an untyped function.
+	 *
+	 * @param array<string,mixed> $definition
+	 * @return array{input:array{declared:bool,schema:mixed,source:string},output:array{declared:bool,schema:mixed,source:string}}
+	 */
+	public function getDeclaredSchemas(string $name, IAgentTool $tool, array $definition): array {
+		return [
+			'input' => $this->resolveSchema($tool, $definition, $name, AgentToolContractValidation::DIRECTION_INPUT),
+			'output' => $this->resolveSchema($tool, $definition, $name, AgentToolContractValidation::DIRECTION_OUTPUT)
+		];
+	}
+
+	/** @return array{input:mixed,output:mixed,fingerprint:string}|null */
+	public function getProgramContractForDefinition(string $name, IAgentTool $tool, array $definition): ?array {
 		if ($tool instanceof IAgentBatchTool && $tool->isBatchFunction($name)) {
 			return null;
 		}
-		$input = $this->resolveSchema($tool, $definition, $name, AgentToolContractValidation::DIRECTION_INPUT);
-		$output = $this->resolveSchema($tool, $definition, $name, AgentToolContractValidation::DIRECTION_OUTPUT);
+		$schemas = $this->getDeclaredSchemas($name, $tool, $definition);
+		$input = $schemas['input'];
+		$output = $schemas['output'];
 		if (!$input['declared'] || !$output['declared']
 			|| !$this->validator->isProgramSchema($input['schema']) || !$this->validator->isProgramSchema($output['schema'])) {
 			return null;
@@ -116,6 +132,16 @@ final class AgentToolContractValidationService {
 				'implementation' => $tool::class
 			])
 		];
+	}
+
+	/** Validate the same resolved definition that was advertised to the caller. */
+	public function validateResolvedInput(AiToolCall $call, IAgentTool $tool, array $definition): AgentToolContractValidation {
+		return $this->validateResolved($call, $call->getArguments(), $tool, $definition, AgentToolContractValidation::DIRECTION_INPUT);
+	}
+
+	/** Validate the output of the same resolved definition that was executed. */
+	public function validateResolvedOutput(AiToolCall $call, mixed $output, IAgentTool $tool, array $definition): AgentToolContractValidation {
+		return $this->validateResolved($call, $output, $tool, $definition, AgentToolContractValidation::DIRECTION_OUTPUT);
 	}
 
 	/**
@@ -145,12 +171,12 @@ final class AgentToolContractValidationService {
 			);
 		}
 
-		$contract = $this->resolveSchema(
-			$resolved['tool'],
-			$resolved['definition'],
-			$call->getName(),
-			$direction
-		);
+		return $this->validateResolved($call, $value, $resolved['tool'], $resolved['definition'], $direction);
+	}
+
+	private function validateResolved(AiToolCall $call, mixed $value, IAgentTool $tool, array $definition, string $direction): AgentToolContractValidation {
+		$prefix = $direction === AgentToolContractValidation::DIRECTION_INPUT ? 'tool_input' : 'tool_output';
+		$contract = $this->resolveSchema($tool, $definition, $call->getName(), $direction);
 
 		if (!$contract['declared']) {
 			return new AgentToolContractValidation(
@@ -162,7 +188,7 @@ final class AgentToolContractValidationService {
 				summary: ucfirst($direction) . ' schema is not declared for this tool.',
 				metadata: [
 					'tool_found' => true,
-					'tool_implementation' => $resolved['tool']::class
+					'tool_implementation' => $tool::class
 				]
 			);
 		}
@@ -186,7 +212,7 @@ final class AgentToolContractValidationService {
 				issues: $validation['issues'],
 				metadata: [
 					'tool_found' => true,
-					'tool_implementation' => $resolved['tool']::class,
+					'tool_implementation' => $tool::class,
 					'schema_valid' => $validation['schema_valid'],
 					'issue_count' => count($validation['issues'])
 				]
@@ -203,7 +229,7 @@ final class AgentToolContractValidationService {
 			schemaSource: $contract['source'],
 			metadata: [
 				'tool_found' => true,
-				'tool_implementation' => $resolved['tool']::class,
+				'tool_implementation' => $tool::class,
 				'schema_valid' => true,
 				'issue_count' => 0
 			]

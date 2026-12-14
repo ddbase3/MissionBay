@@ -809,7 +809,7 @@ A deployment should define how source deletion propagates to:
 
 ## 34. Inbound MCP data processing
 
-The inbound MCP server accepts JSON-RPC over POST and can expose configured tools, resources, resource templates, and prompts.
+The inbound MCP server accepts JSON-RPC over POST and exposes two stable public tools, `missionbay_search_tools` and `missionbay_execute`, plus authorized resources, resource templates and prompts. Discovery and execution materialize the current authorized profile per request. Search queries, exact function names, concrete schemas, safety metadata, contract fingerprints, program source, tool arguments, intermediate values and final results can contain or reveal personal or business data. The code-mode catalog and interpreter state are request-local; this change adds no persistent catalog, program continuation, approval store or data table. Existing configured tool audit events still record concrete arguments, results and failure information; program child calls include correlation metadata. Existing event consumers and tool implementations determine what is persisted or sent to external services. The client receives the discovery/return payload and may retain it. Intermediate values are not automatically returned to the client but can be included in the program result or existing audit records. Contract fingerprints identify declared contracts and source metadata and are not anonymization or authorization.
 
 Request data can include:
 
@@ -838,18 +838,20 @@ The current MCP server implements:
 - fixed Bearer comparison with `hash_equals`;
 - optional personal Bearer or HMAC credentials through the credential boundary;
 - per-profile credential grants;
-- profile-limited tool exposure; and
+- profile-limited discovery and execution, with duplicate-name rejection and current contract fingerprint checks;
+- shared declared-schema validation and bounded read-only program interpretation;
+- a cooperative 20-second search/execution budget, not preemptive termination of downstream PHP calls; and
 - audit logging for MCP activity.
 
 The current server version does not implement rate limiting or OAuth client registration. Those controls, if required, must be provided by the host, reverse proxy, credential service, or a future deliberate protocol implementation.
 
 ## 36. Inbound MCP approval ownership
 
-For inbound MCP, the MCP client or host is responsible for reviewing tool annotations and obtaining user approval before `tools/call`.
+For inbound MCP, the MCP client or host is responsible for reviewing the concrete function contract and obtaining explicit approval of each write-capable or unknown single action before `tools/call`. The generic execute tool must not receive blanket approval. Programs permit only functions declaring read-only semantics with supported schemas. The server cannot independently guarantee the correctness of a remote declaration or that an external client honors the review requirement. MissionBay's outbound adapter honors the generic dispatcher's no-reusable-approval metadata through its existing policy. Other MCP clients may not; restrict their profiles to read-only capabilities unless their approval behavior has been verified.
 
 MissionBay does not run a second local pending-confirmation flow for these calls.
 
-This means the security model of an MCP deployment includes the external client's approval behavior. A client that ignores safety annotations can submit a write-capable tool call as long as it has valid endpoint/profile authorization.
+This means the security model of an MCP deployment includes the external client's approval behavior. A client that ignores safety annotations can submit a write-capable single call as long as it has valid endpoint/profile authorization. Removing access blocks newly authorized requests, not a synchronous call already in progress.
 
 Server-side domain authorization inside the tool remains mandatory.
 

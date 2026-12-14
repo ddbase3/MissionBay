@@ -184,8 +184,9 @@ class McpJsonRpcHandler {
 			],
 			'serverInfo' => [
 				'name' => 'MissionBay MCP',
-				'version' => '1.0.0'
-			]
+				'version' => '2.0.0'
+			],
+			'instructions' => McpToolDefinitionMapper::getInstructions()
 		];
 	}
 
@@ -196,12 +197,8 @@ class McpJsonRpcHandler {
 	private function listTools(string $profileId, array $request): array {
 		$params = is_array($request['params'] ?? null) ? $request['params'] : [];
 		$cursor = $this->getCursor($params);
-		$profile = $this->profileRepository->getEnabledMcpProfile($profileId);
-		$context = $this->materializer->createContext($profile);
-		$tools = $this->materializer->materialize($profile, $context);
-		$catalog = new McpToolCatalog($tools, $this->definitionMapper, $this->logger);
-
-		return $this->paginate('tools', $catalog->listTools(), $cursor, 'Invalid tools/list cursor.');
+		$this->profileRepository->getEnabledMcpProfile($profileId);
+		return $this->paginate('tools', $this->definitionMapper->getPublicTools(), $cursor, 'Invalid tools/list cursor.');
 	}
 
 
@@ -371,15 +368,25 @@ class McpJsonRpcHandler {
 			'tool' => $name
 		]);
 
-		$profile = $this->profileRepository->getEnabledMcpProfile($profileId);
-		$context = $this->materializer->createContext($profile);
-		$tools = $this->materializer->materialize($profile, $context);
-		$catalog = new McpToolCatalog($tools, $this->definitionMapper, $this->logger);
-
+		if (!in_array($name, [McpToolDefinitionMapper::SEARCH_TOOL, McpToolDefinitionMapper::EXECUTE_TOOL], true)) {
+			return $this->resultMapper->error('Unknown public MCP tool. Use missionbay_search_tools and missionbay_execute.');
+		}
+		$deadline = hrtime(true) + 20000000000;
 		try {
-			$result = $this->resultMapper->success(
-				$catalog->call($name, $arguments, $context)
-			);
+			$profile = $this->profileRepository->getEnabledMcpProfile($profileId);
+			$context = $this->materializer->createContext($profile);
+			$tools = $this->materializer->materialize($profile, $context);
+			$catalog = new McpToolCatalog($tools, $this->definitionMapper, $this->logger);
+			if (hrtime(true) >= $deadline) {
+				throw new \RuntimeException('MCP execution deadline exceeded while preparing the profile.');
+			}
+			$data = $name === McpToolDefinitionMapper::SEARCH_TOOL
+				? $catalog->search($arguments)
+				: $catalog->execute($arguments, $context, $deadline);
+			if (hrtime(true) >= $deadline) {
+				throw new \RuntimeException('MCP request deadline exceeded. An executed single action may already have taken effect; do not blindly retry.');
+			}
+			$result = $this->resultMapper->success($data);
 
 			$this->logger->logLevel(ILogger::INFO, 'MCP tool call finished.', [
 				'scope' => self::LOG_SCOPE,

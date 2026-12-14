@@ -366,7 +366,7 @@ openWorldHint
 
 No tool-name regex, description heuristic, or preset-maintained read-only list is used. Missing or contradictory safety metadata never hides a tool; it keeps the tool visible behind a high-risk MissionBay approval request. A fully annotated additive, idempotent, closed-world mutation uses medium risk. MCP annotations remain remote-server declarations rather than independently verified guarantees.
 
-The client does not claim an `IAgentMutationGuardedTool` commit guard. A generic remote MCP connection cannot validate an external domain version or external authorization again immediately before the change. A declined action produces no remote `tools/call` request. Servers that support read-only operation should still be configured read-only whenever possible.
+The client also preserves explicit `_meta["missionbay/approvalReusable"] = false` as `approvalReusable=false` in the tool definition. The existing action policy then requires exact-action approval and does not accept or issue reusable chat/agent grants for that dispatcher. This is used by the MissionBay inbound Code Mode execute tool because its concrete target changes with the request. The client does not claim an `IAgentMutationGuardedTool` commit guard. A generic remote MCP connection cannot validate an external domain version or external authorization again immediately before the change. A declined action produces no remote `tools/call` request. Servers that support read-only operation should still be configured read-only whenever possible.
 
 ### Results
 
@@ -483,7 +483,7 @@ both
 
 For an internal agent, select that Tool Profile in the normal agent configuration. The tool profile resolver preserves the preset's `tool` and `context` capabilities and attaches one shared configured resource instance to the required docks.
 
-For MCP exposure, add the preset to an MCP-enabled Tool Profile and call MissionBay's existing inbound MCP endpoint for that profile. The remote server's tools, resources, and prompts are then available through the same profile materialization.
+For MCP exposure, add the preset to an MCP-enabled Tool Profile and call MissionBay's existing inbound MCP endpoint for that profile. The remote server's concrete functions become discoverable through `missionbay_search_tools` and callable through `missionbay_execute`; resources and prompts remain available through the same profile materialization.
 
 ## Test server 1: DeepWiki
 
@@ -555,14 +555,18 @@ Do not include this client preset in the server-side `ilias-admin-remote` profil
 Suggested checks:
 
 ```text
-list remote tools
+list remote tools: exactly missionbay_search_tools and missionbay_execute
 read one General Information resource
 get one remote prompt
-call a read-only plugin or cron inspection tool
-request a WebDAV mutation
-verify that no remote tools/call occurs before approval
-accept and verify exactly one remote tools/call
+search for a read-only plugin or cron inspection function with detail=full
+call missionbay_execute using the actual name, arguments and fingerprint
+verify the generic execute call is reviewed by the existing client policy
+request a WebDAV mutation as a single execute call
+verify that no remote execute call occurs before approval
+accept and verify exactly one remote execute call
 repeat and decline; verify zero remote mutation calls
+verify an old reusable grant cannot authorize the generic dispatcher
+change the server profile without reconnecting; search and execute against the current profile
 ```
 
 ## Test server 3: GitHub remote MCP

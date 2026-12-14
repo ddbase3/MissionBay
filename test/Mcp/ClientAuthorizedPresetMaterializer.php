@@ -35,6 +35,8 @@ use PHPUnit\Framework\TestCase;
 
 final class ClientAuthorizedPresetMaterializer implements IAgentComponentPresetMaterializer {
 
+	public int $materializations = 0;
+
 	public function __construct(private readonly ClientAuthorizedToolTestDouble $tool) {}
 
 	public function createContext(array $vars = []): IAgentContext {
@@ -42,6 +44,13 @@ final class ClientAuthorizedPresetMaterializer implements IAgentComponentPresetM
 	}
 
 	public function materialize(string $presetId, IAgentContext $context): AgentComponentPresetMaterialization {
+		$this->materializations++;
+		$tool = match ($presetId) {
+			'test-tool' => $this->tool,
+			'extra-tool' => new McpPresetCapabilityResource('extra-tool'),
+			'duplicate-tool' => new ClientAuthorizedToolTestDouble(),
+			default => null
+		};
 		return new AgentComponentPresetMaterialization(
 			$presetId,
 			[
@@ -50,8 +59,8 @@ final class ClientAuthorizedPresetMaterializer implements IAgentComponentPresetM
 				'enabled' => true,
 				'capabilities' => ['tool']
 			],
-			null,
-			$this->tool,
+			$tool instanceof McpPresetCapabilityResource ? $tool : null,
+			$tool,
 			null,
 			null,
 			['tool']

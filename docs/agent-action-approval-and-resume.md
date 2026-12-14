@@ -226,6 +226,10 @@ The parent snapshot preserves existing tool results, executed-call records, pend
 
 An invalid request ID, duplicate response, expired child suspension, consumed handle or concurrent claim never grants permission. A suspended child whose canonical typed suspension is missing a valid handle is also rejected rather than converted into success. Internal child handles and parent snapshots are not serialized into public interaction requests. This phase does not implement chat-wide, permanent or scheduler approvals. See [agent-durable-suspensions.md](agent-durable-suspensions.md).
 
+## Dynamic MCP dispatchers
+
+An inbound MCP Code Mode execute call selects its actual function and arguments at runtime. The outbound MCP mapper preserves the server's `missionbay/approvalReusable=false` metadata as `approvalReusable=false` in its normal tool definition. The existing mutation approval policy requires exact-action approval and does not issue a reusable definition fingerprint for such a tool. Previous agent or conversation grants cannot authorize a different invocation of that dispatcher. The existing resume and administration checks reject requests to persist approval without a valid policy-owned fingerprint. The inbound server still relies on the external client to obtain the concrete action's approval; it does not create an agent suspension. See [mcp.md](mcp.md).
+
 ## Scheduled approvals and durable tool grants (phase 4)
 
 `ScheduledAgentRunnerJob` now treats only the typed `AgentExecutionStatus::COMPLETED` as a successful scheduled run. Suspensions are not errors, are never marked as complete, and remain available through the existing `IAgentSuspensionRepository`. An execution without a typed agent result is not counted as successful.

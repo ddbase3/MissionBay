@@ -92,6 +92,12 @@ final class McpRemoteToolDefinitionMapper {
 			]
 		];
 
+		// A dynamic dispatcher is not one stable action. Preserve the server's
+		// explicit opt-out from reusable approval without changing other MCP tools.
+		if (($tool['_meta']['missionbay/approvalReusable'] ?? null) === false) {
+			$definition['approvalReusable'] = false;
+		}
+
 		if(is_array($tool['outputSchema'] ?? null)) {
 			$definition['outputSchema'] = $tool['outputSchema'];
 			$definition['function']['outputSchema'] = $tool['outputSchema'];

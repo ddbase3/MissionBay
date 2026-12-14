@@ -34,7 +34,7 @@ final class McpProfileResourceProviderTest extends TestCase {
 		$context = $this->createStub(IAgentContext::class);
 		$provider = new McpProfileResourceProvider(['id' => ' with / space ', 'label' => ' Profile ']);
 		$definitions = $provider->getResourceDefinitions($context);
-		$this->assertCount(1, $definitions);
+		$this->assertCount(4, $definitions);
 		$this->assertSame('missionbay://profile/with%20%2F%20space', $definitions[0]['uri']);
 		$this->assertSame('application/json', $definitions[0]['mimeType']);
 		$this->assertNull($provider->readResource('missionbay://profile/with / space', $context));

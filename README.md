@@ -270,7 +270,7 @@ See [docs/retrieval-and-vector-search.md](docs/retrieval-and-vector-search.md), 
 
 MissionBay supports both MCP server and MCP client operation.
 
-Inbound MCP exposes approved tools, resources and prompts through MissionBay catalogs and authorization. Outbound Streamable HTTP MCP servers can be represented by `mcpclientagentresource` and integrated into normal tool profiles.
+Inbound MCP exposes exactly `missionbay_search_tools` and `missionbay_execute` for dynamic discovery, single calls and bounded read-only programs. Authorized profile functions and contracts are resolved per request, so profile edits do not change the public MCP specs. Resources and prompts remain available; client-side approval of concrete mutations is still required. Outbound Streamable HTTP MCP servers can be represented by `mcpclientagentresource` and integrated into normal tool profiles.
 
 See [docs/mcp.md](docs/mcp.md) and [docs/mcp-client-agent-resource.md](docs/mcp-client-agent-resource.md).
 

@@ -192,3 +192,7 @@ AgentToolResultCacheService
 This keeps the public default pipeline compact while enforcing contracts at the points where bypass would be unsafe.
 
 For program execution, the existing input/output schema resolution also determines program eligibility. See [Programmable tool execution](agent-tool-programs.md) for supported contracts and the unchanged ordinary-call behavior.
+
+## Inbound MCP
+
+The MCP catalog uses the same declared-schema resolution and validation service with the concrete resolved tool definition (`getDeclaredSchemas`, `validateResolvedInput`, `validateResolvedOutput`, `getProgramContractForDefinition`). A missing contract remains distinguishable from a declared invalid contract. Discovery does not synthesize missing schemas. The catalog requires current definition fingerprints and supports programs only for explicitly read-only functions with supported input and output contracts. See [mcp.md](mcp.md).

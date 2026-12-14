@@ -22,6 +22,17 @@ use PHPUnit\Framework\TestCase;
 
 final class McpRemoteToolDefinitionMapperTest extends TestCase {
 
+	public function testDynamicDispatcherDisallowsReusableApproval(): void {
+		$mapper = new McpRemoteToolDefinitionMapper();
+		$tools = (new \Base3\MissionBay\Mcp\McpToolDefinitionMapper())->getPublicTools();
+		$search = $mapper->toAgentTool($tools[0]);
+		$execute = $mapper->toAgentTool($tools[1]);
+		$this->assertFalse($search['requiresApproval']);
+		$this->assertTrue($execute['requiresApproval']);
+		$this->assertFalse($execute['approvalReusable']);
+		$this->assertArrayNotHasKey('approvalReusable', $search);
+	}
+
 	public function testCompleteReadOnlyHintsExposeReadOnlyToolWithoutApproval(): void {
 		$definition = (new McpRemoteToolDefinitionMapper())->toAgentTool([
 			'name' => 'read_repository',

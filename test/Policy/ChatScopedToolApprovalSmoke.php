@@ -161,4 +161,13 @@ $guardedTool->setAuthorized(true);
 $guardedTool->setVersion(100);
 verifyChatApproval(!$guard->validate($approvedCalls[0], $guardedContext)->isAllowed(), 'Stale resource snapshot was bypassed.');
 
+
+$dynamic = (new \Base3\MissionBay\Mcp\Client\McpRemoteToolDefinitionMapper())->toAgentTool((new \Base3\MissionBay\Mcp\McpToolDefinitionMapper())->getPublicTools()[1]);
+$context->setVar(AgentToolLoopContextKeys::TOOL_DEFINITIONS, [$dynamic]);
+$dynamicAction = new AgentAction('dynamic-chat-1', AgentAction::TYPE_TOOL_CALL, 'missionbay_execute', ['tool' => 'write_record']);
+$key = $fingerprint->conversationApprovalKey($fingerprint->conversationApprovalScope($context), 'missionbay_execute');
+$state->set($key, ['scope' => 'conversation', 'tool' => 'missionbay_execute', 'fingerprint' => $fingerprint->createToolDefinitionFingerprint($dynamic)]);
+$dynamicDecision = $policy->evaluate($dynamicAction, $context);
+verifyChatApproval(!$dynamicDecision->isAllowed() && !isset($dynamicDecision->getMetadata()['tool_definition_fingerprint']), 'Dynamic dispatcher reused a chat-wide grant.');
+
 echo "Chat-scoped tool approval, isolation, inherited scope and guarded execution: OK\n";

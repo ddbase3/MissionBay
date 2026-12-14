@@ -58,7 +58,9 @@ final class MutationApprovalAgentActionPolicy implements IAgentActionPolicy {
 			return AgentActionDecision::allow($action->getId(), 'Tool definition does not declare a mutation requiring approval.');
 		}
 
-		$definitionFingerprint = $this->fingerprint->createToolDefinitionFingerprint($definition);
+		$definitionFingerprint = ($definition['approvalReusable'] ?? true) === false
+			? ''
+			: $this->fingerprint->createToolDefinitionFingerprint($definition);
 		$agentId = trim((string)($context->getVar('agent_id') ?? ''));
 		if ($definitionFingerprint !== '' && $agentId !== '' ) {
 			$settings = $this->agentConfigurations->getAgent($agentId);
@@ -105,7 +107,7 @@ final class MutationApprovalAgentActionPolicy implements IAgentActionPolicy {
 					'risk' => $risk
 				],
 				'tool_annotations' => $annotations,
-				'tool_definition_fingerprint' => $definitionFingerprint
+				...($definitionFingerprint !== '' ? ['tool_definition_fingerprint' => $definitionFingerprint] : [])
 			]
 		);
 	}

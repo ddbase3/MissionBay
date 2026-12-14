@@ -19,6 +19,7 @@ namespace Base3\MissionBay\Mcp;
 
 use Base3\AssistantFoundation\Api\IAgentContext;
 use Base3\MissionBay\Api\IAgentResourceProvider;
+use Base3\MissionBay\Orchestrator\Program\ToolProgramDefinitionService;
 
 /**
  * McpProfileResourceProvider
@@ -29,6 +30,7 @@ use Base3\MissionBay\Api\IAgentResourceProvider;
 class McpProfileResourceProvider implements IAgentResourceProvider {
 
 	private const URI_PREFIX = 'missionbay://profile/';
+	private const DOC_PREFIX = 'missionbay://docs/';
 
 	/**
 	 * @param array<string,mixed> $profile
@@ -49,13 +51,21 @@ class McpProfileResourceProvider implements IAgentResourceProvider {
 			return [];
 		}
 
-		return [[
+		$definitions = [[
 			'uri' => self::URI_PREFIX . rawurlencode($id),
 			'name' => 'missionbay-profile-' . $id,
 			'title' => 'MissionBay MCP Profile: ' . $this->profileLabel(),
 			'description' => $this->profileDescription(),
 			'mimeType' => 'application/json'
 		]];
+		foreach (['usage', 'programming', 'examples'] as $name) {
+			$definitions[] = [
+				'uri' => self::DOC_PREFIX . $name,
+				'name' => 'missionbay-' . $name,
+				'mimeType' => 'text/plain'
+			];
+		}
+		return $definitions;
 	}
 
 	/**
@@ -63,6 +73,11 @@ class McpProfileResourceProvider implements IAgentResourceProvider {
 	 */
 	public function readResource(string $uri, IAgentContext $context): ?array {
 		$id = $this->profileId();
+
+		if ($id !== '' && str_starts_with($uri, self::DOC_PREFIX)) {
+			$text = $this->getDocumentation(substr($uri, strlen(self::DOC_PREFIX)));
+			return $text === null ? null : ['contents' => [['uri' => $uri, 'mimeType' => 'text/plain', 'text' => $text]]];
+		}
 
 		if($id === '' || $uri !== self::URI_PREFIX . rawurlencode($id)) {
 			return null;
@@ -75,6 +90,31 @@ class McpProfileResourceProvider implements IAgentResourceProvider {
 				'text' => $this->encode($this->safeProfile())
 			]]
 		];
+	}
+
+	/** Shared with full discovery results for clients that do not read resources. */
+	public static function getProgrammingGuide(): string {
+		$language = new ToolProgramDefinitionService();
+		return implode("\n", [
+			'Run a program via missionbay_execute with program and fingerprints. The fingerprints object must contain exactly the names referenced by the program, using current full discovery fingerprints. Use {} for a program with no tool calls.',
+			...$language->getSyntaxReference(),
+			...$language->getExecutionReference(),
+			'MCP permits only explicitly read-only functions with supported contracts inside programs. Catalog operations are not available in MCP programs; use missionbay_search_tools separately. One HTTP request has no suspended continuation. The server checks its execution deadline between instructions and calls; running domain code cannot be interrupted by this VM.'
+		]);
+	}
+
+	private function getDocumentation(string $name): ?string {
+		return match ($name) {
+			'usage' => McpToolDefinitionMapper::getInstructions(),
+			'programming' => self::getProgrammingGuide(),
+			'examples' => implode("\n", [
+				'Search: {"query":"time","detail":"full"}',
+				'Single call: {"tool":"exact_name","arguments":{},"fingerprint":"<fingerprint from full search>"}',
+				'Program: {"program":"let r = tools[\"exact_name\"]({}); return r;","fingerprints":{"exact_name":"<fingerprint from full search>"}}',
+				'Examples use placeholder names and fingerprints. Always use the current actual schemas and exact discovered values.'
+			]),
+			default => null
+		};
 	}
 
 	/**
