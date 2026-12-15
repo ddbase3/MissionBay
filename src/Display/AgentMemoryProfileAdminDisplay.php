@@ -24,10 +24,13 @@ use Base3\CoreFoundation\Api\IAssetResolver;
 use Base3\CoreFoundation\Api\IDisplay;
 use Base3\CoreFoundation\Api\IMvcView;
 use Base3\CoreFoundation\Api\IRequest;
+use Base3\CoreFoundation\Api\IClassMap;
+use Base3\CoreFoundation\Translation\Api\ITranslation;
 use Base3\CoreFoundation\LinkTarget\Api\ILinkTargetService;
 use Base3\CoreFoundation\Settings\Api\ISettingsStore;
 use Base3\MissionBay\Profile\AgentContextProfileResolver;
 use Base3\MissionBay\Profile\AgentMemoryProfileResolver;
+use Base3\MissionBay\Service\ConfigurationRecordExport;
 use Throwable;
 
 /**
@@ -48,7 +51,9 @@ class AgentMemoryProfileAdminDisplay implements IDisplay {
 		private readonly ILinkTargetService $linkTargetService,
 		private readonly AgentMemoryProfileResolver $memoryProfiles,
 		private readonly AgentContextProfileResolver $contextProfiles,
-		private readonly IAuthorizationService $settingsAuthorization
+		private readonly IAuthorizationService $settingsAuthorization,
+		private readonly IClassMap $classMap,
+		private readonly ITranslation $translation
 	) {}
 
 	public static function getName(): string {
@@ -66,6 +71,10 @@ class AgentMemoryProfileAdminDisplay implements IDisplay {
 		))->isAllowed()) {
 			http_response_code(403);
 			return '';
+		}
+
+		if (strtolower($out) === 'export') {
+			return $this->handleExport($final);
 		}
 
 		if (strtolower($out) === 'json') {
@@ -119,8 +128,64 @@ class AgentMemoryProfileAdminDisplay implements IDisplay {
 		$this->view->assign('component_preset_admin_url', $this->linkTargetService->getLink([
 			'name' => AgentComponentPresetAdminDisplay::getName()
 		]));
+		$this->view->assign('exportOptions', (new ConfigurationRecordExport($this->classMap, $this->translation))->getOptions($this->exportFields()));
+		$this->view->assign('exportEndpoint', $this->linkTargetService->getLink(['name' => static::getName(), 'out' => 'export']));
+		$this->view->assign('exportFilename', $this->settingsGroup());
 		$this->view->assign('resolve', fn($src) => $this->assetResolver->resolve((string)$src));
 		return $this->view->loadTemplate();
+	}
+
+	/** Read-only transfer through the existing authorized display and shared report exporters. */
+	private function handleExport(bool $final): string {
+		if(!ConfigurationRecordExport::isSameOriginPost($this->request)) {
+			http_response_code(403);
+			return $this->translation->translate('Administration', 'missionbay_admin', 'service_request_denied');
+		}
+		return (new ConfigurationRecordExport($this->classMap, $this->translation))->render(
+			$this->request->getJsonBody(), $this->exportFields(), 'id', $this->settingsGroup(),
+			function(string $scope, array $payload): array {
+				if($scope !== 'filtered') unset($payload['search'], $payload['filters']);
+				return $this->filterAndSortRows($payload)[0];
+			},
+			static fn(array $row, array $fields): array => $row,
+			$final
+		);
+	}
+
+	/** Apply the same predicates and order for the page and the complete authorized export. */
+	private function filterAndSortRows(array $payload): array {
+		$search = trim((string)($payload['search'] ?? ''));
+		$filters = is_array($payload['filters'] ?? null) ? $payload['filters'] : [];
+		$sort = $this->normalizeSort($payload['sort'] ?? null);
+		$rows = $this->loadRows();
+
+		if ($search !== '') {
+			$needle = $this->lower($search);
+			$rows = array_values(array_filter($rows, function(array $row) use ($needle): bool {
+				return str_contains($this->lower(implode("\n", [
+					(string)$row['profile_id'],
+					(string)$row['label'],
+					(string)$row['description'],
+					(string)$row['preset_text'],
+					(string)$row['profile_json']
+				])), $needle);
+			}));
+		}
+
+		if (($filters['enabled'] ?? '') !== '') {
+			$enabled = $this->toBool($filters['enabled']);
+			$rows = array_values(array_filter($rows, static fn(array $row): bool => (bool)$row['enabled'] === $enabled));
+		}
+
+		usort($rows, function(array $left, array $right) use ($sort): int {
+			$key = $sort['key'];
+			$result = $key === 'preset_count'
+				? ((int)$left[$key]) <=> ((int)$right[$key])
+				: strcmp($this->lower((string)$left[$key]), $this->lower((string)$right[$key]));
+			if ($result === 0) $result = strcmp((string)$left['profile_id'], (string)$right['profile_id']);
+			return $sort['dir'] === 'desc' ? -$result : $result;
+		});
+		return [$rows, $search, $filters, $sort];
 	}
 
 	private function handleJson(bool $final): string {
@@ -162,37 +227,7 @@ class AgentMemoryProfileAdminDisplay implements IDisplay {
 	private function buildPageResponse(array $payload): array {
 		$page = max(1, (int)($payload['page'] ?? 1));
 		$pageSize = max(1, min(250, (int)($payload['pageSize'] ?? self::BATCH_SIZE)));
-		$search = trim((string)($payload['search'] ?? ''));
-		$filters = is_array($payload['filters'] ?? null) ? $payload['filters'] : [];
-		$sort = $this->normalizeSort($payload['sort'] ?? null);
-		$rows = $this->loadRows();
-
-		if ($search !== '') {
-			$needle = $this->lower($search);
-			$rows = array_values(array_filter($rows, function(array $row) use ($needle): bool {
-				return str_contains($this->lower(implode("\n", [
-					(string)$row['profile_id'],
-					(string)$row['label'],
-					(string)$row['description'],
-					(string)$row['preset_text'],
-					(string)$row['profile_json']
-				])), $needle);
-			}));
-		}
-
-		if (($filters['enabled'] ?? '') !== '') {
-			$enabled = $this->toBool($filters['enabled']);
-			$rows = array_values(array_filter($rows, static fn(array $row): bool => (bool)$row['enabled'] === $enabled));
-		}
-
-		usort($rows, function(array $left, array $right) use ($sort): int {
-			$key = $sort['key'];
-			$result = $key === 'preset_count'
-				? ((int)$left[$key]) <=> ((int)$right[$key])
-				: strcmp($this->lower((string)$left[$key]), $this->lower((string)$right[$key]));
-			if ($result === 0) $result = strcmp((string)$left['profile_id'], (string)$right['profile_id']);
-			return $sort['dir'] === 'desc' ? -$result : $result;
-		});
+		[$rows, $search, $filters, $sort] = $this->filterAndSortRows($payload);
 
 		$total = count($rows);
 		$offset = ($page - 1) * $pageSize;
@@ -372,7 +407,7 @@ class AgentMemoryProfileAdminDisplay implements IDisplay {
 
 	/** @return array<int,array<string,mixed>> */
 	private function profileOptions(): array {
-		return $this->resolver()->getOptions();
+		return $this->resolver()->getOptions(true);
 	}
 
 	/** @return array<int,array<string,mixed>> */
@@ -388,6 +423,11 @@ class AgentMemoryProfileAdminDisplay implements IDisplay {
 	/** @param array<string,mixed> $settings @return array<string,mixed> */
 	private function normalizeProfile(string $id, array $settings): array {
 		return $this->resolver()->normalizeProfile($id, $settings);
+	}
+
+	/** @return array<string,string> */
+	private function exportFields(): array {
+		return ['id' => 'profile_id', 'label' => 'label', 'description' => 'description', 'enabled' => 'enabled', $this->presetField() => 'configured_presets'];
 	}
 
 	private function settingsGroup(): string {

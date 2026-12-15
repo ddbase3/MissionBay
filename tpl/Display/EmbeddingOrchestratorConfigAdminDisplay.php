@@ -349,7 +349,9 @@ $json = static function ($value): string {
 		const caption = total > 0 ? number(done) + '% · ' + number(progress.buckets.done) + '/' + number(total) + ' ' + mbText('embedding_bucket_done') : mbText('embedding_progress_empty');
 		wrapper.append(track, element('div', caption, 'eoc-progress-summary'));
 		if (total > 0) wrapper.append(element('div', buckets.filter(bucket => bucket !== 'done' && Number(progress.buckets[bucket]) > 0).map(bucket => mbText('embedding_bucket_' + bucket) + ': ' + number(progress.buckets[bucket])).join(' · '), 'eoc-progress-summary'));
-		if (progress.inventory_pending) wrapper.append(element('div', mbText('embedding_inventory_pending'), 'eoc-progress-summary'));
+		if (progress.inventory_in_progress) wrapper.append(element('div', mbText('embedding_inventory_in_progress'), 'eoc-progress-summary'));
+		else if (progress.inventory_pending) wrapper.append(element('div', mbText('embedding_inventory_pending'), 'eoc-progress-summary'));
+		if (progress.inventory_last_completed_at) wrapper.append(element('div', mbText('embedding_inventory_last_completed') + ': ' + progress.inventory_last_completed_at, 'eoc-progress-summary'));
 		return wrapper;
 	}
 	function renderIdentity(value, row) {

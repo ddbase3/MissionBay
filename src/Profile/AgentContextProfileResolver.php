@@ -37,8 +37,11 @@ final class AgentContextProfileResolver {
 		private readonly IAgentResourceFactory $resourceFactory
 	) {}
 
-	/** @return array<int,array<string,mixed>> */
-	public function getOptions(): array {
+	/**
+	 * @param bool $includeDisabled Include disabled profiles for administration, not runtime selection.
+	 * @return array<int,array<string,mixed>>
+	 */
+	public function getOptions(bool $includeDisabled = false): array {
 		$rows = [];
 		$group = $this->settingsStore->getGroup(self::SETTINGS_GROUP);
 		if (!is_array($group)) {
@@ -50,7 +53,7 @@ final class AgentContextProfileResolver {
 				continue;
 			}
 			$profile = $this->normalizeProfile((string)$id, $settings);
-			if (!$profile['enabled']) {
+			if (!$includeDisabled && !$profile['enabled']) {
 				continue;
 			}
 			$rows[] = [

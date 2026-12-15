@@ -25,10 +25,13 @@ use Base3\CoreFoundation\Api\IAssetResolver;
 use Base3\CoreFoundation\Api\IDisplay;
 use Base3\CoreFoundation\Api\IMvcView;
 use Base3\CoreFoundation\Api\IRequest;
+use Base3\CoreFoundation\Api\IClassMap;
+use Base3\CoreFoundation\Translation\Api\ITranslation;
 use Base3\CoreFoundation\LinkTarget\Api\ILinkTargetService;
 use Base3\MissionBay\Dto\Orchestrator\AgentModelDecisionConfig;
 use Base3\MissionBay\Orchestrator\Profile\AgentOrchestratorProfile;
 use Base3\MissionBay\Orchestrator\Profile\AgentOrchestratorProfileRepository;
+use Base3\MissionBay\Service\ConfigurationRecordExport;
 use Throwable;
 
 /**
@@ -40,6 +43,7 @@ use Throwable;
 final class AgentOrchestratorProfileAdminDisplay implements IDisplay {
 
 	private const BATCH_SIZE = 50;
+	private const EXPORT_FIELDS = ['id' => 'profile_id', 'label' => 'label', 'description' => 'description', 'enabled' => 'enabled', 'mode' => 'mode', 'max_tool_loops' => 'loops', 'optional_stages' => 'optional_behavior_and_stages', 'stage_ids' => 'fixed_pipeline', 'capability_selection' => 'capability_selection', 'model_decision' => 'model_decision', 'deliberate_planning' => 'deliberate_planning', 'builtin' => 'configuration_origin'];
 
 	public function __construct(
 		private readonly IRequest $request,
@@ -47,7 +51,9 @@ final class AgentOrchestratorProfileAdminDisplay implements IDisplay {
 		private readonly IAssetResolver $assetResolver,
 		private readonly ILinkTargetService $linkTargetService,
 		private readonly AgentOrchestratorProfileRepository $profileRepository,
-		private readonly IAuthorizationService $settingsAuthorization
+		private readonly IAuthorizationService $settingsAuthorization,
+		private readonly IClassMap $classMap,
+		private readonly ITranslation $translation
 	) {}
 
 	public static function getName(): string {
@@ -65,6 +71,10 @@ final class AgentOrchestratorProfileAdminDisplay implements IDisplay {
 		))->isAllowed()) {
 			http_response_code(403);
 			return '';
+		}
+
+		if (strtolower($out) === 'export') {
+			return $this->handleExport($final);
 		}
 
 		if (strtolower($out) === 'json') {
@@ -97,9 +107,89 @@ final class AgentOrchestratorProfileAdminDisplay implements IDisplay {
 			['id' => AgentOrchestratorProfile::MODE_DELIBERATE, 'label' => 'Deliberate evidence agent'],
 			['id' => AgentOrchestratorProfile::MODE_GOVERNED, 'label' => 'Governed mutation agent']
 		]);
+		$this->view->assign('exportOptions', (new ConfigurationRecordExport($this->classMap, $this->translation))->getOptions(self::EXPORT_FIELDS));
+		$this->view->assign('exportEndpoint', $this->linkTargetService->getLink(['name' => static::getName(), 'out' => 'export']));
+		$this->view->assign('exportFilename', 'orchestrator-profiles');
 		$this->view->assign('resolve', fn($src) => $this->assetResolver->resolve((string)$src));
 
 		return $this->view->loadTemplate();
+	}
+
+	/** Read-only transfer through the existing authorized display and shared report exporters. */
+	private function handleExport(bool $final): string {
+		if(!ConfigurationRecordExport::isSameOriginPost($this->request)) {
+			http_response_code(403);
+			return $this->translation->translate('Administration', 'missionbay_admin', 'service_request_denied');
+		}
+		return (new ConfigurationRecordExport($this->classMap, $this->translation))->render(
+			$this->request->getJsonBody(), self::EXPORT_FIELDS, 'id', 'orchestrator-profiles',
+			function(string $scope, array $payload): array {
+				if($scope !== 'filtered') unset($payload['search'], $payload['filters']);
+				return $this->filterAndSortRows($payload)[0];
+			},
+			static fn(array $row, array $fields): array => json_decode($row['profile_json'], true, 512, JSON_THROW_ON_ERROR),
+			$final
+		);
+	}
+
+	/** Apply the same predicates and order for the page and the complete authorized export. */
+	private function filterAndSortRows(array $payload): array {
+		$rows = array_values(array_map(
+			fn(AgentOrchestratorProfile $profile): array => $this->normalizeRow($profile),
+			$this->profileRepository->getProfiles()
+		));
+		$search = trim((string)($payload['search'] ?? ''));
+		$filters = is_array($payload['filters'] ?? null) ? $payload['filters'] : [];
+		if (!is_scalar($filters['builtin'] ?? null) || !in_array((string)$filters['builtin'], ['0', '1'], true)) {
+			unset($filters['builtin']);
+		}
+		else {
+			$filters['builtin'] = (string)$filters['builtin'];
+		}
+
+		if ($search !== '') {
+			$needle = $this->lower($search);
+			$rows = array_values(array_filter($rows, function(array $row) use ($needle): bool {
+				return str_contains($this->lower(implode("\n", [
+					(string)$row['profile_id'],
+					(string)$row['label'],
+					(string)$row['description'],
+					(string)$row['mode'],
+					(string)$row['model_decision_strategy'],
+					(string)$row['stage_text']
+				])), $needle);
+			}));
+		}
+
+		if (($filters['mode'] ?? '') !== '') {
+			$mode = strtolower(trim((string)$filters['mode']));
+			$rows = array_values(array_filter($rows, static fn(array $row): bool => $row['mode'] === $mode));
+		}
+		if (($filters['enabled'] ?? '') !== '') {
+			$enabled = $this->toBool($filters['enabled']);
+			$rows = array_values(array_filter($rows, static fn(array $row): bool => $row['enabled'] === $enabled));
+		}
+
+		if (isset($filters['builtin'])) {
+			$builtin = $filters['builtin'] === '1';
+			$rows = array_values(array_filter($rows, static fn(array $row): bool => $row['builtin'] === $builtin));
+		}
+
+		$sort = $this->normalizeSort($payload['sort'] ?? null);
+		usort($rows, function(array $left, array $right) use ($sort): int {
+			$key = $sort['key'];
+			if (in_array($key, ['builtin', 'enabled', 'max_tool_loops'], true)) {
+				$result = ((int)$left[$key]) <=> ((int)$right[$key]);
+			}
+			else {
+				$result = strcmp($this->lower((string)$left[$key]), $this->lower((string)$right[$key]));
+			}
+			if ($result === 0) {
+				$result = strcmp((string)$left['profile_id'], (string)$right['profile_id']);
+			}
+			return $sort['dir'] === 'desc' ? -$result : $result;
+		});
+		return [$rows, $search, $filters, $sort];
 	}
 
 	private function handleJson(bool $final): string {
@@ -139,50 +229,7 @@ final class AgentOrchestratorProfileAdminDisplay implements IDisplay {
 
 	/** @param array<string,mixed> $payload @return array<string,mixed> */
 	private function buildPageResponse(array $payload): array {
-		$rows = array_values(array_map(
-			fn(AgentOrchestratorProfile $profile): array => $this->normalizeRow($profile),
-			$this->profileRepository->getProfiles()
-		));
-		$search = trim((string)($payload['search'] ?? ''));
-		$filters = is_array($payload['filters'] ?? null) ? $payload['filters'] : [];
-
-		if ($search !== '') {
-			$needle = $this->lower($search);
-			$rows = array_values(array_filter($rows, function(array $row) use ($needle): bool {
-				return str_contains($this->lower(implode("\n", [
-					(string)$row['profile_id'],
-					(string)$row['label'],
-					(string)$row['description'],
-					(string)$row['mode'],
-					(string)$row['model_decision_strategy'],
-					(string)$row['stage_text']
-				])), $needle);
-			}));
-		}
-
-		if (($filters['mode'] ?? '') !== '') {
-			$mode = strtolower(trim((string)$filters['mode']));
-			$rows = array_values(array_filter($rows, static fn(array $row): bool => $row['mode'] === $mode));
-		}
-		if (($filters['enabled'] ?? '') !== '') {
-			$enabled = $this->toBool($filters['enabled']);
-			$rows = array_values(array_filter($rows, static fn(array $row): bool => $row['enabled'] === $enabled));
-		}
-
-		$sort = $this->normalizeSort($payload['sort'] ?? null);
-		usort($rows, function(array $left, array $right) use ($sort): int {
-			$key = $sort['key'];
-			if ($key === 'max_tool_loops') {
-				$result = ((int)$left[$key]) <=> ((int)$right[$key]);
-			}
-			else {
-				$result = strcmp($this->lower((string)$left[$key]), $this->lower((string)$right[$key]));
-			}
-			if ($result === 0) {
-				$result = strcmp((string)$left['profile_id'], (string)$right['profile_id']);
-			}
-			return $sort['dir'] === 'desc' ? -$result : $result;
-		});
+		[$rows, $search, $filters, $sort] = $this->filterAndSortRows($payload);
 
 		$page = max(1, (int)($payload['page'] ?? 1));
 		$pageSize = max(1, min(250, (int)($payload['pageSize'] ?? self::BATCH_SIZE)));
@@ -382,13 +429,13 @@ final class AgentOrchestratorProfileAdminDisplay implements IDisplay {
 
 	/** @return array{key:string,dir:string,type:string} */
 	private function normalizeSort(mixed $payload): array {
-		$allowed = ['profile_id', 'label', 'mode', 'enabled_label', 'builtin_label', 'max_tool_loops', 'stage_count'];
+		$allowed = ['profile_id', 'label', 'mode', 'enabled', 'enabled_label', 'builtin', 'builtin_label', 'max_tool_loops', 'stage_count'];
 		$first = is_array($payload) && $payload !== [] ? reset($payload) : null;
 		$key = is_array($first) ? (string)($first['key'] ?? 'profile_id') : 'profile_id';
 		$key = in_array($key, $allowed, true) ? $key : 'profile_id';
 		$dir = is_array($first) && strtolower((string)($first['dir'] ?? 'asc')) === 'desc' ? 'desc' : 'asc';
 
-		return ['key' => $key, 'dir' => $dir, 'type' => in_array($key, ['max_tool_loops', 'stage_count'], true) ? 'int' : 'string'];
+		return ['key' => $key, 'dir' => $dir, 'type' => in_array($key, ['builtin', 'enabled', 'max_tool_loops', 'stage_count'], true) ? 'int' : 'string'];
 	}
 
 	/** @return array<string,mixed> */

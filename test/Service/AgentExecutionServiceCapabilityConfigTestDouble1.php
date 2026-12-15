@@ -51,6 +51,6 @@ final class AgentExecutionServiceCapabilityConfigTestDouble1 implements IAgentCo
 			public function getPresets(): array { return $this->presets; }
 			public function getPreset(string $id, array $default = []): array { return $this->presets[$id] ?? $default; }
 			public function hasPreset(string $id): bool { return isset($this->presets[$id]); }
-			public function savePreset(string $id, array $preset): void { $this->presets[$id] = $preset; }
+			public function savePreset(string $id, array $preset, ?string $oldId = null): void { $this->presets[$id] = $preset; }
 			public function removePreset(string $id): void { unset($this->presets[$id]); }
 		}

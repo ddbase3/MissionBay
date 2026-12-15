@@ -58,7 +58,9 @@ All use the same repositories and collection definition as runtime code.
 
 ## Tool logs
 
-`AgentToolLogAdminDisplay` and the tool lifecycle listeners provide runtime visibility into tool execution.
+`AgentToolLogAdminDisplay` and the tool lifecycle listeners provide runtime visibility into tool execution. The Tool Log uses the shared SelectionPlugin, framed BulkActionsPlugin and green ExportPlugin with JSON and CSV, selected/filtered/all scope and field selection. The existing authorized JSON display handles `mode: export`; it queries full records from the existing log table with the list predicates and record projection. Selected scope resolves explicit numeric IDs, even if filtered out. Group summaries are not selectable records; the existing group-copy operation queries the full matching group and retains its JSON group envelope. The grouped detail preview remains separate. File exports contain individual records, including selected raw/decoded payload fields. Missing rows, denied access, invalid scope/field/format, changed records and oversize results are errors, never partial successes.
+
+The current string response is limited to 20,000 records, 8 MiB selected source bytes, 16 MiB serialized bytes and 100,000 structural characters for decoded JSON. The owner resolves ordered IDs and source sizes, then reads fields in batches of at most 50. For oversize results narrow the time range or field selection. This is not a transactional snapshot or unlimited streaming interface. Run `python plugin/MissionBay/test/Display/AgentToolLogExportBrowserTest.py` for the PHP display, actual exporter discovery, synthetic SQLite query execution, actual TabControl/Grid, file download and clipboard regression tests. The SQLite bridge adapts MySQL-specific expressions for the fixture; it is not a production MySQL or live host test.
 
 ## Dependency check
 

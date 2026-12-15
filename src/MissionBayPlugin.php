@@ -286,7 +286,7 @@ class MissionBayPlugin implements IPlugin, ICheck {
 			->set(McpRemoteToolDefinitionMapper::class, fn() => new McpRemoteToolDefinitionMapper(), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(McpRemoteToolResultMapper::class, fn() => new McpRemoteToolResultMapper(), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(IAgentFlowFactory::class, fn($c) => new AgentFlowFactory($c->get(IClassMap::class), $c->get(IAgentNodeFactory::class)), IContainer::SHARED)
-			->set(IAgentComponentPresetRepository::class, fn($c) => new AgentComponentPresetRepository($c->get(ISettingsStore::class)), IContainer::SHARED | IContainer::NOOVERWRITE)
+			->set(IAgentComponentPresetRepository::class, fn($c) => new AgentComponentPresetRepository($c->get(ISettingsStore::class), $c->get(IClassMap::class)), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(IAgentComponentPresetCatalog::class, fn($c) => new AgentComponentPresetCatalog(
 				$c->get(IAgentComponentPresetRepository::class),
 				$c->get(IClassMap::class)
@@ -437,7 +437,8 @@ class MissionBayPlugin implements IPlugin, ICheck {
 				$c->get(AgentToolProfileResolver::class),
 				$c->get(AgentMemoryProfileResolver::class),
 				$c->get(AgentContextProfileResolver::class),
-				$c->get(IAgentFlowCompiler::class)
+				$c->get(IAgentFlowCompiler::class),
+				$c->get(IAgentComponentPresetRepository::class)
 			), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(DefaultRetrievalCollectionDefinition::class, fn($c) => new DefaultRetrievalCollectionDefinition(
 				$c->get(IRetrievalCollectionConfigRepository::class)

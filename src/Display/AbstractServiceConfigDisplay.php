@@ -111,12 +111,19 @@ abstract class AbstractServiceConfigDisplay implements IDisplay {
 
 		$out = strtolower((string)$out);
 
+		if($out === 'export') {
+			return $this->handleExport($final);
+		}
+
 		if($out === 'json') {
 			return $this->handleJson();
 		}
 
 		return $this->handleHtml();
 	}
+
+	/** Export from this already authorized display, without list pagination. */
+	abstract protected function handleExport(bool $final): string;
 
 	protected function handleHtml(): string {
 		$this->view->setPath(dirname(__DIR__, 2));
@@ -176,13 +183,29 @@ abstract class AbstractServiceConfigDisplay implements IDisplay {
 			return $data;
 		}
 
+		$rows = $this->filterAndSortServices($data[$this->getListDataKey()], [
+			'search' => $this->request->request('search', ''),
+			'filters' => $this->request->request('filters', []),
+			'sort' => $this->request->request('sort', 'name'),
+			'direction' => $this->request->request('direction', 'asc')
+		]);
+		$total = count($rows);
+		$page = max(1, (int)$this->request->request('page', 1));
+		$pageSize = max(1, min(200, (int)$this->request->request('pageSize', 50)));
+		$data[$this->getListDataKey()] = $page > (int)ceil($total / $pageSize) ? [] : array_slice($rows, ($page - 1) * $pageSize, $pageSize);
+		$data['total'] = $total;
+		return $data;
+	}
+
+	/** Apply the existing grid predicates and order to the complete service inventory. */
+	protected function filterAndSortServices(array $rows, array $payload): array {
 		$fields = ['id', 'name', 'connection', 'connectionName', 'connectionType', 'driver', 'driverLabel', 'model'];
 		$numeric = $this->getGridNumericFields();
 		$searchFields = [...$fields, ...$numeric, ...$this->getGridTextFields()];
-		$search = trim((string)$this->request->request('search', ''));
-		$filters = $this->request->request('filters', []);
+		$search = trim((string)($payload['search'] ?? ''));
+		$filters = ($payload['filters'] ?? []);
 		$filters = is_array($filters) ? $filters : [];
-		$rows = array_values(array_filter($data[$this->getListDataKey()], static function(array $row) use ($filters, $search, $searchFields): bool {
+		$rows = array_values(array_filter($rows, static function(array $row) use ($filters, $search, $searchFields): bool {
 			foreach(['driver', 'connection'] as $key) {
 				if(isset($filters[$key]) && $filters[$key] !== '' && (string)($row[$key] ?? '') !== (string)$filters[$key]) return false;
 			}
@@ -194,9 +217,9 @@ abstract class AbstractServiceConfigDisplay implements IDisplay {
 			}
 			return false;
 		}));
-		$sort = (string)$this->request->request('sort', 'name');
+		$sort = (string)($payload['sort'] ?? 'name');
 		if(!in_array($sort, [...$searchFields, 'enabled', 'connectionEnabled'], true)) $sort = 'name';
-		$direction = $this->request->request('direction', 'asc') === 'desc' ? -1 : 1;
+		$direction = ($payload['direction'] ?? 'asc') === 'desc' ? -1 : 1;
 		usort($rows, static function(array $a, array $b) use ($sort, $direction, $numeric): int {
 			$left = $a[$sort] ?? '';
 			$right = $b[$sort] ?? '';
@@ -209,12 +232,7 @@ abstract class AbstractServiceConfigDisplay implements IDisplay {
 			}
 			return $direction * ($cmp ?: strcmp((string)$a['id'], (string)$b['id']));
 		});
-		$total = count($rows);
-		$page = max(1, (int)$this->request->request('page', 1));
-		$pageSize = max(1, min(200, (int)$this->request->request('pageSize', 50)));
-		$data[$this->getListDataKey()] = $page > (int)ceil($total / $pageSize) ? [] : array_slice($rows, ($page - 1) * $pageSize, $pageSize);
-		$data['total'] = $total;
-		return $data;
+		return $rows;
 	}
 
 	/**

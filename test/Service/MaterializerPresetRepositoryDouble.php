@@ -60,7 +60,7 @@ final class MaterializerPresetRepositoryDouble implements IAgentComponentPresetR
 		return isset($this->presets[$id]);
 	}
 
-	public function savePreset(string $id, array $preset): void {
+	public function savePreset(string $id, array $preset, ?string $oldId = null): void {
 		$this->presets[$id] = $preset;
 	}
 

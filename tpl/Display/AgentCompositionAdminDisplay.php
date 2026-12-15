@@ -20,8 +20,6 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 	.agent-composition-shell { max-width: 1750px; }
 	.agent-composition-shell h1 { margin: 0 0 8px; font-size: 24px; font-weight: 600; }
 	.agent-composition-shell > p { max-width: 1180px; color: #555; line-height: 1.45; }
-	.agent-composition-actions { display: flex; gap: 8px; margin: 12px 0; }
-	.agent-composition-button { border: 1px solid #cfcfcf; border-radius: 4px; background: #fff; min-height: 30px; padding: 4px 10px; cursor: pointer; }
 	.agent-composition-grid .agent-composition-panel:not(.mg-zone) { padding: 8px 10px; border: 1px solid #e2e2e2; border-radius: 8px; }
 	.agent-composition-grid .mg-input, .agent-composition-grid .mg-select, .agent-composition-grid .mg-button { min-height: 28px; font-size: 13px; }
 	.agent-composition-grid input[type="search"].mg-input { width: 300px; }
@@ -70,9 +68,6 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 	<p>
 		Read-only inspection of the configuration that MissionBay will actually use: orchestrator profile, fixed and module-mounted stages, tool profiles, component presets, capability sources, callable tool names and memory roles. Prompt-specific tool preselection still happens during each model decision.
 	</p>
-	<div class="agent-composition-actions">
-		<button type="button" id="agent-composition-reload" class="agent-composition-button"><?php echo $mbTextEsc('reload_settings', 'Reload settings'); ?></button>
-	</div>
 	<div id="agent-composition-grid" class="agent-composition-grid"><div class="agent-composition-panel"><?php echo $mbTextEsc('loading_agents', 'Loading agents...'); ?></div></div>
 	<div id="agent-composition-status" class="agent-composition-status mg-action-status" role="status"><strong><?php echo $mbTextEsc('last_action', 'Last action:'); ?></strong> <?php echo $mbTextEsc('waiting_for_initialization', 'Waiting for initialization.'); ?></div>
 </div>
@@ -100,6 +95,17 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 	const BATCH_SIZE = 50;
 	let grid = null;
 	let cellPresentation;
+	const root = document.querySelector(GRID_SELECTOR);
+	if (!root || root.dataset.initialized === '1') return;
+	root.dataset.initialized = '1';
+	const statusElement = root.parentElement.querySelector('#agent-composition-status');
+	const lifetime = new AbortController();
+	const panel = root.closest('[data-base3-tab-panel]');
+	if (panel) panel.addEventListener('base3:tab-control:unload', () => {
+		lifetime.abort();
+		if (grid) grid.destroy();
+		grid = null;
+	}, { once: true });
 
 	function text(value, fallback = '-') { return value === null || value === undefined || value === '' ? fallback : String(value); }
 	function element(className = '', value = '') {
@@ -109,8 +115,8 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 		return node;
 	}
 	function setStatus(message) {
-		const node = document.querySelector('#agent-composition-status');
-		if (!node) return;
+		const node = statusElement;
+		if (lifetime.signal.aborted || !root.isConnected) return;
 		node.innerHTML = '';
 		const strong = document.createElement('strong');
 		strong.textContent = mbText('last_action', 'Last action:');
@@ -153,18 +159,23 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 		return wrapper;
 	}
 	async function postJson(payload) {
-		const response = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+		const response = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: lifetime.signal });
 		if (!response.ok) throw new Error('Request failed with status ' + response.status);
 		return response.json();
 	}
 	async function importModule(url) { return import(new URL(url, document.baseURI).href); }
-	async function refreshGrid() {
-		if (!grid) return;
-		for (const method of ['reloadData', 'reload', 'refreshData', 'refresh']) {
-			try {
-				if (typeof grid.execute === 'function') { const result = grid.execute(method); if (result && typeof result.then === 'function') await result; return; }
-				if (typeof grid[method] === 'function') { const result = grid[method](); if (result && typeof result.then === 'function') await result; return; }
-			} catch (error) {}
+	async function reloadSettings() {
+		try {
+			const response = await postJson({ mode: 'reload' });
+			if (lifetime.signal.aborted || !root.isConnected) return;
+			if (!response.ok) throw new Error(response.error || MB_UI_TEXT.reload_failed_prefix);
+			await grid.reload({ page: 1 });
+			if (lifetime.signal.aborted || !root.isConnected) return;
+			if (grid.getState().data.error) throw new Error(grid.getState().data.error);
+			setStatus(MB_UI_TEXT.settings_reloaded);
+		}
+		catch (error) {
+			setStatus(MB_UI_TEXT.reload_failed_prefix + ' ' + text(error.message));
 		}
 	}
 	function appendKeyValue(parent, key, value) {
@@ -310,21 +321,36 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 	async function init() {
 		try {
 			const gridModule = await importModule(GRID_JS);
+			if (lifetime.signal.aborted || !root.isConnected) return;
 			cellPresentation = gridModule;
 			const { AjaxAdapter, FiltersPlugin, HeaderMenuPlugin, InfoPlugin, ActionStatusPlugin, InfiniteScrollPlugin, ModularGrid, ResetPlugin, RowDetailPlugin, SearchPlugin } = gridModule;
 			if (!AjaxAdapter || !ModularGrid) throw new Error('Required ClientStack exports are missing.');
 			const profileFilterOptions = [{ value: '', label: mbText('all_orchestrators', 'All orchestrators') }].concat((ORCHESTRATOR_OPTIONS || []).map((option) => ({ value: option.id, label: option.label || option.id })));
-			const adapter = new AjaxAdapter({ url: ENDPOINT, method: 'POST', rowsPath: 'data', totalPath: 'total', mapRequest(request) {
+			const adapter = new AjaxAdapter({ url: ENDPOINT, method: 'POST', fetchOptions: { signal: lifetime.signal }, rowsPath: 'data', totalPath: 'total', mapRequest(request) {
 				const state = grid ? grid.getState() : {};
 				return { mode: 'page', page: request.page || 1, pageSize: request.pageSize || BATCH_SIZE, search: request.search || '', sort: [{ key: request.sortKey || 'agent_id', dir: request.sortDirection || 'asc' }], filters: state.filters || {} };
 			} });
-			grid = new ModularGrid(GRID_SELECTOR, {
+			const actions = { name: 'agentCompositionActions', layoutContributions: [{
+				zone: 'toolbar', order: 5, render() {
+					const wrapper = element('mg-inline-buttons');
+					const reload = document.createElement('button');
+					reload.type = 'button';
+					reload.className = 'mg-button';
+					reload.textContent = MB_UI_TEXT.reload;
+					reload.addEventListener('click', reloadSettings);
+					wrapper.appendChild(gridModule.addControlIcon(reload, 'arrow-clockwise'));
+					return wrapper;
+				}
+			}] };
+<?php require __DIR__ . '/ProviderConfigTransfer.php'; ?>
+			const { providerTransferOptions, copyProviderAction } = createConfigurationRecordTransfer(state => adapter.buildQueryObject(state.query), key => MB_UI_TEXT[key], setStatus);
+			grid = new ModularGrid(root, {
 			strings: mbStringSet('cs_grid_'),
 				layout: { type: 'stack', children: [
-					{ type: 'zone', key: 'topLine', className: 'agent-composition-panel' },
-					{ type: 'zone', key: 'filterLine', className: 'agent-composition-panel' },
+					{ type: 'zone', key: 'toolbar', className: 'agent-composition-panel' },
+					{ type: 'zone', key: 'filters', className: 'agent-composition-panel' },
 					{ type: 'view', key: 'main', className: 'agent-composition-main mg-admin-table-view' },
-					{ type: 'zone', key: 'status', className: 'agent-composition-panel' }
+					{ type: 'zone', key: 'footerInfo', className: 'agent-composition-panel' }
 				] },
 				adapter,
 				dataMode: 'server',
@@ -332,16 +358,19 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 				features: { paging: false },
 				pageSize: BATCH_SIZE,
 				sort: { key: 'agent_id', direction: 'asc' },
-				plugins: [SearchPlugin, FiltersPlugin, HeaderMenuPlugin, InfoPlugin, ActionStatusPlugin, ResetPlugin, RowDetailPlugin, InfiniteScrollPlugin].filter(Boolean),
+				plugins: [actions, SearchPlugin, FiltersPlugin, HeaderMenuPlugin, InfoPlugin, ActionStatusPlugin, ResetPlugin, RowDetailPlugin, InfiniteScrollPlugin, gridModule.SelectionPlugin, gridModule.BulkActionsPlugin, gridModule.ExportPlugin, gridModule.ColumnVisibilityPlugin, gridModule.RowActionsPlugin].filter(Boolean),
 				pluginOptions: {
-					search: { zone: 'topLine', order: 10, label: mbText('search', 'Search'), placeholder: mbText('search_agents_profiles_and_status', 'Search agents, profiles and status') },
-					filters: { zone: 'filterLine', order: 10, stateKey: 'filters', showClearButton: true, fields: [
+					...providerTransferOptions,
+					search: { zone: 'toolbar', order: 10, label: mbText('search', 'Search'), placeholder: mbText('search_agents_profiles_and_status', 'Search agents, profiles and status') },
+					filters: { zone: 'filters', order: 10, stateKey: 'filters', showClearButton: true, fields: [
 						{ key: 'status', label: mbText('status', 'Status'), type: 'select', options: [{ value: '', label: mbText('all_states', 'All states') }, { value: 'valid', label: mbText('valid', 'Valid') }, { value: 'error', label: mbText('invalid', 'Invalid') }] },
 						{ key: 'enabled', label: mbText('agent', 'Agent'), type: 'select', options: [{ value: '', label: mbText('all_agents', 'All agents') }, { value: '1', label: mbText('enabled', 'Enabled') }, { value: '0', label: mbText('disabled', 'Disabled') }] },
 						{ key: 'orchestrator_profile', label: mbText('orchestrator', 'Orchestrator'), type: 'select', options: profileFilterOptions }
 					] },
-					reset: { zone: 'topLine', order: 20, label: mbText('reset', 'Reset'), sections: ['query', 'filters', 'detailView'] },
-					info: { zone: 'status', order: 10, displayMode: 'loaded' }, actionStatus: { zone: 'status', element: document.querySelector('#agent-composition-status') },
+					reset: { zone: 'toolbar', order: 20, label: mbText('reset', 'Reset'), sections: ['query', 'filters', 'columns', 'detailView', 'selection'] },
+					info: { zone: 'footerInfo', order: 10, displayMode: 'loaded' }, actionStatus: { zone: 'footerInfo', element: statusElement },
+					columnVisibility: { zone: '' },
+					rowActions: { headerMenu: { enabled: true, items: [{ type: 'columnVisibility', label: MB_UI_TEXT.cs_grid_columns, showReset: true, resetLabel: MB_UI_TEXT.cs_grid_resetColumns }] }, items: [copyProviderAction] },
 					rowDetail: { rowIdKey: 'agent_id', clearOnDataReload: true, asyncDetail: {
 						load(context) { return postJson({ mode: 'record', id: context.row.agent_id }).then((response) => { if (!response.ok) throw new Error(response.error); return response.record; }); },
 						renderLoading() { return element('agent-composition-panel', 'Resolving effective composition...'); },
@@ -358,12 +387,6 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 				]
 			});
 			await grid.init();
-			document.querySelector('#agent-composition-reload').addEventListener('click', async () => {
-				const response = await postJson({ mode: 'reload' });
-				if (!response.ok) throw new Error(response.error || 'Reload failed.');
-				await refreshGrid();
-				setStatus(mbText('settings_reloaded', 'Settings reloaded.'));
-			});
 			setStatus(mbText('initialized_expand_an_agent_row_to_resolve_its_effective_composition', 'Initialized. Expand an agent row to resolve its effective composition.'));
 		}
 		catch (error) {
@@ -371,7 +394,7 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 				grid.destroy();
 				grid = null;
 			}
-			const root = document.querySelector(GRID_SELECTOR);
+			if (lifetime.signal.aborted || !root.isConnected) return;
 			root.replaceChildren(buildAlert('error', error.message || String(error)));
 			setStatus(mbText('initialization_failed', 'Initialization failed.'));
 		}

@@ -28,10 +28,30 @@ use Base3\CoreFoundation\Api\IRequest;
 use Base3\CoreFoundation\Database\Api\IDatabase;
 use Base3\CoreFoundation\LinkTarget\Api\ILinkTargetService;
 use Base3\MissionBay\Api\IAgentTool;
+use Base3\CoreFoundation\Translation\Api\ITranslation;
+use Base3\ResourceFoundation\Api\IReportExporter;
+use Base3\ResourceFoundation\Dto\QueryResult;
 
 final class AgentToolLogAdminDisplay implements IDisplay {
 
 	private const TABLE_NAME = 'base3_missionbay_tooluse';
+	private const EXPORT_FORMATS = ['jsonreportexporter' => 'JSON', 'csvreportexporter' => 'CSV'];
+	// IOutput and IReportExporter return strings. Bound both retrieval and the complete response.
+	private const EXPORT_MAX_ROWS = 20000;
+	private const EXPORT_MAX_SOURCE_BYTES = 8388608;
+	private const EXPORT_MAX_BYTES = 16777216;
+	private const EXPORT_BATCH_SIZE = 50;
+	private const EXPORT_FIELDS = [
+		'id' => 'id', 'turn_id' => 'turn_id', 'node_id' => 'node_id', 'call_id' => 'call_id',
+		'call_index' => 'call_index', 'chatbot_key' => 'chatbot_key', 'config_group' => 'config_group',
+		'config_name' => 'config_name', 'user_id' => 'user_id', 'user_login' => 'user_login',
+		'prompt_text' => 'prompt', 'meta' => 'preset_export_meta', 'meta_json' => 'meta_json',
+		'tool_name' => 'tool', 'label' => 'label', 'iteration' => 'iteration', 'status' => 'status',
+		'arguments' => 'tool_log_arguments', 'arguments_json' => 'hitl_arguments_label',
+		'result' => 'tool_log_result', 'result_json' => 'tool_log_result_json',
+		'error_message' => 'tool_log_error_message', 'error_type' => 'tool_log_error_type', 'error_code' => 'tool_log_error_code',
+		'created_at' => 'created', 'updated_at' => 'updated', 'finished_at' => 'finished', 'duration_seconds' => 'duration'
+	];
 
 	private ?bool $toolUseTableExists = null;
 
@@ -42,7 +62,8 @@ final class AgentToolLogAdminDisplay implements IDisplay {
 		private readonly IDatabase $database,
 		private readonly IClassMap $classmap,
 		private readonly ILinkTargetService $linkTargetService,
-		private readonly IAuthorizationService $settingsAuthorization
+		private readonly IAuthorizationService $settingsAuthorization,
+		private readonly ITranslation $translation
 	) {}
 
 	public static function getName(): string {
@@ -89,12 +110,15 @@ final class AgentToolLogAdminDisplay implements IDisplay {
 		$this->view->assign('toolOptions', $this->getToolOptions());
 		$this->view->assign('statusOptions', $this->getStatusOptions());
 		$this->view->assign('groupOptions', $this->getGroupOptions());
+		$this->view->assign('exportOptions', $this->buildExportOptions());
 
 		return $this->view->loadTemplate();
 	}
 
 	private function handleJson(bool $final = false): string {
-		$response = $this->buildJsonResponse();
+		$payload = $this->request->getJsonBody();
+		if (($payload['mode'] ?? null) === 'export') return $this->handleExport($payload);
+		$response = $this->buildJsonResponse($payload);
 
 		if($final && !headers_sent()) {
 			header('Content-Type: application/json; charset=utf-8');
@@ -106,16 +130,184 @@ final class AgentToolLogAdminDisplay implements IDisplay {
 		);
 	}
 
+	private function exportText(string $key): string {
+		return $this->translation->translate('Administration', 'missionbay_admin', $key);
+	}
+
+	private function resolveExporter(string $name): ?IReportExporter {
+		if (!isset(self::EXPORT_FORMATS[$name])) return null;
+		$exporter = $this->classmap->getInstanceByInterfaceName(IReportExporter::class, $name);
+		return $exporter instanceof IReportExporter ? $exporter : null;
+	}
+
+	private function buildExportOptions(): array {
+		$exporters = [];
+		foreach (self::EXPORT_FORMATS as $name => $label) {
+			if ($this->resolveExporter($name) !== null) $exporters[] = ['name' => $name, 'label' => $label];
+		}
+		$fields = [];
+		foreach (self::EXPORT_FIELDS as $key => $label) $fields[] = ['key' => $key, 'label' => $this->exportText($label)];
+		return [
+			'exporters' => $exporters,
+			'defaultExporter' => 'jsonreportexporter',
+			'fields' => $fields,
+			'defaultFields' => array_keys(self::EXPORT_FIELDS)
+		];
+	}
+
+	/**
+	 * Export complete authorized records through the existing JSON route, using the
+	 * list query predicates and record projection. No clipboard or export storage.
+	 * Group scope is used by the existing group-copy operation, not by fake record IDs.
+	 * Requests exceeding the string response contract's bounds fail without a partial file.
+	 */
+	private function handleExport(array $payload): string {
+		if (!headers_sent()) {
+			header('Cache-Control: private, no-store');
+			header('X-Content-Type-Options: nosniff');
+		}
+		try {
+			$format = $payload['exporter'] ?? null;
+			$exporter = is_string($format) ? $this->resolveExporter($format) : null;
+			if ($exporter === null) throw new \InvalidArgumentException('export_invalid_exporter');
+			$scope = $payload['scope'] ?? null;
+			if (!in_array($scope, ['selected', 'filtered', 'all', 'group'], true)) throw new \InvalidArgumentException('export_invalid_scope');
+			$fields = $payload['fields'] ?? null;
+			if (!is_array($fields) || !array_is_list($fields) || $fields === []) throw new \InvalidArgumentException('export_no_fields');
+			$columns = [];
+			foreach ($fields as $field) {
+				if (!is_string($field) || !isset(self::EXPORT_FIELDS[$field])) throw new \InvalidArgumentException('preset_export_invalid_request');
+				$columns[$field] = ['name' => $field, 'label' => $this->exportText(self::EXPORT_FIELDS[$field])];
+			}
+			$fields = array_keys($columns);
+			$input = $payload['request'] ?? [];
+			if (!is_array($input)) throw new \InvalidArgumentException('preset_export_invalid_request');
+			// Validate raw inputs before using the existing request normalization.
+			if ($scope === 'filtered' || $scope === 'group') {
+				if (isset($input['search']) && !is_string($input['search'])) throw new \InvalidArgumentException('preset_export_invalid_request');
+				$filters = $input['filters'] ?? [];
+				if (!is_array($filters)) throw new \InvalidArgumentException('preset_export_invalid_request');
+				foreach ($filters as $key => $value) {
+					if (!array_key_exists($key, $this->normalizeFilters([])) || !is_scalar($value)) throw new \InvalidArgumentException('preset_export_invalid_request');
+					if (in_array($key, ['created_from', 'created_to'], true) && trim((string)$value) !== '' && $this->normalizeDateTimeFilter((string)$value, $key === 'created_to') === null) throw new \InvalidArgumentException('preset_export_invalid_request');
+				}
+			}
+			$request = $this->normalizeRequest($input);
+			$selected = [];
+			if ($scope === 'selected') {
+				$ids = $payload['selectedRowIds'] ?? null;
+				if (!is_array($ids) || !array_is_list($ids) || $ids === []) throw new \InvalidArgumentException('export_no_selection');
+				if (count($ids) > self::EXPORT_MAX_ROWS) throw new \LengthException('tool_log_export_limit');
+				foreach ($ids as $id) {
+					if (!is_int($id) || $id <= 0 || isset($selected[$id])) throw new \InvalidArgumentException('export_invalid_selection');
+					$selected[$id] = $id;
+				}
+			}
+			if (!$this->hasToolUseTable()) throw new \RuntimeException('Tool log unavailable.');
+			$where = [];
+			if ($scope === 'selected') $where[] = 't.`id` IN (' . implode(',', $selected) . ')';
+			if ($scope === 'filtered' || $scope === 'group') $where = $this->buildWhereParts($request['search'], $request['filters']);
+			if ($scope === 'group') {
+				$groupKeys = array_column($request['group'], 'key');
+				if ($groupKeys === [] || count($groupKeys) !== count($input['group'] ?? []) || count($groupKeys) !== count($request['groupValues']) || array_diff($groupKeys, array_keys($request['groupValues']))) {
+					throw new \InvalidArgumentException('preset_export_invalid_request');
+				}
+				$where = array_merge($where, $this->buildGroupWhereParts($request['group'], $request['groupValues']));
+			}
+			$rows = $this->loadExportRecords($where, $request['sort'], $fields, $selected);
+			$exporter->setResult(new QueryResult(array_values($columns), $rows, sensitive: true));
+			$content = $exporter->toString();
+			if (strlen($content) > self::EXPORT_MAX_BYTES) throw new \LengthException('tool_log_export_limit');
+			if (!headers_sent()) {
+				header('Content-Type: ' . $exporter->getMimeType());
+				header('Content-Disposition: attachment; filename="tool-log.' . $exporter->getFileExtension() . '"');
+			}
+			return $content;
+		} catch (\Throwable $exception) {
+			$status = $exception instanceof \LengthException ? 413 : ($exception instanceof \InvalidArgumentException ? 400 : 500);
+			http_response_code($status);
+			$key = $status === 413 ? 'tool_log_export_limit' : ($status === 400 ? $exception->getMessage() : 'export_failed');
+			if (!headers_sent()) header('Content-Type: application/json; charset=utf-8');
+			return (string) json_encode(['error' => $this->exportText($key)], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+		}
+	}
+
+	/**
+	 * Resolve the complete ordered ID set before reading payloads. Fetch only the
+	 * selected source fields in bounded batches; reject disappeared/oversize records.
+	 * The database must not transfer large payloads just to discover an exceeded limit.
+	 * @param list<string> $where
+	 * @param array<string,string> $sort
+	 * @param list<string> $fields
+	 * @param array<int,int> $selected
+	 * @return list<array<string,mixed>>
+	 */
+	private function loadExportRecords(array $where, array $sort, array $fields, array $selected): array {
+		$map = $this->getRecordSelectMap(true);
+		$sourceKeys = ['id'];
+		foreach ($fields as $field) $sourceKeys[] = in_array($field, ['arguments', 'result', 'meta'], true) ? $field . '_json' : $field;
+		$sourceKeys = array_unique($sourceKeys);
+		$expressions = array_intersect_key($map, array_flip($sourceKeys));
+		$sizeParts = [];
+		foreach ($expressions as $expression) {
+			$sizeParts[] = 'COALESCE(OCTET_LENGTH(' . explode(' AS ', $expression)[0] . '), 0)';
+		}
+		$sizeSql = '(' . implode(' + ', $sizeParts) . ')';
+		$whereSql = $where === [] ? '' : ' WHERE ' . implode(' AND ', $where);
+		$from = ' FROM `' . self::TABLE_NAME . '` t';
+		$index = $this->database->multiQuery('SELECT t.`id`, ' . $sizeSql . ' AS `export_bytes`' . $from . $whereSql . $this->buildOrderBySql($sort) . ' LIMIT ' . (self::EXPORT_MAX_ROWS + 1));
+		if ($this->database->isError()) throw new \RuntimeException('Tool log export query failed.');
+		if (count($index) > self::EXPORT_MAX_ROWS) throw new \LengthException('tool_log_export_limit');
+		$ids = [];
+		$sizes = [];
+		$bytes = 0;
+		foreach ($index as $row) {
+			$id = (int) $row['id'];
+			$ids[$id] = $id;
+			$sizes[$id] = (int) $row['export_bytes'];
+			$bytes += $sizes[$id];
+			if ($bytes > self::EXPORT_MAX_SOURCE_BYTES) throw new \LengthException('tool_log_export_limit');
+		}
+		if ($selected !== [] && array_diff_key($selected, $ids)) throw new \InvalidArgumentException('export_invalid_selection');
+		$rows = [];
+		$projectedBytes = 0;
+		$jsonUnits = 0;
+		foreach (array_chunk($ids, self::EXPORT_BATCH_SIZE) as $batch) {
+			$batchWhere = ['t.`id` IN (' . implode(',', $batch) . ')'];
+			if ($selected === []) $batchWhere = array_merge($batchWhere, $where);
+			$batchSql = ' WHERE ' . implode(' AND ', $batchWhere);
+			// Reject records that grew or disappeared after the index read.
+			$guards = [];
+			foreach ($batch as $id) $guards[] = '(t.`id` = ' . $id . ' AND ' . $sizeSql . ' <= ' . $sizes[$id] . ')';
+			$records = $this->database->multiQuery('SELECT ' . implode(', ', $expressions) . $from . $batchSql . ' AND (' . implode(' OR ', $guards) . ')');
+			if ($this->database->isError() || count($records) !== count($batch)) throw new \RuntimeException('Tool log changed during export.');
+			$byId = [];
+			foreach ($records as $record) $byId[(int)$record['id']] = $record;
+			foreach ($batch as $id) {
+				if (!isset($byId[$id])) throw new \RuntimeException('Tool log changed during export.');
+				$record = $byId[$id];
+				// Bound decoded JSON container overhead, in addition to raw byte limits.
+				foreach (['arguments', 'result', 'meta'] as $field) {
+					if (!in_array($field, $fields, true)) continue;
+					$json = (string)($record[$field . '_json'] ?? '');
+					$jsonUnits += substr_count($json, ',') + substr_count($json, '{') + substr_count($json, '[');
+					if ($jsonUnits > 100000) throw new \LengthException('tool_log_export_limit');
+				}
+				$normalized = $this->normalizeRecord($record, $fields);
+				$projected = [];
+				foreach ($fields as $field) $projected[$field] = $normalized[$field];
+				$projectedBytes += strlen(json_encode($projected, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+				if ($projectedBytes > self::EXPORT_MAX_BYTES) throw new \LengthException('tool_log_export_limit');
+				$rows[] = $projected;
+			}
+		}
+		return $rows;
+	}
+
 	/**
 	 * @return array<string, mixed>
 	 */
-	private function buildJsonResponse(): array {
-		$payload = $this->request->getJsonBody();
-
-		if(!is_array($payload)) {
-			$payload = [];
-		}
-
+	private function buildJsonResponse(array $payload): array {
 		$request = $this->normalizeRequest($payload);
 
 		if($request['mode'] === 'detail') {
@@ -721,37 +913,41 @@ final class AgentToolLogAdminDisplay implements IDisplay {
 	 * @return array<int, string>
 	 */
 	private function buildSelectList(bool $withPayload): array {
+		return array_values($this->getRecordSelectMap($withPayload));
+	}
+
+	/** @return array<string,string> Authoritative source expressions for record fields. */
+	private function getRecordSelectMap(bool $withPayload): array {
 		$list = [
-			't.`id`',
-			't.`turn_id`',
-			't.`node_id`',
-			't.`call_id`',
-			't.`call_index`',
-			't.`chatbot_key`',
-			't.`config_group`',
-			't.`config_name`',
-			't.`user_id`',
-			't.`user_login`',
-			't.`prompt_text`',
-			't.`meta_json`',
-			't.`tool_name`',
-			't.`label`',
-			't.`iteration`',
-			't.`status`',
-			't.`error_type`',
-			't.`error_code`',
-			't.`error_message`',
-			't.`created_at`',
-			't.`updated_at`',
-			't.`finished_at`',
-			'TIMESTAMPDIFF(SECOND, t.`created_at`, COALESCE(t.`finished_at`, t.`updated_at`)) AS `duration_seconds`',
+			'id' => 't.`id`',
+			'turn_id' => 't.`turn_id`',
+			'node_id' => 't.`node_id`',
+			'call_id' => 't.`call_id`',
+			'call_index' => 't.`call_index`',
+			'chatbot_key' => 't.`chatbot_key`',
+			'config_group' => 't.`config_group`',
+			'config_name' => 't.`config_name`',
+			'user_id' => 't.`user_id`',
+			'user_login' => 't.`user_login`',
+			'prompt_text' => 't.`prompt_text`',
+			'meta_json' => 't.`meta_json`',
+			'tool_name' => 't.`tool_name`',
+			'label' => 't.`label`',
+			'iteration' => 't.`iteration`',
+			'status' => 't.`status`',
+			'error_type' => 't.`error_type`',
+			'error_code' => 't.`error_code`',
+			'error_message' => 't.`error_message`',
+			'created_at' => 't.`created_at`',
+			'updated_at' => 't.`updated_at`',
+			'finished_at' => 't.`finished_at`',
+			'duration_seconds' => 'TIMESTAMPDIFF(SECOND, t.`created_at`, COALESCE(t.`finished_at`, t.`updated_at`)) AS `duration_seconds`',
 		];
 
-		if($withPayload) {
-			$list[] = 't.`arguments_json`';
-			$list[] = 't.`result_json`';
+		if ($withPayload) {
+			$list['arguments_json'] = 't.`arguments_json`';
+			$list['result_json'] = 't.`result_json`';
 		}
-
 		return $list;
 	}
 
@@ -1223,7 +1419,7 @@ final class AgentToolLogAdminDisplay implements IDisplay {
 	 * @param array<string, mixed> $row
 	 * @return array<string, mixed>
 	 */
-	private function normalizeRecord(array $row): array {
+	private function normalizeRecord(array $row, ?array $fields = null): array {
 		$argumentsJson = (string) ($row['arguments_json'] ?? '');
 		$resultJson = (string) ($row['result_json'] ?? '');
 		$metaJson = (string) ($row['meta_json'] ?? '');
@@ -1240,15 +1436,15 @@ final class AgentToolLogAdminDisplay implements IDisplay {
 			'user_id' => (int) ($row['user_id'] ?? 0),
 			'user_login' => (string) ($row['user_login'] ?? ''),
 			'prompt_text' => (string) ($row['prompt_text'] ?? ''),
-			'meta' => $this->decodeJsonText($metaJson),
+			'meta' => $fields === null || in_array('meta', $fields, true) ? $this->decodeJsonText($metaJson) : null,
 			'meta_json' => $metaJson,
 			'tool_name' => (string) ($row['tool_name'] ?? ''),
 			'label' => (string) ($row['label'] ?? ''),
 			'iteration' => (int) ($row['iteration'] ?? 0),
 			'status' => (string) ($row['status'] ?? ''),
-			'arguments' => $this->decodeJsonText($argumentsJson),
+			'arguments' => $fields === null || in_array('arguments', $fields, true) ? $this->decodeJsonText($argumentsJson) : null,
 			'arguments_json' => $argumentsJson,
-			'result' => $this->decodeJsonText($resultJson),
+			'result' => $fields === null || in_array('result', $fields, true) ? $this->decodeJsonText($resultJson) : null,
 			'result_json' => $resultJson,
 			'error_message' => (string) ($row['error_message'] ?? ''),
 			'error_type' => (string) ($row['error_type'] ?? ''),
@@ -1352,7 +1548,7 @@ final class AgentToolLogAdminDisplay implements IDisplay {
 		$options = [
 			[
 				'value' => '',
-				'label' => 'All tools',
+				'label' => $this->exportText('tool_log_all_tools'),
 			]
 		];
 
@@ -1379,7 +1575,7 @@ final class AgentToolLogAdminDisplay implements IDisplay {
 		$options = [
 			[
 				'value' => '',
-				'label' => 'All statuses',
+				'label' => $this->exportText('tool_log_all_statuses'),
 			]
 		];
 
@@ -1441,19 +1637,7 @@ final class AgentToolLogAdminDisplay implements IDisplay {
 	}
 
 	private function getGroupLabel(string $key): string {
-		$labels = [
-			'turn_id' => 'Turn',
-			'tool_name' => 'Tool',
-			'status' => 'Status',
-			'chatbot_key' => 'Chatbot',
-			'config_group' => 'Config group',
-			'config_name' => 'Config name',
-			'user_id' => 'User ID',
-			'user_login' => 'User',
-			'node_id' => 'Node',
-		];
-
-		return $labels[$key] ?? $key;
+		return isset(self::EXPORT_FIELDS[$key]) ? $this->exportText(self::EXPORT_FIELDS[$key]) : $key;
 	}
 
 	private function normalizeDateTimeFilter(string $value, bool $isUpperBound): ?string {

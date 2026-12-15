@@ -34,6 +34,7 @@ use Base3\AssistantFoundation\Api\IAgentConversationMemory;
 use Base3\AssistantFoundation\Api\IAgentMemory;
 use Base3\AssistantFoundation\Api\IAiChatModel;
 use Base3\MissionBay\Api\IAgentFlowCompiler;
+use Base3\MissionBay\Api\IAgentComponentPresetRepository;
 use Base3\MissionBay\Api\IAgentPromptProvider;
 use Base3\MissionBay\Api\IAgentResource;
 use Base3\MissionBay\Api\IAgentResourceProvider;
@@ -45,8 +46,6 @@ use Base3\MissionBay\Profile\AgentToolProfileResolver;
 use Throwable;
 
 class AgentConfigFormService implements IAgentRuntimeConfigFormService {
-
-	protected const AGENT_COMPONENT_PRESET_GROUP = 'agent-component-preset';
 
 	/**
 	 * @var array<string,array<int,string>>|null
@@ -66,7 +65,8 @@ class AgentConfigFormService implements IAgentRuntimeConfigFormService {
 		private readonly AgentToolProfileResolver $toolProfileResolver,
 		private readonly AgentMemoryProfileResolver $memoryProfileResolver,
 		private readonly AgentContextProfileResolver $contextProfileResolver,
-		private readonly IAgentFlowCompiler $flowCompiler
+		private readonly IAgentFlowCompiler $flowCompiler,
+		private readonly IAgentComponentPresetRepository $presetRepository
 	) {}
 
 	public static function getName(): string {
@@ -364,7 +364,7 @@ class AgentConfigFormService implements IAgentRuntimeConfigFormService {
 			'tool_profiles' => $this->normalizeExportGroup(AgentToolProfileResolver::SETTINGS_GROUP),
 			'memory_profiles' => $this->normalizeExportGroup(AgentMemoryProfileResolver::SETTINGS_GROUP),
 			'context_profiles' => $this->normalizeContextProfileExportGroup(),
-			'component_presets' => $this->normalizeExportGroup(self::AGENT_COMPONENT_PRESET_GROUP)
+			'component_presets' => $this->presetRepository->getPresets()
 		]);
 	}
 
@@ -427,35 +427,7 @@ class AgentConfigFormService implements IAgentRuntimeConfigFormService {
 	}
 
 	protected function isSensitiveExportKey(string $key): bool {
-		$key = strtolower(trim($key));
-		if ($key === '') {
-			return false;
-		}
-
-		foreach ([
-			'password',
-			'passwd',
-			'passphrase',
-			'secret',
-			'secretvalue',
-			'clientsecret',
-			'token',
-			'accesstoken',
-			'refreshtoken',
-			'apikey',
-			'api_key',
-			'privatekey',
-			'private_key',
-			'authorization',
-			'credential',
-			'credentials'
-		] as $sensitiveKey) {
-			if ($key === $sensitiveKey || str_ends_with($key, '_' . $sensitiveKey)) {
-				return true;
-			}
-		}
-
-		return false;
+		return ConfigurationRecordExport::isSensitiveKey($key);
 	}
 
 	/** @return array<int,string> */
@@ -611,12 +583,7 @@ class AgentConfigFormService implements IAgentRuntimeConfigFormService {
 	protected function listAgentComponentPresetOptions(): array {
 		$rows = [];
 
-		try {
-			$group = $this->settingsStore->getGroup(self::AGENT_COMPONENT_PRESET_GROUP);
-		}
-		catch (Throwable) {
-			return [];
-		}
+		$group = $this->presetRepository->getPresets();
 
 		if (!is_array($group)) {
 			return [];
@@ -783,12 +750,7 @@ class AgentConfigFormService implements IAgentRuntimeConfigFormService {
 			return null;
 		}
 
-		try {
-			$settings = $this->settingsStore->get(self::AGENT_COMPONENT_PRESET_GROUP, $preset, []);
-		}
-		catch (Throwable) {
-			return null;
-		}
+		$settings = $this->presetRepository->getPreset($preset);
 
 		return is_array($settings) && $settings !== [] ? $settings : null;
 	}

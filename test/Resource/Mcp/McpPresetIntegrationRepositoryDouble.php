@@ -69,7 +69,7 @@ final class McpPresetIntegrationRepositoryDouble implements IAgentComponentPrese
 		return isset($this->presets[$id]);
 	}
 
-	public function savePreset(string $id, array $preset): void {
+	public function savePreset(string $id, array $preset, ?string $oldId = null): void {
 		$this->presets[$id] = $preset;
 	}
 

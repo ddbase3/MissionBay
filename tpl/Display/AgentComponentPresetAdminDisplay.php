@@ -18,6 +18,7 @@ $modularGridJsUrl = (string) $resolve('plugin/ClientStack/assets/modulargrid/ind
 $modularDialogCssUrl = (string) $resolve('plugin/ClientStack/assets/modulardialog/styles/modulardialog.css');
 $modularDialogJsUrl = (string) $resolve('plugin/ClientStack/assets/modulardialog/index.js');
 $timestamp = date('c');
+$rootId = 'agent-component-presets-' . bin2hex(random_bytes(8));
 $e = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 ?>
 <link rel="stylesheet" href="<?php echo $e($modularGridCssUrl); ?>" />
@@ -28,7 +29,7 @@ $e = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES |
 		max-width: 1700px;
 	}
 
-	.agent-component-preset-step5-shell h1 {
+	.agent-component-preset-step5-shell h3 {
 		margin: 0 0 8px 0;
 		font-size: 24px;
 		line-height: 1.2;
@@ -435,49 +436,48 @@ $e = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES |
 	}
 
 	@media (max-width: 720px) {
-		.agent-component-preset-step5-shell h1 {
+		.agent-component-preset-step5-shell h3 {
 			font-size: 21px;
 		}
 
 	}
 </style>
 
-<div class="agent-component-preset-step5-shell">
-	<h1><?php echo $mbTextEsc('agent_component_preset_admin', 'Agent Component Preset Admin'); ?></h1>
+<div id="<?php echo $e($rootId); ?>" class="agent-component-preset-step5-shell">
+	<h3><?php echo $mbTextEsc('agent_component_preset_admin', 'Agent Component Preset Admin'); ?></h3>
 	<p>
 		<?php echo $mbTextEsc('component_presets_description', 'Manage reusable components. Configuration and docks depend on the selected resource type. Capabilities are derived automatically.'); ?>
 	</p>
 
 	<div class="agent-component-preset-step5-grid">
-		<div id="agent-component-preset-step5-grid" class="agent-component-preset-step5-grid-shell">
+		<div data-preset-grid class="agent-component-preset-step5-grid-shell">
 			<div class="agent-component-preset-step5-startup"><?php echo $mbTextEsc('loading_agent_component_preset_admin_display', 'Loading Agent Component Preset Admin display...'); ?></div>
 		</div>
-		<div id="agent-component-preset-step5-output" class="agent-component-preset-step5-status mg-action-status" role="status"><strong><?php echo $mbTextEsc('last_action', 'Last action:'); ?></strong> <?php echo $mbTextEsc('waiting_for_initialization', 'Waiting for initialization.'); ?></div>
+		<div data-preset-output class="agent-component-preset-step5-status mg-action-status" role="status"><strong><?php echo $mbTextEsc('last_action', 'Last action:'); ?></strong> <?php echo $mbTextEsc('waiting_for_initialization', 'Waiting for initialization.'); ?></div>
 		<details class="agent-component-preset-step5-log-details" hidden>
 			<summary><?php echo $mbTextEsc('debug_log', 'Debug log'); ?></summary>
-			<pre id="agent-component-preset-step5-log" class="agent-component-preset-step5-log"><?php echo $mbTextEsc('status_log_will_appear_here', 'Status log will appear here.'); ?></pre>
+			<pre data-preset-log class="agent-component-preset-step5-log"><?php echo $mbTextEsc('status_log_will_appear_here', 'Status log will appear here.'); ?></pre>
 		</details>
 	</div>
-</div>
 
-<template id="agent-component-preset-step5-editor-template">
-	<div id="agent-component-preset-step5-editor-content" class="agent-component-preset-step5-editor-content">
-		<form id="agent-component-preset-step5-form" class="agent-component-preset-step5-form">
+<template data-preset-editor>
+	<div data-preset-editor-content class="agent-component-preset-step5-editor-content">
+		<form data-preset-form class="agent-component-preset-step5-form">
 			<input type="hidden" name="old_id" />
 
 			<div>
-			<label class="agent-component-preset-step5-label"><?php echo $mbTextEsc('preset_id', 'Preset ID'); ?></label>
-			<input type="text" name="id" class="agent-component-preset-step5-input" />
+			<label for="<?php echo $e($rootId . '-id'); ?>" class="agent-component-preset-step5-label"><?php echo $mbTextEsc('preset_id', 'Preset ID'); ?></label>
+			<input type="text" id="<?php echo $e($rootId . '-id'); ?>" name="id" class="agent-component-preset-step5-input" />
 			</div>
 
 			<div>
-			<label class="agent-component-preset-step5-label"><?php echo $mbTextEsc('label', 'Label'); ?></label>
-			<input type="text" name="label" class="agent-component-preset-step5-input" />
+			<label for="<?php echo $e($rootId . '-label'); ?>" class="agent-component-preset-step5-label"><?php echo $mbTextEsc('label', 'Label'); ?></label>
+			<input type="text" id="<?php echo $e($rootId . '-label'); ?>" name="label" class="agent-component-preset-step5-input" />
 			</div>
 
 			<div>
-			<label class="agent-component-preset-step5-label"><?php echo $mbTextEsc('resource_type', 'Resource type'); ?></label>
-			<select name="type" class="agent-component-preset-step5-select">
+			<label for="<?php echo $e($rootId . '-type'); ?>" class="agent-component-preset-step5-label"><?php echo $mbTextEsc('resource_type', 'Resource type'); ?></label>
+			<select id="<?php echo $e($rootId . '-type'); ?>" name="type" class="agent-component-preset-step5-select">
 				<option value=""><?php echo $mbTextEsc('select_resource_type', 'Select resource type'); ?></option>
 <?php foreach($resourceOptions as $resourceOption): ?>
 <?php
@@ -490,7 +490,7 @@ $e = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES |
 				<option value="<?php echo $e($resourceId); ?>" title="<?php echo $e($resourceClass); ?>"><?php echo $e($resourceOption['label'] ?? $resourceId); ?></option>
 <?php endforeach; ?>
 			</select>
-			<div id="agent-component-preset-step5-resource-info" class="agent-component-preset-step5-resource-info"><?php echo $mbTextEsc('no_resource_type_selected', 'No resource type selected.'); ?></div>
+			<div data-preset-resource-info class="agent-component-preset-step5-resource-info"><?php echo $mbTextEsc('no_resource_type_selected', 'No resource type selected.'); ?></div>
 			</div>
 
 			<div>
@@ -499,26 +499,26 @@ $e = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES |
 			</div>
 
 			<div class="agent-component-preset-step5-field-full">
-			<label class="agent-component-preset-step5-label"><?php echo $mbTextEsc('description', 'Description'); ?></label>
-			<textarea name="description" class="agent-component-preset-step5-textarea"></textarea>
+			<label for="<?php echo $e($rootId . '-description'); ?>" class="agent-component-preset-step5-label"><?php echo $mbTextEsc('description', 'Description'); ?></label>
+			<textarea id="<?php echo $e($rootId . '-description'); ?>" name="description" class="agent-component-preset-step5-textarea"></textarea>
 			</div>
 
 			<div class="agent-component-preset-step5-field-full">
 			<label class="agent-component-preset-step5-label"><?php echo $mbTextEsc('configuration', 'Configuration'); ?></label>
-			<div id="agent-component-preset-step5-config-fields" class="agent-component-preset-step5-definition-fields"></div>
+			<div data-preset-config-fields class="agent-component-preset-step5-definition-fields"></div>
 			<textarea name="config_json" class="agent-component-preset-step5-hidden-contract-field" hidden></textarea>
 			</div>
 
 			<div class="agent-component-preset-step5-field-full">
 			<label class="agent-component-preset-step5-label"><?php echo $mbTextEsc('docks', 'Docks'); ?></label>
-			<div id="agent-component-preset-step5-dock-fields" class="agent-component-preset-step5-definition-fields"></div>
+			<div data-preset-dock-fields class="agent-component-preset-step5-definition-fields"></div>
 			<textarea name="docks_json" class="agent-component-preset-step5-hidden-contract-field" hidden></textarea>
 			</div>
 
 		</form>
 	</div>
 </template>
-
+</div>
 
 <script>
 	(function() {
@@ -539,11 +539,14 @@ $e = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES |
 console.log('[AgentComponentPresetAdmin] script entered');
 
 const ENDPOINT_URL = <?php echo json_encode($serviceUrl, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
+const EXPORT_URL = <?php echo json_encode($this->_['export_url'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES); ?>;
+const EXPORT_OPTIONS = <?php echo json_encode($this->_['export_options'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
+const CAN_COPY_PRESETS = EXPORT_OPTIONS.exporters.some(item => item.name === 'jsonreportexporter');
 const MODULARGRID_URL = <?php echo json_encode($modularGridJsUrl, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
 const MODULARDIALOG_URL = <?php echo json_encode($modularDialogJsUrl, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
 const RESOURCE_OPTIONS = <?php echo json_encode($resourceOptions, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
 const SECRET_VALUE_MARKER = <?php echo json_encode($secretValueMarker, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
-const PRESET_OPTIONS = <?php echo json_encode($presetOptions, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
+let PRESET_OPTIONS = <?php echo json_encode($presetOptions, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
 const OPEN_PRESET_ID = <?php echo json_encode($openPresetId, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
 const RESOURCE_TYPE_FILTER_OPTIONS = [
 	{ value: '', label: mbText('all_resource_types', 'All resource types') },
@@ -556,17 +559,25 @@ const CAPABILITY_FILTER_OPTIONS = [
 	...<?php echo json_encode($capabilityOptions, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>.map((value) => ({ value, label: value }))
 ];
 const ENABLED_FILTER_OPTIONS = [
-	{ value: '', label: mbText('all_states', 'All states') },
-	{ value: '1', label: mbText('enabled', 'Enabled') },
-	{ value: '0', label: mbText('disabled', 'Disabled') }
+	{ value: '', label: MB_UI_TEXT.all_states },
+	{ value: '1', label: MB_UI_TEXT.enabled },
+	{ value: '0', label: MB_UI_TEXT.disabled }
 ];
-const GRID_SELECTOR = '#agent-component-preset-step5-grid';
-const LOG_SELECTOR = '#agent-component-preset-step5-log';
-const OUTPUT_SELECTOR = '#agent-component-preset-step5-output';
+const root = document.getElementById(<?php echo json_encode($rootId, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>);
+if (!root || !root.isConnected || root.dataset.ready === '1') return;
+root.dataset.ready = '1';
+const lifetime = new AbortController();
+let destroyed = false;
+let observer = null;
+const GRID_SELECTOR = '[data-preset-grid]';
+const LOG_SELECTOR = '[data-preset-log]';
+const OUTPUT_SELECTOR = '[data-preset-output]';
 const BATCH_SIZE = 50;
 const SORT_TYPES = {
 	preset_id: 'string',
 	label: 'string',
+	fixed: 'int',
+	enabled: 'int',
 	type: 'string',
 	type_label: 'string',
 	capability_text: 'string',
@@ -577,6 +588,9 @@ let grid = null;
 let editorDialog = null;
 let editorContent = null;
 let currentEditorPresetId = '';
+let currentEditorFixed = false;
+let currentEditorEditable = true;
+let confirmationDialog = null;
 
 const layout = {
 	type: 'stack',
@@ -584,12 +598,12 @@ const layout = {
 	children: [
 		{
 			type: 'zone',
-			key: 'topLine',
+			key: 'toolbar',
 			className: 'agent-component-preset-step5-panel agent-component-preset-step5-panel--main'
 		},
 		{
 			type: 'zone',
-			key: 'topLine2',
+			key: 'filters',
 			className: 'agent-component-preset-step5-panel agent-component-preset-step5-panel--filters'
 		},
 		{
@@ -599,15 +613,18 @@ const layout = {
 		},
 		{
 			type: 'zone',
-			key: 'statusZone',
+			key: 'footerInfo',
 			className: 'agent-component-preset-step5-panel'
 		}
 	]
 };
 
 function log(label, value = undefined) {
+	if (destroyed) return;
+	// Do not retain request payloads or full records in browser logs.
+	value = undefined;
 	const message = value === undefined ? String(label) : String(label) + ' ' + stringifyJson(value);
-	const logElement = document.querySelector(LOG_SELECTOR);
+	const logElement = root.querySelector(LOG_SELECTOR);
 
 	console.log('[AgentComponentPresetAdminStep5]', label, value === undefined ? '' : value);
 
@@ -617,7 +634,8 @@ function log(label, value = undefined) {
 }
 
 function setLog(message) {
-	const output = document.querySelector(OUTPUT_SELECTOR);
+	if (destroyed) return;
+	const output = root.querySelector(OUTPUT_SELECTOR);
 
 	if (!output) {
 		return;
@@ -651,8 +669,11 @@ async function copyText(text) {
 	textarea.style.left = '-9999px';
 	document.body.appendChild(textarea);
 	textarea.select();
-	document.execCommand('copy');
-	textarea.remove();
+	try {
+		if (!document.execCommand('copy')) throw new Error(MB_UI_TEXT.preset_export_clipboard_failed);
+	} finally {
+		textarea.remove();
+	}
 }
 
 function createElement(className = '', text = '') {
@@ -713,7 +734,7 @@ function getSelectedCapabilities(form) {
 }
 
 function renderResourceInfo(form) {
-	const info = document.getElementById('agent-component-preset-step5-resource-info');
+	const info = form.querySelector('[data-preset-resource-info]');
 
 	if (!info) {
 		return;
@@ -1004,6 +1025,7 @@ function createConfigControl(key, schema, value, mode, required = false, secretC
 		control.value = value === null || value === undefined ? '' : String(value);
 	}
 
+	control.setAttribute('aria-label', String(schema.title || key));
 	control.dataset.configKey = key;
 	control.dataset.configType = type;
 	control.dataset.configMode = mode || '';
@@ -1018,7 +1040,7 @@ function createConfigControl(key, schema, value, mode, required = false, secretC
 }
 
 function renderConfigControls(form, config) {
-	const root = document.getElementById('agent-component-preset-step5-config-fields');
+	const root = form.querySelector('[data-preset-config-fields]');
 
 	if (!root) {
 		return;
@@ -1032,7 +1054,7 @@ function renderConfigControls(form, config) {
 	const keys = Object.keys(properties);
 
 	if (keys.length === 0) {
-		root.appendChild(createElement('agent-component-preset-step5-definition-empty', 'This resource does not provide a configuration schema. The saved config will be an empty object unless existing unknown values are preserved by the current hidden payload.'));
+		root.appendChild(createElement('agent-component-preset-step5-definition-empty', MB_UI_TEXT.preset_no_configuration_schema));
 		return;
 	}
 
@@ -1155,7 +1177,7 @@ function getDockTargetValues(docks, dockName) {
 }
 
 function renderDockControls(form, docks, currentPresetId = '') {
-	const root = document.getElementById('agent-component-preset-step5-dock-fields');
+	const root = form.querySelector('[data-preset-dock-fields]');
 
 	if (!root) {
 		return;
@@ -1339,13 +1361,11 @@ function setStartupStatus(message, details = '', isError = false) {
 		grid = null;
 	}
 
-	const root = document.querySelector(GRID_SELECTOR);
+	const gridRoot = root.querySelector(GRID_SELECTOR);
 
 	log('startup: ' + message, details || undefined);
 
-	if (!root) {
-		return;
-	}
+	if (destroyed || !gridRoot) return;
 
 	const box = createElement('agent-component-preset-step5-startup' + (isError ? ' agent-component-preset-step5-startup-error' : ''));
 	box.appendChild(document.createTextNode(message));
@@ -1356,7 +1376,7 @@ function setStartupStatus(message, details = '', isError = false) {
 		box.appendChild(pre);
 	}
 
-	root.replaceChildren(box);
+	gridRoot.replaceChildren(box);
 }
 
 async function importFirst(url, moduleLabel) {
@@ -1375,7 +1395,7 @@ async function importFirst(url, moduleLabel) {
 }
 
 async function postJson(payload) {
-	log('POST JSON start', payload);
+	if (destroyed) throw new DOMException('Aborted', 'AbortError');
 
 	/*
 	 * CRITICAL: Do not change this request contract.
@@ -1390,7 +1410,8 @@ async function postJson(payload) {
 		headers: {
 			'Content-Type': 'application/json'
 		},
-		body: JSON.stringify(payload)
+		body: JSON.stringify(payload),
+		signal: lifetime.signal
 	});
 
 	log('POST JSON response status', response.status);
@@ -1400,52 +1421,76 @@ async function postJson(payload) {
 	}
 
 	const json = await response.json();
-	log('POST JSON response body', json);
+	if (destroyed || !root.isConnected) throw new DOMException('Aborted', 'AbortError');
 
 	return json;
 }
 
-async function refreshGrid() {
-	if (!grid) {
-		setLog(mbText('grid_is_not_initialized_refresh_skipped', 'Grid is not initialized; refresh skipped.'));
-		return;
-	}
-
-	const commands = ['reloadData', 'reload', 'refreshData', 'refresh'];
-
-	if (typeof grid.execute === 'function') {
-		for (const commandName of commands) {
-			try {
-				const result = grid.execute(commandName);
-
-				if (result && typeof result.then === 'function') {
-					await result;
-				}
-
-				return;
-			} catch (error) {}
-		}
-	}
-
-	for (const methodName of commands) {
-		if (typeof grid[methodName] === 'function') {
-			const result = grid[methodName]();
-
-			if (result && typeof result.then === 'function') {
-				await result;
+async function requestPresetExport({ exporter, scope, fields, selectedRowIds }) {
+	if (destroyed || !root.isConnected) throw new DOMException('Aborted', 'AbortError');
+	const state = grid.getState();
+	const response = await fetch(EXPORT_URL, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({
+			exporter, scope, fields, selectedRowIds,
+			request: {
+				search: state.query.search,
+				sort: [{ key: state.query.sortKey, dir: state.query.sortDirection }],
+				filters: buildFilterPayload(state.filters || {})
 			}
+		}),
+		signal: lifetime.signal
+	});
+	if (!response.ok) throw new Error(MB_UI_TEXT.export_failed);
+	if (destroyed || !root.isConnected) throw new DOMException('Aborted', 'AbortError');
+	return response;
+}
 
-			return;
-		}
+async function downloadPresetExport(request) {
+	const response = await requestPresetExport(request);
+	const blob = await response.blob();
+	if (destroyed || !root.isConnected) return;
+	const objectUrl = URL.createObjectURL(blob);
+	const link = document.createElement('a');
+	link.href = objectUrl;
+	link.download = 'component-presets.' + (request.exporter === 'csvreportexporter' ? 'csv' : 'json');
+	document.body.appendChild(link);
+	try { link.click(); } finally { link.remove(); URL.revokeObjectURL(objectUrl); }
+}
+
+async function copyPresetRecords(ids, single = false) {
+	let text;
+	try {
+		const response = await requestPresetExport({ exporter: 'jsonreportexporter', scope: 'selected', fields: EXPORT_OPTIONS.defaultFields, selectedRowIds: ids });
+		const payload = await response.json();
+		if (destroyed || !root.isConnected) return false;
+		if (!Array.isArray(payload.rows) || payload.rows.length !== ids.length) throw new Error(MB_UI_TEXT.export_failed);
+		text = JSON.stringify(single ? payload.rows[0] : payload.rows, null, 2);
+	} catch (error) {
+		if (!destroyed && root.isConnected) setLog(MB_UI_TEXT.export_failed);
+		return false;
 	}
+	try {
+		await copyText(text);
+		if (destroyed || !root.isConnected) return false;
+		setLog(MB_UI_TEXT.copied);
+		return true;
+	} catch (error) {
+		if (!destroyed && root.isConnected) setLog(MB_UI_TEXT.preset_export_clipboard_failed);
+		return false;
+	}
+}
 
-	setLog(mbText('grid_refresh_is_not_available_please_refresh_the_page_manually', 'Grid refresh is not available. Please refresh the page manually.'));
+async function refreshGrid() {
+	if (!destroyed && grid) await grid.reload({ page: 1 });
 }
 
 function renderPreset(value, row) {
 	const wrapper = createElement('agent-component-preset-step5-cell-stack');
-	const main = createElement('agent-component-preset-step5-cell-main', getText(row.label || row.preset_id));
-	const sub = createElement('agent-component-preset-step5-cell-sub', getText(row.preset_id));
+	const main = createElement('agent-component-preset-step5-cell-main');
+	main.appendChild(cellPresentation.createCellLabel(getText(row.label || row.preset_id), { icon: 'boxes' }));
+	const sub = createElement('agent-component-preset-step5-cell-sub', getText(row.preset_id) + (row.fixed === true ? ' · ' + MB_UI_TEXT[row.editable === true ? 'configuration_fixed_editable' : 'configuration_fixed_readonly'] : ''));
 
 	wrapper.appendChild(main);
 	wrapper.appendChild(sub);
@@ -1568,14 +1613,14 @@ function createEditorContent() {
 		return editorContent;
 	}
 
-	const template = document.getElementById('agent-component-preset-step5-editor-template');
+	const template = root.querySelector('[data-preset-editor]');
 
 	if (!template || !template.content) {
 		throw new Error('Preset editor template not found.');
 	}
 
 	const fragment = template.content.cloneNode(true);
-	const content = fragment.querySelector('#agent-component-preset-step5-editor-content');
+	const content = fragment.querySelector('[data-preset-editor-content]');
 
 	if (!content) {
 		throw new Error('Preset editor content not found.');
@@ -1591,11 +1636,12 @@ function getEditorElements() {
 
 	return {
 		root,
-		form: root ? root.querySelector('#agent-component-preset-step5-form') : null
+		form: root ? root.querySelector('[data-preset-form]') : null
 	};
 }
 
 function setEditorStatus(message, type = '') {
+	if (destroyed) return;
 	if (!editorDialog || typeof editorDialog.execute !== 'function') {
 		return;
 	}
@@ -1651,6 +1697,7 @@ function setSelectValue(form, name, value, label = '') {
 }
 
 function buildEditorButtons(isExisting = false) {
+	if (!currentEditorEditable) return [];
 	const buttons = [
 		{
 			key: 'copy-payload',
@@ -1663,19 +1710,19 @@ function buildEditorButtons(isExisting = false) {
 			key: 'save',
 			label: mbText('save', 'Save'),
 			primary: true,
-			busyLabel: 'Saving...',
+			busyLabel: MB_UI_TEXT.saving,
 			async action() {
 				await saveEditorPayload();
 			}
 		}
 	];
 
-	if (isExisting) {
+	if (isExisting && !currentEditorFixed) {
 		buttons.unshift({
 			key: 'delete-current-preset',
 			label: mbText('delete', 'Delete'),
 			danger: true,
-			busyLabel: 'Deleting...',
+			busyLabel: MB_UI_TEXT.deleting_preset_prefix,
 			async action() {
 				await deleteCurrentPresetFromEditor();
 			}
@@ -1698,7 +1745,7 @@ function initEditorDialog(modularDialogModule) {
 
 	editorDialog = modularDialogModule.createStandardDialog({
 			strings: mbStringSet('cs_dialog_'),
-		id: 'agent-component-preset-step5-editor-dialog',
+		id: root.id + '-editor',
 		className: 'agent-component-preset-step5-dialog',
 		surfaceClassName: 'agent-component-preset-step5-dialog-surface',
 		size: 'large',
@@ -1716,6 +1763,12 @@ function initEditorDialog(modularDialogModule) {
 
 	editorDialog.on('afterClose', () => {
 		currentEditorPresetId = '';
+		currentEditorFixed = false;
+		currentEditorEditable = true;
+		const form = getEditorElements().form;
+		form.reset();
+		form.querySelector('[data-preset-config-fields]').replaceChildren();
+		form.querySelector('[data-preset-dock-fields]').replaceChildren();
 		setLog(mbText('closed_editor', 'Closed editor.'));
 	});
 
@@ -1725,6 +1778,7 @@ function initEditorDialog(modularDialogModule) {
 }
 
 function openPresetEditor(record) {
+	if (destroyed || !root.isConnected) return;
 	const elements = getEditorElements();
 
 	if (!editorDialog || !elements.form) {
@@ -1734,11 +1788,14 @@ function openPresetEditor(record) {
 
 	const form = elements.form;
 	form.reset();
+	for (const control of form.elements) { control.disabled = false; if ('readOnly' in control) control.readOnly = false; }
 
 	record = record && typeof record === 'object' ? record : {};
 
 	const oldIdValue = Object.prototype.hasOwnProperty.call(record, 'old_id') ? record.old_id : (record.preset_id || record.id || '');
 	currentEditorPresetId = String(oldIdValue || '').trim();
+	currentEditorFixed = record.fixed === true;
+	currentEditorEditable = record.editable !== false;
 	setFormValue(form, 'old_id', oldIdValue);
 	setFormValue(form, 'id', record.preset_id || record.id || '');
 	setFormValue(form, 'label', record.label || '');
@@ -1759,8 +1816,8 @@ function openPresetEditor(record) {
 	} catch (error) {
 		renderError = error;
 		renderResourceInfo(form);
-		const configRoot = form.querySelector('#agent-component-preset-step5-config-fields');
-		const dockRoot = form.querySelector('#agent-component-preset-step5-dock-fields');
+		const configRoot = form.querySelector('[data-preset-config-fields]');
+		const dockRoot = form.querySelector('[data-preset-dock-fields]');
 
 		if (configRoot) {
 			configRoot.replaceChildren(createElement('agent-component-preset-step5-definition-empty', 'Configuration controls could not be rendered: ' + getText(error && error.message, String(error))));
@@ -1774,30 +1831,24 @@ function openPresetEditor(record) {
 		setLog(mbText('editor_render_failed_prefix', 'Editor render failed: ') + getText(error && error.message, String(error)));
 	}
 
-	editorDialog.execute('setTitle', record.preset_id || record.id ? mbText('edit_preset', 'Edit preset') : mbText('add_preset', 'Add preset'));
+	if (currentEditorFixed) {
+		form.elements.namedItem('id').readOnly = true;
+		form.elements.namedItem('label').readOnly = true;
+		form.elements.namedItem('type').disabled = true;
+	}
+	if (!currentEditorEditable) for (const control of form.elements) {
+		if (control.type !== 'hidden') control.disabled = true;
+	}
+	editorDialog.execute('setTitle', !currentEditorEditable ? MB_UI_TEXT.open_preset : currentEditorPresetId ? mbText('edit_preset', 'Edit preset') : mbText('add_preset', 'Add preset'));
 	editorDialog.execute('setButtons', buildEditorButtons(currentEditorPresetId !== ''));
 
 	if (renderError) {
 		setEditorStatus('Editor opened, but generated controls need attention: ' + getText(renderError && renderError.message, String(renderError)), 'error');
 	} else {
-		setEditorStatus('Editor opened. Save is enabled.', 'ok');
+		setEditorStatus(currentEditorFixed ? MB_UI_TEXT[currentEditorEditable ? 'configuration_fixed_editable' : 'configuration_fixed_readonly'] : '', 'ok');
 	}
 
 	editorDialog.open({ source: 'agentComponentPresetEditor', record });
-
-	window.setTimeout(() => {
-		const idField = form.elements.namedItem('id');
-
-		if (idField && idField.value === '') {
-			idField.focus();
-			return;
-		}
-
-		const typeField = form.elements.namedItem('type');
-		if (typeField) {
-			typeField.focus();
-		}
-	}, 0);
 
 	setLog(mbText('opened_editor_for_prefix', 'Opened editor for ') + getText(record.preset_id || record.id, 'new preset'));
 }
@@ -1824,6 +1875,8 @@ function createDuplicatePresetRecord(record) {
 	const duplicateId = sourceId ? sourceId + '_copy' : '';
 	const duplicate = Object.assign({}, record);
 
+	duplicate.fixed = false;
+	duplicate.editable = true;
 	duplicate.old_id = '';
 	duplicate.preset_id = duplicateId;
 	duplicate.id = duplicateId;
@@ -1947,6 +2000,7 @@ async function copyEditorPayload() {
 }
 
 async function saveEditorPayload() {
+	if (destroyed || !currentEditorEditable) return;
 	try {
 		const payload = buildEditorPayload({ validateRequired: true });
 
@@ -1990,7 +2044,40 @@ async function deletePresetById(id) {
 	return response;
 }
 
+let pendingConfirmation = null;
+function initConfirmationDialog(modularDialogModule) {
+	confirmationDialog = modularDialogModule.createStandardDialog({
+		id: root.id + '-confirm', strings: mbStringSet('cs_dialog_'),
+		title: MB_UI_TEXT.delete, closeButtonPlugin: { label: MB_UI_TEXT.close },
+		statusPlugin: { renderEmpty: false }, buttons: []
+	});
+	confirmationDialog.on('afterClose', () => {
+		if (pendingConfirmation) { pendingConfirmation(false); pendingConfirmation = null; }
+	});
+	confirmationDialog.init();
+}
+function confirmAction(message, label, danger = false) {
+	if (destroyed || pendingConfirmation || !confirmationDialog) return Promise.resolve(false);
+	return new Promise(resolve => {
+		pendingConfirmation = resolve;
+		const content = document.createElement('p');
+		content.textContent = message;
+		confirmationDialog.execute('setTitle', label);
+		confirmationDialog.execute('setContent', content);
+		confirmationDialog.execute('setButtons', [
+			{ key: 'cancel', label: MB_UI_TEXT.cancel, action() { confirmationDialog.close(); } },
+			{ key: 'confirm', label, primary: !danger, danger, action() {
+				pendingConfirmation = null;
+				confirmationDialog.close();
+				resolve(!destroyed);
+			} }
+		]);
+		confirmationDialog.open();
+	});
+}
+
 async function deleteCurrentPresetFromEditor() {
+	if (destroyed || currentEditorFixed) return;
 	const elements = getEditorElements();
 	const form = elements.form;
 
@@ -2006,7 +2093,7 @@ async function deleteCurrentPresetFromEditor() {
 		return;
 	}
 
-	if (!window.confirm(mbText('delete_preset_confirm', 'Delete preset \"{id}\"?', {id}))) {
+	if (!await confirmAction(mbText('delete_preset_confirm', 'Delete preset \"{id}\"?', {id}), MB_UI_TEXT.delete, true)) {
 		setLog(mbText('delete_cancelled_for_prefix', 'Delete cancelled for ') + id);
 		return;
 	}
@@ -2027,6 +2114,7 @@ async function deleteCurrentPresetFromEditor() {
 }
 
 async function deletePresetFromRow(row) {
+	if (destroyed || row?.fixed === true) return;
 	try {
 		const id = getPresetIdFromRow(row);
 
@@ -2034,7 +2122,7 @@ async function deletePresetFromRow(row) {
 			throw new Error('Missing preset id.');
 		}
 
-		if (!window.confirm(mbText('delete_preset_confirm', 'Delete preset \"{id}\"?', {id}))) {
+		if (!await confirmAction(mbText('delete_preset_confirm', 'Delete preset \"{id}\"?', {id}), MB_UI_TEXT.delete, true)) {
 			setLog(mbText('delete_cancelled_for_prefix', 'Delete cancelled for ') + id);
 			return;
 		}
@@ -2051,7 +2139,7 @@ async function deletePresetFromRow(row) {
 
 async function reloadPresetDefaults() {
 	try {
-		if (!window.confirm(mbText('reload_preset_defaults_from_settingsstore', 'Reload preset defaults from SettingsStore?'))) {
+		if (!await confirmAction(mbText('reload_preset_defaults_from_settingsstore', 'Reload preset defaults from SettingsStore?'), MB_UI_TEXT.reload_defaults)) {
 			setLog(mbText('reload_defaults_cancelled', 'Reload defaults cancelled.'));
 			return;
 		}
@@ -2067,12 +2155,11 @@ async function reloadPresetDefaults() {
 			throw new Error(response && response.error ? response.error : 'Reload failed.');
 		}
 
+		PRESET_OPTIONS = response.preset_options;
 		setLog(mbText('preset_defaults_reloaded', 'Preset defaults reloaded.'));
 		setLog(mbText('reload_response', 'Reload response'), response);
 
-		window.setTimeout(() => {
-			window.location.reload();
-		}, 500);
+		await refreshGrid();
 	} catch (error) {
 		setLog(mbText('reload_defaults_failed_prefix', 'Reload defaults failed: ') + getText(error && error.message ? error.message : error));
 	}
@@ -2149,26 +2236,25 @@ function createPresetActionsPlugin() {
 		layoutContributions() {
 			return [
 				{
-					zone: 'topLine',
+					zone: 'toolbar',
 					order: 5,
 					render() {
 						const wrapper = document.createElement('div');
-						wrapper.className = 'agent-component-preset-step5-top-actions';
+						wrapper.className = 'mg-inline-buttons';
 
 						const addButton = document.createElement('button');
 						addButton.type = 'button';
-						addButton.className = 'agent-component-preset-step5-button agent-component-preset-step5-button-primary';
+						addButton.className = 'mg-button agent-component-preset-step5-button-primary';
 						addButton.textContent = mbText('add_preset', 'Add preset');
 						addButton.addEventListener('click', () => openNewPresetEditor());
 
 						const reloadButton = document.createElement('button');
 						reloadButton.type = 'button';
-						reloadButton.className = 'agent-component-preset-step5-button';
-						reloadButton.textContent = mbText('reload_defaults', 'Reload defaults');
+						reloadButton.className = 'mg-button';
+						reloadButton.textContent = MB_UI_TEXT.reload;
 						reloadButton.addEventListener('click', () => reloadPresetDefaults());
 
-						wrapper.appendChild(addButton);
-						wrapper.appendChild(reloadButton);
+						wrapper.append(cellPresentation.addControlIcon(addButton, 'plus-lg'), cellPresentation.addControlIcon(reloadButton, 'arrow-clockwise'));
 
 						return wrapper;
 					}
@@ -2184,20 +2270,17 @@ async function initGrid(modularGridModule) {
 	cellPresentation = modularGridModule;
 	log('initGrid start');
 
-	let editorInitializationError = '';
-
-	try {
-		const modularDialogModule = await importFirst(MODULARDIALOG_URL, 'ModularDialog');
-		initEditorDialog(modularDialogModule);
-		bindEditorEvents();
-	} catch (error) {
-		console.error('Agent Component Preset editor dialog failed:', error);
-		editorInitializationError = 'Preset editor failed: ' + getText(error && error.message ? error.message : error);
-		setLog(editorInitializationError);
-	}
+	const modularDialogModule = await importFirst(MODULARDIALOG_URL, 'ModularDialog');
+	if (destroyed || !root.isConnected) return;
+	initEditorDialog(modularDialogModule);
+	bindEditorEvents();
+	initConfirmationDialog(modularDialogModule);
 
 	const {
 		AjaxAdapter,
+		SelectionPlugin,
+		BulkActionsPlugin,
+		ExportPlugin,
 		ColumnVisibilityPlugin,
 		FiltersPlugin,
 		HeaderMenuPlugin,
@@ -2232,8 +2315,11 @@ async function initGrid(modularGridModule) {
 	const adapter = new AjaxAdapter({
 		url: ENDPOINT_URL,
 		method: 'POST',
-		rowsPath: 'data',
-		totalPath: 'total',
+		fetchOptions: { signal: lifetime.signal },
+		mapResponse(response) {
+			if (!response?.ok || !Array.isArray(response.data) || !Number.isInteger(response.total)) throw new Error(response?.error || MB_UI_TEXT.the_server_response_could_not_be_read);
+			return { rows: response.data, total: response.total };
+		},
 		mapRequest(request) {
 			const state = grid ? grid.getState() : {};
 			const filters = buildFilterPayload(state.filters || {});
@@ -2262,7 +2348,7 @@ async function initGrid(modularGridModule) {
 
 	log('adapter created');
 
-	grid = new ModularGrid(GRID_SELECTOR, {
+	grid = new ModularGrid(root.querySelector(GRID_SELECTOR), {
 			strings: mbStringSet('cs_grid_'),
 		layout,
 		adapter,
@@ -2288,24 +2374,43 @@ async function initGrid(modularGridModule) {
 			ActionStatusPlugin,
 			ColumnVisibilityPlugin,
 			ResetPlugin,
+			SelectionPlugin,
+			BulkActionsPlugin,
+			ExportPlugin,
 			RowActionsPlugin,
 			RowDetailPlugin,
 			InfiniteScrollPlugin
 		].filter(Boolean),
 		pluginOptions: {
 			search: {
-				zone: 'topLine',
+				zone: 'toolbar',
 				order: 10,
 				label: mbText('search', 'Search'),
 				placeholder: mbText('search_preset_id_label_or_type', 'Search preset id, label or type')
 			},
 			filters: {
-				zone: 'topLine2',
+				zone: 'filters',
 				order: 10,
 				stateKey: 'filters',
 				showClearButton: true,
 				clearLabel: 'Clear filters',
 				fields: [
+					{
+						key: 'fixed',
+						label: MB_UI_TEXT.configuration_origin,
+						type: 'select',
+						options: [
+							{ value: '', label: MB_UI_TEXT.configuration_all_origins },
+							{ value: '1', label: MB_UI_TEXT.configuration_fixed },
+							{ value: '0', label: MB_UI_TEXT.configuration_custom }
+						]
+					},
+					{
+						key: 'enabled',
+						label: MB_UI_TEXT.status,
+						type: 'select',
+						options: ENABLED_FILTER_OPTIONS
+					},
 					{
 						key: 'type',
 						label: mbText('type', 'Type'),
@@ -2317,12 +2422,6 @@ async function initGrid(modularGridModule) {
 						label: mbText('capability', 'Capability'),
 						type: 'select',
 						options: CAPABILITY_FILTER_OPTIONS
-					},
-					{
-						key: 'enabled',
-						label: mbText('state', 'State'),
-						type: 'select',
-						options: ENABLED_FILTER_OPTIONS
 					}
 				]
 			},
@@ -2335,19 +2434,53 @@ async function initGrid(modularGridModule) {
 				zone: ''
 			},
 			reset: {
-				zone: 'topLine',
+				zone: 'toolbar',
 				order: 20,
 				label: mbText('reset', 'Reset'),
-				sections: ['query', 'filters', 'columns', 'detailView']
+				sections: ['query', 'filters', 'columns', 'detailView', 'selection']
 			},
 			info: {
-				zone: 'statusZone',
+				zone: 'footerInfo',
 				order: 10,
 				displayMode: 'loaded'
 			},
 			actionStatus: {
-				zone: 'statusZone',
-				element: document.querySelector(OUTPUT_SELECTOR)
+				zone: 'footerInfo',
+				element: root.querySelector(OUTPUT_SELECTOR)
+			},
+			selection: {
+				rowIdKey: 'preset_id',
+				showSummary: false,
+				selectPageLabel: MB_UI_TEXT.preset_select_loaded,
+				rowLabel: row => MB_UI_TEXT.cs_grid_selected + ': ' + row.preset_id
+			},
+			bulkActions: {
+				zone: 'toolbar', order: 30, rowIdKey: 'preset_id',
+				items: [
+					{ key: 'copy-selected-clipboard', label: MB_UI_TEXT.copy_selected_entries, successLabel: MB_UI_TEXT.copied, icon: 'copy', visible: CAN_COPY_PRESETS, requiresLoadedRows: false, onClick: context => copyPresetRecords(context.selectedRowIds) },
+					{ key: 'clear-selection', label: MB_UI_TEXT.clear_selection, icon: 'x-circle-fill', command: 'clearSelection' }
+				]
+			},
+			export: {
+				...EXPORT_OPTIONS, zone: 'toolbar', order: 100,
+				buttonLabel: MB_UI_TEXT.cs_grid_export,
+				scopes: [
+					{ key: 'selected', label: MB_UI_TEXT.export_scope_selected },
+					{ key: 'filtered', label: MB_UI_TEXT.export_scope_filtered },
+					{ key: 'all', label: MB_UI_TEXT.export_scope_all }
+				],
+				defaultScope: 'selected',
+				labels: {
+					formatTab: MB_UI_TEXT.export_tab_format,
+					dataTab: MB_UI_TEXT.export_tab_data,
+					fieldsTab: MB_UI_TEXT.export_tab_fields,
+					run: MB_UI_TEXT.export_run,
+					working: MB_UI_TEXT.export_working,
+					failed: MB_UI_TEXT.export_failed,
+					noFields: MB_UI_TEXT.export_no_fields,
+					noSelection: MB_UI_TEXT.export_no_selection
+				},
+				onExport: downloadPresetExport
 			},
 			rowActions: {
 				headerMenu: {
@@ -2365,9 +2498,17 @@ async function initGrid(modularGridModule) {
 					{
 						key: 'edit-preset',
 						label: mbText('edit_preset', 'Edit preset'),
+						isVisible: context => context.row.editable === true,
 						onClick(context) {
 							openEditorFromRow(context && context.row ? context.row : null);
 						}
+					},
+					{
+						key: 'open-preset',
+						label: MB_UI_TEXT.open_preset,
+						icon: 'eye',
+						isVisible: context => context.row.editable === false,
+						onClick(context) { openEditorFromRow(context.row); }
 					},
 					{
 						key: 'duplicate-preset',
@@ -2379,10 +2520,12 @@ async function initGrid(modularGridModule) {
 					{
 						key: 'delete-preset',
 						label: mbText('delete_preset', 'Delete preset'),
+						isVisible: context => context.row.fixed === false,
 						onClick(context) {
 							deletePresetFromRow(context && context.row ? context.row : null);
 						}
-					}
+					},
+					{ key: 'copy-clipboard', group: 'export', label: MB_UI_TEXT.copy_to_clipboard, icon: 'copy', visible: CAN_COPY_PRESETS, onClick: context => copyPresetRecords([context.row.preset_id], true) }
 				]
 			},
 			rowDetail: {
@@ -2421,11 +2564,27 @@ async function initGrid(modularGridModule) {
 					defaultSortDirection: 'asc',
 					sortOptions: [
 						{ key: 'preset_id', label: mbText('preset_id', 'Preset ID') },
-						{ key: 'label', label: mbText('label', 'Label') }
+						{ key: 'label', label: mbText('label', 'Label') },
+						{ key: 'fixed', label: MB_UI_TEXT.configuration_origin }
 					]
 				},
 				render(value, row) {
 					return renderPreset(value, row);
+				}
+			},
+			{
+				key: 'enabled',
+				label: MB_UI_TEXT.status,
+				width: 155,
+				visible: true,
+				headerMenu: {
+					defaultSortKey: 'enabled',
+					defaultSortDirection: 'asc',
+					sortOptions: [{ key: 'enabled', label: MB_UI_TEXT.status }]
+				},
+				render(value) {
+					const status = value === true ? 'enabled' : 'disabled';
+					return cellPresentation.createStatusPill(MB_UI_TEXT[status], status);
 				}
 			},
 			{
@@ -2457,15 +2616,6 @@ async function initGrid(modularGridModule) {
 				},
 				render(value, row) {
 					return renderCapabilities(value, row);
-				}
-			},
-			{
-				key: 'enabled_label',
-				label: mbText('enabled', 'Enabled'),
-				width: 120,
-				visible: true,
-				render(value, row) {
-					return cellPresentation.createStatusPill(mbText(row.enabled ? 'enabled' : 'disabled', row.enabled ? 'Enabled' : 'Disabled'), row.enabled ? 'enabled' : 'disabled');
 				}
 			},
 			{
@@ -2516,11 +2666,8 @@ async function initGrid(modularGridModule) {
 
 	log('grid.init start');
 	await grid.init();
+	if (destroyed || !root.isConnected) return;
 	log('grid.init finished');
-	if (editorInitializationError !== '') {
-		setLog(editorInitializationError);
-		return;
-	}
 
 	setLog(mbText('agent_component_preset_admin_loaded_column_visibility_and_infinite_scroll_are_enabled', 'Agent Component Preset Admin loaded. Column visibility and infinite scroll are enabled.'));
 	if (OPEN_PRESET_ID !== '') {
@@ -2528,33 +2675,35 @@ async function initGrid(modularGridModule) {
 	}
 }
 
+function destroy() {
+	if (destroyed) return;
+	destroyed = true;
+	lifetime.abort();
+	observer?.disconnect();
+	window.removeEventListener('pagehide', destroy);
+	if (pendingConfirmation) { pendingConfirmation(false); pendingConfirmation = null; }
+	grid?.destroy();
+	editorDialog?.destroy();
+	confirmationDialog?.destroy();
+	editorContent?.querySelector('[data-preset-form]')?.reset();
+	grid = editorDialog = confirmationDialog = editorContent = null;
+}
+
 (async function() {
-	const root = document.querySelector(GRID_SELECTOR);
-
-	log('bootstrap start', {
-		rootFound: !!root,
-		initialized: root ? root.dataset.initialized || '' : null,
-		endpoint: ENDPOINT_URL,
-		modularGridUrl: MODULARGRID_URL,
-		modularDialogUrl: MODULARDIALOG_URL
-	});
-
-	if (!root || root.dataset.initialized === '1') {
-		return;
-	}
-
-	root.dataset.initialized = '1';
+	observer = new MutationObserver(() => { if (!root.isConnected) destroy(); });
+	observer.observe(document.body, { childList: true, subtree: true });
+	window.addEventListener('pagehide', destroy, { once: true });
 	setStartupStatus(mbText('loading_modulargrid_module', 'Loading ModularGrid module.'));
-
 	try {
 		const modularGridModule = await importFirst(MODULARGRID_URL, 'ModularGrid');
+		if (destroyed || !root.isConnected) { destroy(); return; }
 		setStartupStatus(mbText('initializing_preset_grid', 'Initializing preset grid.'));
 		await initGrid(modularGridModule);
 	} catch (error) {
+		if (destroyed) return;
 		const message = error && error.message ? error.message : String(error);
 		setStartupStatus(mbText('agent_component_preset_admin_could_not_be_initialized', 'Agent Component Preset Admin could not be initialized.'), message, true);
-		setLog(mbText('initialization_failed_prefix', 'Initialization failed: ') + message);
-		console.error(error);
+		destroy();
 	}
 })();
 

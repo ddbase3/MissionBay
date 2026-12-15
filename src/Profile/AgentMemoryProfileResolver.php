@@ -37,8 +37,11 @@ final class AgentMemoryProfileResolver {
 		private readonly IAgentResourceFactory $resourceFactory
 	) {}
 
-	/** @return array<int,array<string,mixed>> */
-	public function getOptions(): array {
+	/**
+	 * @param bool $includeDisabled Include disabled profiles for administration, not runtime selection.
+	 * @return array<int,array<string,mixed>>
+	 */
+	public function getOptions(bool $includeDisabled = false): array {
 		$rows = [];
 		$group = $this->settingsStore->getGroup(self::SETTINGS_GROUP);
 
@@ -52,7 +55,7 @@ final class AgentMemoryProfileResolver {
 			}
 
 			$profile = $this->normalizeProfile((string)$id, $settings);
-			if (!$profile['enabled']) {
+			if (!$includeDisabled && !$profile['enabled']) {
 				continue;
 			}
 

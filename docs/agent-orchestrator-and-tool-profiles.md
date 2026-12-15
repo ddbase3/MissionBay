@@ -51,7 +51,7 @@ The administration UI therefore uses checkboxes instead of drag-and-drop orderin
 
 The repository discovers read-only definitions implementing `Base3\AssistantFoundation\Api\IAgentOrchestratorProfile` through `IClassMap`. Each definition supplies the lowercase class name, stable configuration ID, static runtime ID `missionbay`, and runtime-specific settings. Other runtimes are ignored; invalid or duplicate IDs within MissionBay are errors. The existing `fromArray()` validation and canonical stage order remain authoritative.
 
-MissionBay exposes three native profiles, `direct-call` and `program-tool-loop`. Optional MissionBayLab exposes five controlled profiles. Stored custom profiles remain in `agent-orchestrator-profile`; discovered definitions take precedence over stored records with the same ID, as before.
+MissionBay exposes five native profiles: `direct-call`, `native-tool-loop`, `large-catalog-native`, `program-tool-loop` and `agent-selected-native`. Optional MissionBayLab exposes five controlled profiles. Stored custom profiles remain in `agent-orchestrator-profile`; discovered definitions take precedence over stored records with the same ID, as before.
 
 | Profile | Owner | Intended use |
 |---|---|---|
@@ -66,7 +66,7 @@ MissionBay exposes three native profiles, `direct-call` and `program-tool-loop`.
 | `deliberate` | MissionBayLab | Evidence-oriented orchestration with concise typed planning and a smaller loop limit. |
 | `governed` | MissionBayLab | Full orchestration for agents that may execute approved mutations. |
 
-Built-in profiles can be duplicated into custom profiles. They cannot be overwritten or deleted while installed.
+Built-in profiles can be duplicated into custom profiles. They cannot be overwritten or deleted while installed. They are listed even when no SettingsStore record exists. The Orchestrators grid offers Open profile and Duplicate profile for built-in rows; Delete custom profile is available only for custom rows. The editor remains read-only for built-in definitions. The list shows their origin as plain secondary text beside the technical ID and supports Origin filtering and sorting as described in the common [administration convention](administration.md#origin-of-fixed-and-custom-configurations). Activation is displayed in the common second [Status column](administration.md#activation-status), independently of Mode, with filtering and sorting. The display and repository independently enforce the existing mutation restrictions; the row action uses the repository-derived boolean `builtin`, not the displayed label or a client-supplied setting.
 
 ### Automatic selection
 

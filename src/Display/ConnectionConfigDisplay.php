@@ -29,6 +29,7 @@ use Base3\CoreFoundation\LinkTarget\Api\ILinkTargetService;
 use Base3\CoreFoundation\Settings\Api\ISettingsStore;
 use Base3\CoreFoundation\Translation\Api\ITranslation;
 use Base3\MissionBay\Connection\ConnectionConfig;
+use Base3\MissionBay\Service\ConfigurationRecordExport;
 use Base3\CoreFoundation\Api\IClassMap;
 use Base3\AssistantFoundation\Api\IConnectionDriverDefinition;
 use InvalidArgumentException;
@@ -37,6 +38,7 @@ use RuntimeException;
 final class ConnectionConfigDisplay implements IDisplay {
 
 	private const SETTINGS_GROUP = 'connection';
+	private const EXPORT_FIELDS = ['id' => 'id', 'name' => 'name', 'type' => 'type', 'driver' => 'driver', 'baseUrl' => 'base_url', 'auth' => 'auth', 'timeoutSeconds' => 'timeout_seconds', 'scope' => 'scope', 'enabled' => 'enabled', 'options' => 'options_json'];
 
 	public function __construct(
 		private readonly IMvcView $view,
@@ -73,6 +75,10 @@ final class ConnectionConfigDisplay implements IDisplay {
 
 		$out = strtolower((string)$out);
 
+		if($out === 'export') {
+			return $this->handleExport($final);
+		}
+
 		if($out === 'json') {
 			if($final && !headers_sent()) {
 				header('Content-Type: application/json; charset=utf-8');
@@ -92,6 +98,9 @@ final class ConnectionConfigDisplay implements IDisplay {
 		$this->view->assign('endpoint', $this->buildEndpointBase());
 		$this->view->assign('resolve', fn(string $src): string => $this->assetResolver->resolve($src));
 		$this->view->assign('drivers', $this->listDriverDefinitions());
+		$this->view->assign('exportOptions', (new ConfigurationRecordExport($this->classMap, $this->translation))->getOptions(self::EXPORT_FIELDS));
+		$this->view->assign('exportEndpoint', $this->linkTargetService->getLink(['name' => self::getName(), 'out' => 'export']));
+		$this->view->assign('exportFilename', self::SETTINGS_GROUP);
 
 		return $this->view->loadTemplate();
 	}
@@ -104,11 +113,7 @@ final class ConnectionConfigDisplay implements IDisplay {
 
 			// Browser writes require a non-simple same-origin AJAX POST.
 			// The host must not grant cross-origin access to this administration endpoint.
-			if(in_array($action, ['save', 'remove'], true) && (
-				strtoupper((string)$this->request->server('REQUEST_METHOD', '')) !== 'POST'
-				|| $this->request->server('HTTP_X_REQUESTED_WITH', '') !== 'XMLHttpRequest'
-				|| in_array($this->request->server('HTTP_SEC_FETCH_SITE', ''), ['cross-site', 'same-site'], true)
-			)) {
+			if(in_array($action, ['save', 'remove'], true) && !$this->isSameOriginPost()) {
 				http_response_code(403);
 				return $this->jsonError($this->text('connection_request_denied'));
 			}
@@ -147,6 +152,26 @@ final class ConnectionConfigDisplay implements IDisplay {
 	private function buildListResponse(array $payload): array {
 		$drivers = $this->listDriverDefinitionsByDriver();
 		$rows = $this->listConnections($drivers);
+		$rows = $this->filterAndSortConnections($rows, $payload);
+		$total = count($rows);
+		if(isset($payload['page'])) {
+			$page = max(1, (int)$payload['page']);
+			$pageSize = max(1, min(250, (int)($payload['pageSize'] ?? 50)));
+			$rows = $page > (int)ceil($total / $pageSize) ? [] : array_slice($rows, ($page - 1) * $pageSize, $pageSize);
+		}
+		return [
+			'group' => self::SETTINGS_GROUP,
+			'drivers' => array_values($drivers),
+			'connections' => $rows,
+			'total' => $total,
+			'configValueModes' => $this->configValueResolver->getModes(),
+			'configValueModeSchemas' => $this->configValueResolver->getModeSchemas(),
+			'configValueModeResolverNames' => $this->configValueResolver->getModeResolverNames()
+		];
+	}
+
+	/** The same predicates and order are used for list and export. */
+	private function filterAndSortConnections(array $rows, array $payload): array {
 		$search = trim((string)($payload['search'] ?? ''));
 		$filters = is_array($payload['filters'] ?? null) ? $payload['filters'] : [];
 		$searchKeys = ['name', 'id', 'driverLabel', 'driver', 'type', 'baseUrl', 'authType', 'authHeaderName', 'authSecretMode', 'authSecretSummary', 'scope', 'timeoutSeconds'];
@@ -170,21 +195,56 @@ final class ConnectionConfigDisplay implements IDisplay {
 				: strcasecmp((string)$a[$sortKey], (string)$b[$sortKey]);
 			return $direction * ($cmp ?: strcmp((string)$a['id'], (string)$b['id']));
 		});
-		$total = count($rows);
-		if(isset($payload['page'])) {
-			$page = max(1, (int)$payload['page']);
-			$pageSize = max(1, min(250, (int)($payload['pageSize'] ?? 50)));
-			$rows = $page > (int)ceil($total / $pageSize) ? [] : array_slice($rows, ($page - 1) * $pageSize, $pageSize);
+		return $rows;
+	}
+
+	private function isSameOriginPost(): bool {
+		return ConfigurationRecordExport::isSameOriginPost($this->request);
+	}
+
+	/** Export the authorized connection inventory with its own safe authentication projection. */
+	private function handleExport(bool $final): string {
+		if(!$this->isSameOriginPost()) {
+			http_response_code(403);
+			return $this->text('connection_request_denied');
 		}
-		return [
-			'group' => self::SETTINGS_GROUP,
-			'drivers' => array_values($drivers),
-			'connections' => $rows,
-			'total' => $total,
-			'configValueModes' => $this->configValueResolver->getModes(),
-			'configValueModeSchemas' => $this->configValueResolver->getModeSchemas(),
-			'configValueModeResolverNames' => $this->configValueResolver->getModeResolverNames()
-		];
+		$drivers = [];
+		return (new ConfigurationRecordExport($this->classMap, $this->translation))->render(
+			$this->request->getJsonBody(), self::EXPORT_FIELDS, 'id', self::SETTINGS_GROUP,
+			function(string $scope, array $payload) use (&$drivers): array {
+				$drivers = $this->listDriverDefinitionsByDriver();
+				if($scope !== 'filtered') unset($payload['search'], $payload['filters']);
+				return $this->filterAndSortConnections($this->listConnections($drivers), $payload);
+			},
+			static function(array $row, array $fields) use (&$drivers): array {
+				$record = array_intersect_key($row, self::EXPORT_FIELDS);
+				$auth = ['type' => $row['authType']];
+				if($row['authHeaderName'] !== '') $auth['headerName'] = $row['authHeaderName'];
+				$mode = $row['authSecretMode'];
+				if($row['authType'] !== 'none' && $mode !== '') {
+					// Only verified reference fields may leave this boundary. Never resolve a reference.
+					$referenceFields = match($mode) {
+						'env' => ['name'],
+						'configuration', 'config' => ['group', 'section', 'key'],
+						'file' => ['path', 'trim'],
+						default => []
+					};
+					$secret = ['mode' => $mode] + array_intersect_key($row['authSecretConfig'], array_fill_keys($referenceFields, true));
+					if($referenceFields === []) $secret['configured'] = $row['authSecretConfigured'];
+					$auth['secret'] = $secret;
+				}
+				$record['auth'] = $auth;
+				// A connection URL must not export embedded authentication or query parameters.
+				if(str_contains($row['baseUrl'], '@') || str_contains($row['baseUrl'], '?') || str_contains($row['baseUrl'], '#')) $record['baseUrl'] = '***REDACTED***';
+				if(in_array('options', $fields, true)) {
+					$schema = $drivers[$row['driver']]['configSchema'] ?? [];
+					if($row['options'] !== [] && $schema === []) throw new InvalidArgumentException('Connection driver schema unavailable.');
+					$record['options'] = ConfigurationRecordExport::redactOptions($row['options'], $schema);
+				}
+				return $record;
+			},
+			$final
+		);
 	}
 
 	/**

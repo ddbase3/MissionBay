@@ -50,6 +50,35 @@ final class EmbeddingOrchestratorStatusServiceTest extends TestCase {
 		self::assertArrayNotHasKey('foreign', $result);
 	}
 
+	public function testInventoryProgressDistinguishesOpenScanFromPendingAndLastCompletion(): void {
+		$db = $this->createStub(IDatabase::class);
+		$db->method('escape')->willReturnArgument(0);
+		$db->method('multiQuery')->willReturn([['orchestrator_id' => 'xrm', 'bucket' => 'done', 'cnt' => 11990]]);
+		$config = ['filters' => []];
+		$selection = EmbeddingFilterEvaluator::selectionHash($config);
+		$values = ['completed_selection' => $selection, 'scan_selection' => $selection, 'last_run_at' => '2026-12-15 01:45:10', 'scan_started_at' => 'scan-token'];
+		$state = $this->createStub(IStateStore::class);
+		$state->method('get')->willReturnCallback(static function(string $key, mixed $default = null) use (&$values): mixed {
+			return $values[substr($key, strlen('missionbay.embedding.enqueue.xrm.'))] ?? $default;
+		});
+		$service = new EmbeddingOrchestratorStatusService($db, $state, $this->createStub(IEmbeddingOrchestratorConfigRepository::class));
+		$progress = $service->getProgress(['xrm' => $config])['xrm'];
+		self::assertSame(11990, $progress['buckets']['done']);
+		self::assertTrue($progress['inventory_in_progress']);
+		self::assertTrue($progress['inventory_pending']);
+		self::assertSame('2026-12-15 01:45:10', $progress['inventory_last_completed_at']);
+		unset($values['scan_started_at']);
+		$values['last_run_at'] = '2026-12-15 03:20:00';
+		$progress = $service->getProgress(['xrm' => $config])['xrm'];
+		self::assertFalse($progress['inventory_in_progress']);
+		self::assertFalse($progress['inventory_pending']);
+		self::assertSame('2026-12-15 03:20:00', $progress['inventory_last_completed_at']);
+		$values['requested_scan'] = 'new-request';
+		$progress = $service->getProgress(['xrm' => $config])['xrm'];
+		self::assertFalse($progress['inventory_in_progress']);
+		self::assertTrue($progress['inventory_pending']);
+	}
+
 	public function testUnknownOrchestratorCannotReadQueue(): void {
 		$db = $this->createMock(IDatabase::class);
 		$db->expects(self::never())->method('connect');

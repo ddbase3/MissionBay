@@ -112,8 +112,10 @@ $dialogJs = $resolve('plugin/ClientStack/assets/modulardialog/index.js');
 	let grid = null;
 	let dialog = null;
 	let addControlIcon;
+	const lifetime = new AbortController();
 
 	function setStatus(message, error = false) {
+		if (lifetime.signal.aborted || !root.isConnected) return;
 		status.dataset.error = error ? '1' : '0';
 		const strong = document.createElement('strong');
 		strong.textContent = error ? mbText('error_prefix') : mbText('last_action');
@@ -124,10 +126,12 @@ $dialogJs = $resolve('plugin/ClientStack/assets/modulardialog/index.js');
 		const response = await fetch(ENDPOINT, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify(payload)
+			body: JSON.stringify(payload),
+			signal: lifetime.signal
 		});
 		if (!response.ok) throw new Error(mbText('the_request_failed_please_try_again') + ' (' + response.status + ')');
 		const json = await response.json();
+		if (lifetime.signal.aborted || !root.isConnected) throw new DOMException('Aborted', 'AbortError');
 		if (!json || json.ok !== true) throw new Error(json?.error || mbText('the_request_failed_please_try_again'));
 		return json;
 	}
@@ -279,11 +283,28 @@ $dialogJs = $resolve('plugin/ClientStack/assets/modulardialog/index.js');
 		}]
 	};
 
+	function destroy() {
+		if (lifetime.signal.aborted) return;
+		lifetime.abort();
+		observer.disconnect();
+		window.removeEventListener('pagehide', destroy);
+		panel?.removeEventListener('base3:tab-control:unload', destroy);
+		grid?.destroy();
+		dialog?.destroy();
+		grid = null;
+	}
+	const panel = root.closest('[data-base3-tab-panel]');
+	const observer = new MutationObserver(() => { if (!root.isConnected) destroy(); });
+	observer.observe(document.body, { childList: true, subtree: true });
+	panel?.addEventListener('base3:tab-control:unload', destroy, { once: true });
+	window.addEventListener('pagehide', destroy, { once: true });
+
 	try {
-		const [{ createStatusPill, createCellLabel, addControlIcon: decorate, ModularGrid, AjaxAdapter, SearchPlugin, FiltersPlugin, ResetPlugin, HeaderMenuPlugin, InfoPlugin, ActionStatusPlugin, ColumnVisibilityPlugin, InfiniteScrollPlugin, RowActionsPlugin }, { createStandardDialog }] = await Promise.all([
+		const [{ createStatusPill, createCellLabel, addControlIcon: decorate, ModularGrid, AjaxAdapter, SearchPlugin, FiltersPlugin, ResetPlugin, HeaderMenuPlugin, InfoPlugin, ActionStatusPlugin, ColumnVisibilityPlugin, InfiniteScrollPlugin, RowActionsPlugin, SelectionPlugin, BulkActionsPlugin, ExportPlugin }, { createStandardDialog }] = await Promise.all([
 			import(new URL(GRID_JS, document.baseURI).href),
 			import(new URL(DIALOG_JS, document.baseURI).href)
 		]);
+		if (lifetime.signal.aborted || !root.isConnected) return;
 		addControlIcon = decorate;
 		dialog = createStandardDialog({
 			strings: Object.fromEntries(Object.entries(MB_UI_TEXT).filter(([key]) => key.startsWith('cs_dialog_')).map(([key, value]) => [key.slice('cs_dialog_'.length), value])),
@@ -301,6 +322,7 @@ $dialogJs = $resolve('plugin/ClientStack/assets/modulardialog/index.js');
 		const adapter = new AjaxAdapter({
 			url: ENDPOINT,
 			method: 'POST',
+			fetchOptions: { signal: lifetime.signal },
 			mapRequest(request) {
 				return {
 					mode: 'page',
@@ -316,6 +338,8 @@ $dialogJs = $resolve('plugin/ClientStack/assets/modulardialog/index.js');
 				return { rows: response.data, total: response.total };
 			}
 		});
+<?php require __DIR__ . '/ProviderConfigTransfer.php'; ?>
+		const { providerTransferOptions, copyProviderAction } = createConfigurationRecordTransfer(state => adapter.buildQueryObject(state.query), key => MB_UI_TEXT[key], setStatus);
 		grid = new ModularGrid(gridRoot, {
 			strings,
 			layout: { type: 'stack', children: [
@@ -330,10 +354,11 @@ $dialogJs = $resolve('plugin/ClientStack/assets/modulardialog/index.js');
 			features: { paging: false },
 			pageSize: 50,
 			sort: { key: 'profile_id', direction: 'asc' },
-			plugins: [ProfileActionsPlugin, SearchPlugin, FiltersPlugin, ResetPlugin, HeaderMenuPlugin, InfoPlugin, ActionStatusPlugin, ColumnVisibilityPlugin, InfiniteScrollPlugin, RowActionsPlugin],
+			plugins: [ProfileActionsPlugin, SearchPlugin, FiltersPlugin, ResetPlugin, HeaderMenuPlugin, InfoPlugin, ActionStatusPlugin, ColumnVisibilityPlugin, InfiniteScrollPlugin, RowActionsPlugin, SelectionPlugin, BulkActionsPlugin, ExportPlugin],
 			pluginOptions: {
+				...providerTransferOptions,
 				search: { zone: 'toolbar', order: 10, label: mbText('search'), placeholder: mbText('id_label_or_preset') },
-				reset: { zone: 'toolbar', order: 20, sections: ['query', 'filters', 'columns'] },
+				reset: { zone: 'toolbar', order: 20, sections: ['query', 'filters', 'columns', 'selection'] },
 				filters: {
 					zone: 'filters',
 					showClearButton: true,
@@ -351,7 +376,8 @@ $dialogJs = $resolve('plugin/ClientStack/assets/modulardialog/index.js');
 					headerMenu: { enabled: true, items: [{ type: 'columnVisibility', label: strings.columns, showReset: true, resetLabel: strings.resetColumns }] },
 					items: [
 					{ key: 'edit', label: mbText('edit_profile'), onClick(context) { return openRecord(context.row.profile_id); } },
-					{ key: 'copy', label: mbText('copy'), onClick(context) { return openRecord(context.row.profile_id, true); } }
+					{ key: 'copy', label: mbText('copy'), onClick(context) { return openRecord(context.row.profile_id, true); } },
+					copyProviderAction
 				] }
 			},
 			columns: [

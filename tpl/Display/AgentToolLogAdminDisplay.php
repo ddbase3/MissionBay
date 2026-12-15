@@ -6,6 +6,7 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 ?>
 <?php
 $resolve = $this->_['resolve'];
+$rootId = 'agent-tool-log-' . bin2hex(random_bytes(8));
 
 $modularGridCssUrl = (string) $resolve('plugin/ClientStack/assets/modulargrid/styles/modulargrid.css');
 $modularGridJsUrl = (string) $resolve('plugin/ClientStack/assets/modulargrid/index.js');
@@ -19,64 +20,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 <link rel="stylesheet" href="<?php echo htmlspecialchars($jsonLensCssUrl, ENT_QUOTES); ?>" />
 
 <style>
-	.agent-tool-log-shell {
-		max-width: 1700px;
-	}
-
-	.agent-tool-log-shell h1 {
-		margin: 0 0 8px 0;
-		font-size: 24px;
-		line-height: 1.2;
-		font-weight: 600;
-	}
-
-	.agent-tool-log-shell p {
-		margin: 0 0 16px 0;
-		max-width: 1200px;
-		color: #555;
-		line-height: 1.45;
-	}
-
-
-	.agent-tool-log-grid .mg-input,
-	.agent-tool-log-grid .mg-select,
-	.agent-tool-log-grid .mg-button {
-		min-height: 28px;
-		font-size: 13px;
-	}
-
-	.agent-tool-log-grid .mg-input {
-		width: auto;
-	}
-
-	.agent-tool-log-grid input[type="search"].mg-input {
-		width: 260px;
-	}
-
-	.agent-tool-log-grid .mg-select {
-		width: auto;
-		min-width: 130px;
-	}
-
-
-	.agent-tool-log-grid .mg-table thead th {
-		position: sticky;
-		top: 0;
-		z-index: 12;
-		background: #fff;
-	}
-
-	.agent-tool-log-grid .mg-table thead th.mg-cell-pinned {
-		z-index: 14;
-	}
-
-	.agent-tool-log-grid .mg-table th,
-	.agent-tool-log-grid .mg-table td {
-		padding: 6px 8px;
-		font-size: 13px;
-		vertical-align: top;
-	}
-
 	.agent-tool-log-detail {
 		min-width: 0;
 	}
@@ -356,29 +299,47 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		}
 	}
 
-	@media (max-width: 720px) {
-		.agent-tool-log-shell h1 {
-			font-size: 21px;
-		}
-
-	}
 </style>
 
-<div class="agent-tool-log-shell">
-	<h1><?php echo $mbTextEsc('agent_tool_log', 'Agent tool log'); ?></h1>
+<div id="<?php echo htmlspecialchars($rootId, ENT_QUOTES); ?>" class="agent-tool-log-shell">
+	<h3><?php echo $mbTextEsc('agent_tool_log', 'Agent tool log'); ?></h3>
 	<p>
 		<?php echo $mbTextEsc('server_side_modulargrid_view_over', 'Server-side ModularGrid view over'); ?> <code>base3_missionbay_tooluse</code>.
 		<?php echo $mbTextEsc('use_search_filters_grouping_and_clipboard_actions_to_inspect_copy_and_share_tool_call_traces', 'Use search, filters, grouping and clipboard actions to inspect, copy and share tool-call traces.'); ?>
 	</p>
 
 	<div class="agent-tool-log-grid">
-		<div id="agent-tool-log-grid"></div>
-		<div id="agent-tool-log-output" class="agent-tool-log-output mg-action-status" role="status"></div>
+		<div data-tool-log-grid></div>
+		<div data-tool-log-output class="agent-tool-log-output mg-action-status" role="status"></div>
 	</div>
 </div>
 
-<script type="module">
-	const MB_UI_TEXT = <?php echo json_encode($mbUiText, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
+<script>
+(async function() {
+	const root = document.getElementById(<?php echo json_encode($rootId, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>);
+	if (!root || !root.isConnected || root.dataset.ready === '1') return;
+	root.dataset.ready = '1';
+	const lifetime = new AbortController();
+	const chronoPickerBindings = new Map();
+	let grid = null;
+	let destroyed = false;
+	let disposePickers = () => {};
+	const isLive = () => !destroyed && root.isConnected;
+	function destroy() {
+		if (destroyed) return;
+		destroyed = true;
+		lifetime.abort();
+		observer.disconnect();
+		window.removeEventListener('pagehide', destroy);
+		disposePickers();
+		if (grid) grid.destroy();
+		grid = null;
+	}
+	const observer = new MutationObserver(() => { if (!root.isConnected) destroy(); });
+	observer.observe(document.documentElement, { childList: true, subtree: true });
+	window.addEventListener('pagehide', destroy);
+
+	const MB_UI_TEXT = <?php echo json_encode($mbUiText, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
 	const mbText = (key, fallback, replacements = {}) => {
 		let value = String(MB_UI_TEXT[key] || fallback || '');
 		Object.entries(replacements).forEach(([name, replacement]) => {
@@ -392,11 +353,14 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 			.map(([key, value]) => [key.slice(prefix.length), value])
 	);
 
-	const modularGridModule = await import(new URL(<?php echo json_encode($modularGridJsUrl, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>, document.baseURI).href);
+	try {
+	const modularGridModule = await import(new URL(<?php echo json_encode($modularGridJsUrl, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>, document.baseURI).href);
+	if (!isLive()) return;
 
 	const {
 		AjaxAdapter,
 		BulkActionsPlugin,
+		ExportPlugin,
 		ColumnVisibilityPlugin,
 		CompactFiltersPlugin,
 		GroupingPlugin,
@@ -413,7 +377,8 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		SessionStoragePlugin
 	} = modularGridModule;
 
-	const chronoPickerModule = await import(new URL(<?php echo json_encode($chronoPickerJsUrl, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>, document.baseURI).href);
+	const chronoPickerModule = await import(new URL(<?php echo json_encode($chronoPickerJsUrl, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>, document.baseURI).href);
+	if (!isLive()) return;
 
 	const {
 		ChronoPicker,
@@ -422,7 +387,8 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		KeyboardPlugin
 	} = chronoPickerModule;
 
-	const jsonLensModule = await import(new URL(<?php echo json_encode($jsonLensJsUrl, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>, document.baseURI).href);
+	const jsonLensModule = await import(new URL(<?php echo json_encode($jsonLensJsUrl, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>, document.baseURI).href);
+	if (!isLive()) return;
 
 	const {
 		JsonLens,
@@ -434,12 +400,14 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		RawViewPlugin
 	} = jsonLensModule;
 
-	const ENDPOINT_URL = <?php echo json_encode((string) $this->_['service'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
-	const GRID_SELECTOR = '#agent-tool-log-grid';
-	const LOG_SELECTOR = '#agent-tool-log-output';
-	const TOOL_OPTIONS = <?php echo json_encode($this->_['toolOptions'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
-	const STATUS_OPTIONS = <?php echo json_encode($this->_['statusOptions'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
-	const GROUP_FIELD_OPTIONS = <?php echo json_encode($this->_['groupOptions'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
+	const ENDPOINT_URL = <?php echo json_encode((string) $this->_['service'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
+	const GRID_SELECTOR = '[data-tool-log-grid]';
+	const LOG_SELECTOR = '[data-tool-log-output]';
+	const EXPORT_OPTIONS = <?php echo json_encode($this->_['exportOptions'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
+	const CAN_COPY_LOG = EXPORT_OPTIONS.exporters.some(item => item.name === 'jsonreportexporter');
+	const TOOL_OPTIONS = <?php echo json_encode($this->_['toolOptions'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
+	const STATUS_OPTIONS = <?php echo json_encode($this->_['statusOptions'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
+	const GROUP_FIELD_OPTIONS = <?php echo json_encode($this->_['groupOptions'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
 	const BATCH_SIZE = 50;
 	const JSON_DETAIL_LABELS = new Set(['Arguments JSON', 'Result JSON', mbText('meta_json', 'Meta JSON')]);
 	const GROUP_METRIC_SORT_KEYS = new Set([
@@ -548,7 +516,7 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 			renderControl: renderChronoFilterControl
 		}
 	];
-	const chronoPickerBindings = new Map();
+	
 
 	const SORT_TYPES = {
 		id: 'int',
@@ -586,12 +554,12 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		children: [
 			{
 				type: 'zone',
-				key: 'topLine1',
+				key: 'toolbar',
 				className: 'agent-tool-log-panel agent-tool-log-panel--main'
 			},
 			{
 				type: 'zone',
-				key: 'topLine2',
+				key: 'filters',
 				className: 'agent-tool-log-panel agent-tool-log-panel--filters'
 			},
 			{
@@ -601,14 +569,15 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 			},
 			{
 				type: 'zone',
-				key: 'statusZone',
+				key: 'footerInfo',
 				className: 'agent-tool-log-panel agent-tool-log-panel--status'
 			}
 		]
 	};
 
 	function setLog(message) {
-		const logElement = document.querySelector(LOG_SELECTOR);
+		if (!isLive()) return;
+		const logElement = root.querySelector(LOG_SELECTOR);
 
 		if (!logElement) {
 			return;
@@ -851,7 +820,7 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 
 		const main = document.createElement('div');
 		main.className = 'agent-tool-log-cell-main';
-		main.textContent = formatDateTime(row.created_at);
+		main.appendChild(modularGridModule.createCellLabel(formatDateTime(row.created_at), { icon: 'clock' }));
 
 		const sub = document.createElement('div');
 		sub.className = 'agent-tool-log-cell-sub';
@@ -1007,11 +976,11 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 	}
 
 	async function postJson(payload) {
+		if (!isLive()) throw new DOMException('Aborted', 'AbortError');
 		const response = await fetch(ENDPOINT_URL, {
 			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json'
-			},
+			headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+			credentials: 'same-origin', cache: 'no-store', signal: lifetime.signal,
 			body: JSON.stringify(payload)
 		});
 
@@ -1019,7 +988,9 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 			throw new Error('Request failed with status ' + String(response.status));
 		}
 
-		return response.json();
+		const json = await response.json();
+		if (!isLive()) throw new DOMException('Aborted', 'AbortError');
+		return json;
 	}
 
 	function getLogEntryId(context) {
@@ -1349,7 +1320,7 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 			headerText.appendChild(createElement('mg-row-detail-structured-summary', payload.summary));
 		}
 
-		headerActions.appendChild(createButton('Copy record', () => copySingleLogEntry(payload.record || context.row)));
+		if (CAN_COPY_LOG) headerActions.appendChild(createButton(MB_UI_TEXT.copy_record, () => copySingleLogEntry(payload.record || context.row)));
 		headerActions.appendChild(createButton(mbText('fullscreen', 'Fullscreen'), (button) => toggleDetailFullscreen(button)));
 		header.appendChild(headerText);
 		header.appendChild(headerActions);
@@ -1417,8 +1388,10 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 
 		const actions = document.createElement('div');
 		actions.className = 'agent-tool-log-detail-header-actions';
-		actions.appendChild(createButton('Copy group', () => copyGroupLogEntries(row)));
-		actions.appendChild(createButton('Copy visible child rows', () => copyPayloadToClipboard(payload.rows || [])));
+		if (CAN_COPY_LOG) {
+			actions.appendChild(createButton(MB_UI_TEXT.tool_log_copy_group, () => copyGroupLogEntries(row)));
+			if (payload.rows?.length) actions.appendChild(createButton(MB_UI_TEXT.tool_log_copy_visible_children, () => copySelectedLogEntries(payload.rows.map(child => child.id))));
+		}
 
 		header.appendChild(headerText);
 		header.appendChild(actions);
@@ -1474,69 +1447,52 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		return wrapper;
 	}
 
-	function createFallbackClipboardRecord(row) {
+	function currentExportRequest() {
+		const state = grid.getState();
+		const serverContext = buildCurrentServerContext();
+		const key = state.query?.sortKey || NORMAL_SORT_FALLBACK.key;
+		const sortKey = GROUP_METRIC_SORT_KEYS.has(key) ? NORMAL_SORT_FALLBACK.key : key;
 		return {
-			id: row && row.id ? row.id : 0,
-			turn_id: getText(row && row.turn_id, ''),
-			node_id: getText(row && row.node_id, ''),
-			call_id: getText(row && row.call_id, ''),
-			call_index: row && row.call_index !== undefined ? row.call_index : 0,
-			chatbot_key: getText(row && row.chatbot_key, ''),
-			config_group: getText(row && row.config_group, ''),
-			config_name: getText(row && row.config_name, ''),
-			user_id: row && row.user_id !== undefined ? row.user_id : 0,
-			user_login: getText(row && row.user_login, ''),
-			tool_name: getText(row && row.tool_name, ''),
-			label: getText(row && row.label, ''),
-			iteration: row && row.iteration !== undefined ? row.iteration : 0,
-			status: getText(row && row.status, ''),
-			error_type: getText(row && row.error_type, ''),
-			error_code: getText(row && row.error_code, ''),
-			error_message: getText(row && row.error_message, ''),
-			created_at: getText(row && row.created_at, ''),
-			updated_at: getText(row && row.updated_at, ''),
-			finished_at: getText(row && row.finished_at, ''),
-			duration_seconds: row && row.duration_seconds !== undefined ? row.duration_seconds : null
+			...serverContext,
+			sort: [{ key: sortKey, dir: state.query?.sortDirection || NORMAL_SORT_FALLBACK.direction }]
 		};
 	}
 
-	async function loadRemoteRecord(id) {
-		const response = await postJson({
-			mode: 'record',
-			id
+	async function requestLogExport({ exporter, scope, fields, selectedRowIds, groupValues }) {
+		if (!isLive()) throw new DOMException('Aborted', 'AbortError');
+		const request = currentExportRequest();
+		if (scope === 'group') request.groupValues = groupValues;
+		const response = await fetch(ENDPOINT_URL, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+			credentials: 'same-origin', cache: 'no-store', signal: lifetime.signal,
+			body: JSON.stringify({ mode: 'export', exporter, scope, fields, selectedRowIds, request })
 		});
-
-		if (!response || !response.found || !response.record) {
-			throw new Error('No record data returned for log entry ' + getText(id));
+		if (!response.ok) {
+			throw new Error(response.status === 413 ? MB_UI_TEXT.tool_log_export_limit : MB_UI_TEXT.export_failed);
 		}
-
-		return response.record;
+		if (!isLive()) throw new DOMException('Aborted', 'AbortError');
+		return response;
 	}
 
-	async function loadRemoteGroupRecords(row) {
-		const serverContext = buildCurrentServerContext();
-
-		const response = await postJson({
-			mode: 'group-records',
-			search: serverContext.search,
-			filters: serverContext.filters,
-			group: serverContext.group,
-			groupValues: row.group_values || {}
-		});
-
-		if (!response || !response.found || !Array.isArray(response.records)) {
-			throw new Error('No grouped records returned for ' + getText(row.group_title, row.id));
-		}
-
-		return response.records;
+	async function downloadLogExport(request) {
+		const response = await requestLogExport(request);
+		const blob = await response.blob();
+		if (!isLive()) return;
+		const url = URL.createObjectURL(blob);
+		const link = document.createElement('a');
+		link.href = url;
+		link.download = 'tool-log.' + (request.exporter === 'csvreportexporter' ? 'csv' : 'json');
+		document.body.appendChild(link);
+		try { link.click(); } finally { link.remove(); URL.revokeObjectURL(url); }
 	}
 
 	async function writeClipboardText(text) {
+		if (!isLive()) throw new DOMException('Aborted', 'AbortError');
 		if (navigator.clipboard && window.isSecureContext) {
 			await navigator.clipboard.writeText(text);
 			return;
 		}
-
 		const textarea = document.createElement('textarea');
 		textarea.value = text;
 		textarea.setAttribute('readonly', 'readonly');
@@ -1544,107 +1500,56 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		textarea.style.left = '-9999px';
 		document.body.appendChild(textarea);
 		textarea.select();
-
 		try {
-			document.execCommand('copy');
-		} finally {
-			textarea.remove();
-		}
+			if (!document.execCommand('copy')) throw new Error(MB_UI_TEXT.tool_log_clipboard_failed);
+		} finally { textarea.remove(); }
 	}
 
 	async function copyPayloadToClipboard(payload) {
-		await writeClipboardText(JSON.stringify(payload, null, 2));
+		try {
+			await writeClipboardText(JSON.stringify(payload, null, 2));
+			if (!isLive()) return false;
+			setLog(MB_UI_TEXT.copied);
+			return true;
+		} catch (error) {
+			if (isLive()) setLog(MB_UI_TEXT.tool_log_clipboard_failed);
+			return false;
+		}
+	}
+
+	async function copyLogRecords(scope, ids, single = false, groupRow = null) {
+		try {
+			const response = await requestLogExport({
+				exporter: 'jsonreportexporter', scope, fields: EXPORT_OPTIONS.defaultFields,
+				selectedRowIds: ids, groupValues: groupRow?.group_values
+			});
+			const payload = await response.json();
+			if (!isLive()) return;
+			if (!Array.isArray(payload.rows) || (scope === 'selected' && payload.rows.length !== ids.length)) throw new Error(MB_UI_TEXT.export_failed);
+			const records = payload.rows;
+			return await copyPayloadToClipboard(groupRow ? {
+				group: { title: groupRow.group_title, values: groupRow.group_values || {}, count: records.length },
+				records
+			} : (single ? records[0] : records));
+		} catch (error) {
+			if (isLive()) setLog(error.message === MB_UI_TEXT.tool_log_export_limit ? error.message : MB_UI_TEXT.export_failed);
+			return false;
+		}
 	}
 
 	async function copySingleLogEntry(row) {
-		if (!row) {
-			setLog(mbText('no_log_entry_available_for_clipboard_copy', 'No log entry available for clipboard copy.'));
-			return;
-		}
-
-		if (row.is_group_row === true) {
-			await copyGroupLogEntries(row);
-			return;
-		}
-
-		try {
-			setLog(mbText('copying_log_entry', 'Copying log entry #') + getText(row && row.id) + '...');
-			const record = row.arguments_json !== undefined ? row : await loadRemoteRecord(row.id);
-			await copyPayloadToClipboard(record);
-			setLog(mbText('copied_log_entry', 'Copied log entry #') + getText(row && row.id) + ' to clipboard.');
-		} catch (error) {
-			try {
-				await copyPayloadToClipboard(createFallbackClipboardRecord(row));
-				setLog(mbText('copied_visible_data_for_log_entry', 'Copied visible data for log entry #') + getText(row && row.id) + ' to clipboard. Record lookup failed: ' + getText(error && error.message, String(error)));
-			} catch (clipboardError) {
-				setLog(mbText('failed_to_copy_log_entry', 'Failed to copy log entry #') + getText(row && row.id) + ': ' + getText(clipboardError && clipboardError.message, String(clipboardError)));
-			}
-		}
+		if (!row) return;
+		if (row.is_group_row === true) return copyGroupLogEntries(row);
+		return copyLogRecords('selected', [row.id], true);
 	}
 
 	async function copyGroupLogEntries(row) {
-		if (!row || row.is_group_row !== true) {
-			setLog(mbText('selected_row_is_not_a_group', 'Selected row is not a group.'));
-			return;
-		}
-
-		try {
-			setLog(mbText('copying_group', 'Copying group "') + getText(row.group_title, row.id) + '"...');
-			const records = await loadRemoteGroupRecords(row);
-			await copyPayloadToClipboard({
-				group: {
-					title: row.group_title,
-					values: row.group_values || {},
-					count: row.group_count || records.length
-				},
-				records
-			});
-			setLog(mbText('copied_group', 'Copied group "') + getText(row.group_title, row.id) + '" with ' + String(records.length) + ' log entries to clipboard.');
-		} catch (error) {
-			setLog(mbText('failed_to_copy_group_prefix', 'Failed to copy group: ') + getText(error && error.message, String(error)));
-		}
+		if (!row || row.is_group_row !== true) return;
+		return copyLogRecords('group', [], false, row);
 	}
 
-	async function copySelectedLogEntries(selectedRowIds) {
-		const ids = Array.isArray(selectedRowIds)
-			? selectedRowIds.filter((id) => id !== null && id !== undefined && id !== '' && String(id).indexOf('group_') !== 0)
-			: [];
-
-		if (ids.length === 0) {
-			setLog(mbText('no_single_log_entries_selected_use_the_row_action_copy_group_for_grouped_rows', 'No single log entries selected. Use the row action "Copy group" for grouped rows.'));
-			return;
-		}
-
-		setLog(mbText('copying_prefix', 'Copying ') + String(ids.length) + ' selected log entries...');
-
-		const records = [];
-		const failedIds = [];
-
-		for (const id of ids) {
-			try {
-				records.push(await loadRemoteRecord(id));
-			} catch (error) {
-				failedIds.push(id);
-			}
-		}
-
-		if (records.length === 0) {
-			setLog(mbText('could_not_load_any_selected_log_entries_for_clipboard_copy', 'Could not load any selected log entries for clipboard copy.'));
-			return;
-		}
-
-		try {
-			await copyPayloadToClipboard(records);
-			let message = 'Copied ' + String(records.length) + ' selected log entries to clipboard.';
-
-			if (failedIds.length > 0) {
-				message += ' Failed IDs: ' + failedIds.join(', ') + '.';
-			}
-
-			setLog(message);
-		} catch (error) {
-			setLog(mbText('failed_to_copy_selected_log_entries_prefix', 'Failed to copy selected log entries: ') + getText(error && error.message, String(error)));
-		}
+	async function copySelectedLogEntries(ids) {
+		return copyLogRecords('selected', ids);
 	}
 
 	function buildGroupingStatePatch({ currentState, nextGroupingState }) {
@@ -1729,6 +1634,8 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 
 		chronoPickerBindings.delete(fieldKey);
 	}
+
+	disposePickers = () => { for (const key of chronoPickerBindings.keys()) destroyChronoPickerBinding(key); };
 
 	function scheduleChronoPickerFilterCommit(binding) {
 		if (!binding || !binding.input || !binding.input.isConnected) {
@@ -1836,22 +1743,12 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		};
 	}
 
-	let grid = null;
-
-	(async function() {
-		const root = document.querySelector(GRID_SELECTOR);
-
-		if (!root || root.dataset.initialized === '1') {
-			return;
-		}
-
-		root.dataset.initialized = '1';
-
 		const adapter = new AjaxAdapter({
 			url: ENDPOINT_URL,
 			method: 'POST',
 			rowsPath: 'data',
 			totalPath: 'total',
+			fetchOptions: { credentials: 'same-origin', cache: 'no-store', signal: lifetime.signal },
 			mapRequest(request) {
 				const state = grid ? grid.getState() : {};
 				const filters = buildFilterPayload(state.filters || {});
@@ -1876,13 +1773,13 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 			}
 		});
 
-		grid = new ModularGrid(GRID_SELECTOR, {
+		grid = new ModularGrid(root.querySelector(GRID_SELECTOR), {
 			strings: mbStringSet('cs_grid_'),
 			layout,
 			adapter,
 			dataMode: 'server',
 			server: {
-				searchDebounceMs: 260,
+				searchDebounceMs: 220,
 				watchStateKeys: ['query', 'filters', 'toolLogGrouping']
 			},
 			features: {
@@ -1894,6 +1791,19 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 				direction: NORMAL_SORT_FALLBACK.direction
 			},
 			plugins: [
+				{
+					name: 'toolLogActions', layoutContributions: [{ zone: 'toolbar', order: 5, render() {
+						const wrapper = document.createElement('div');
+						wrapper.className = 'mg-inline-buttons';
+						const button = document.createElement('button');
+						button.type = 'button';
+						button.className = 'mg-button';
+						button.textContent = MB_UI_TEXT.reload;
+						button.addEventListener('click', () => grid.reload({ page: 1 }));
+						wrapper.appendChild(modularGridModule.addControlIcon(button, 'arrow-clockwise'));
+						return wrapper;
+					} }]
+				},
 				SearchPlugin,
 				CompactFiltersPlugin,
 				GroupingPlugin,
@@ -1903,6 +1813,7 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 				SelectionPlugin,
 				RowActionsPlugin,
 				BulkActionsPlugin,
+				ExportPlugin,
 				ColumnVisibilityPlugin,
 				ResetPlugin,
 				SessionStoragePlugin,
@@ -1911,37 +1822,37 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 			],
 			pluginOptions: {
 				search: {
-					zone: 'topLine1',
+					zone: 'toolbar',
 					order: 10,
 					label: mbText('search', 'Search'),
 					placeholder: mbText('search_id_turn_user_chatbot_call_id_tool_label_status_error', 'Search id, turn, user, chatbot, call id, tool, label, status, error')
 				},
 				compactFilters: {
-					zone: 'topLine2',
+					zone: 'filters',
 					order: 10,
 					stateKey: 'filters',
 					visibilityStateKey: 'filterVisibility',
 					showClearButton: true,
-					clearLabel: 'Clear filters',
+					clearLabel: MB_UI_TEXT.cs_grid_clearFilters,
 					addLabel: mbText('add_filter', 'Add filter'),
 					addPlaceholder: mbText('select_optional_filter', 'Select optional filter'),
-					removeLabel: 'Remove this filter',
+					removeLabel: MB_UI_TEXT.cs_grid_removeFilter,
 					fields: FILTER_FIELDS
 				},
 				grouping: {
-					zone: 'topLine1',
-					order: 20,
+					zone: 'toolbar',
+					order: 25,
 					stateKey: 'toolLogGrouping',
 					control: 'dropdown',
 					multi: true,
 					fields: GROUP_FIELD_OPTIONS,
 					onStateChangePatch: buildGroupingStatePatch,
 					dropdown: {
-						summaryLabel: 'Grouping',
-						emptyLabel: 'No grouping',
-						headline: 'Group log rows by',
-						copy: 'Turn is usually the most useful grouping. Tool, user and chatbot are useful for debugging.',
-						clearLabel: 'Clear grouping',
+						summaryLabel: MB_UI_TEXT.cs_grid_grouping,
+						emptyLabel: MB_UI_TEXT.cs_grid_noGrouping,
+						headline: MB_UI_TEXT.cs_grid_groupRowsBy,
+						copy: MB_UI_TEXT.cs_grid_groupingHelp,
+						clearLabel: MB_UI_TEXT.cs_grid_clearGrouping,
 						preferredAlign: 'end',
 						stateKey: 'toolLogGroupingDropdown',
 						wrapperClassName: 'agent-tool-log-grouping-toolbar',
@@ -1965,48 +1876,60 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 					showHideColumnAction: true
 				},
 				selection: {
-					rowIdKey: 'id'
+					rowIdKey: 'id', showSummary: false,
+					isSelectable: row => row.is_group_row !== true && Number.isInteger(row.id) && row.id > 0,
+					selectPageLabel: MB_UI_TEXT.preset_select_loaded,
+					rowLabel: row => MB_UI_TEXT.cs_grid_selected + ': ' + row.id
 				},
 				bulkActions: {
-					zone: 'topLine1',
-					order: 30,
-					selectedLabel: 'Selected log entries',
+					zone: 'toolbar', order: 30, rowIdKey: 'id',
 					items: [
-						{
-							key: 'copy-selected-clipboard',
-							label: mbText('copy_selected_entries', 'Copy selected entries'),
-							onClick(context) {
-								copySelectedLogEntries(context.selectedRowIds || []);
-							}
-						},
-						{
-							key: 'clear-selection',
-							label: mbText('clear_selection', 'Clear selection'),
-							command: 'clearSelection'
-						}
+						{ key: 'copy-selected-clipboard', label: MB_UI_TEXT.copy_selected_entries, successLabel: MB_UI_TEXT.copied, icon: 'copy', visible: CAN_COPY_LOG, requiresLoadedRows: false, onClick: context => copySelectedLogEntries(context.selectedRowIds) },
+						{ key: 'clear-selection', label: MB_UI_TEXT.clear_selection, icon: 'x-circle-fill', command: 'clearSelection' }
 					]
+				},
+				export: {
+					...EXPORT_OPTIONS, zone: 'toolbar', order: 100,
+					buttonLabel: MB_UI_TEXT.cs_grid_export,
+					scopes: [
+						{ key: 'selected', label: MB_UI_TEXT.export_scope_selected },
+						{ key: 'filtered', label: MB_UI_TEXT.export_scope_filtered },
+						{ key: 'all', label: MB_UI_TEXT.export_scope_all }
+					],
+					defaultScope: 'selected',
+					labels: {
+						formatTab: MB_UI_TEXT.export_tab_format,
+						dataTab: MB_UI_TEXT.export_tab_data,
+						fieldsTab: MB_UI_TEXT.export_tab_fields,
+						run: MB_UI_TEXT.export_run,
+						working: MB_UI_TEXT.export_working,
+						failed: MB_UI_TEXT.export_failed,
+						noFields: MB_UI_TEXT.export_no_fields,
+						noSelection: MB_UI_TEXT.export_no_selection
+					},
+					onExport: downloadLogExport
 				},
 				columnVisibility: {
 					zone: ''
 				},
 				reset: {
-					zone: 'topLine1',
-					order: 40,
-					label: mbText('reset', 'Reset'),
+					zone: 'toolbar',
+					order: 20,
+					label: MB_UI_TEXT.reset,
 					sections: ['query', 'filters', 'filterVisibility', 'columns', 'selection', 'detailView', 'toolLogGrouping']
 				},
 				sessionStorage: {
 					key: 'agent-tool-log-grid',
-					sections: ['query', 'filters', 'filterVisibility', 'columns', 'selection', 'detailView', 'toolLogGrouping']
+					sections: ['query', 'filters', 'filterVisibility', 'columns', 'detailView', 'toolLogGrouping']
 				},
 				info: {
-					zone: 'statusZone',
+					zone: 'footerInfo',
 					order: 10,
 					displayMode: 'loaded'
 				},
 				actionStatus: {
-					zone: 'statusZone',
-					element: document.querySelector(LOG_SELECTOR)
+					zone: 'footerInfo',
+					element: root.querySelector(LOG_SELECTOR), order: 20
 				},
 				rowActions: {
 					headerMenu: {
@@ -2016,14 +1939,14 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 								type: 'columnVisibility',
 								label: mbText('columns', 'Columns'),
 								showReset: true,
-								resetLabel: 'Reset columns'
+								resetLabel: MB_UI_TEXT.cs_grid_resetColumns
 							}
 						]
 					},
 					items: [
 						{
-							key: 'copy-clipboard',
-							label: mbText('copy_to_clipboard', 'Copy to clipboard'),
+							key: 'copy-clipboard', group: 'export', icon: 'copy', visible: CAN_COPY_LOG,
+							label: MB_UI_TEXT.copy_to_clipboard,
 							onClick(context) {
 								copySingleLogEntry(context.row);
 							}
@@ -2256,10 +2179,6 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 			]
 		});
 
-		grid.on('bulkAction:run', ({ selectedRowIds }) => {
-			setLog(mbText('bulk_action_on_ids_prefix', 'Bulk action on IDs: ') + (selectedRowIds.join(', ') || 'none'));
-		});
-
 		grid.on('grouping:changed', ({ fields }) => {
 			const normalizedFields = normalizeGroupFields(fields || []);
 
@@ -2291,6 +2210,10 @@ $jsonLensJsUrl = (string) $resolve('plugin/ClientStack/assets/jsonlens/index.js'
 		});
 
 		await grid.init();
-		setLog(mbText('initial_batch_loaded_use_grouping_by_turn_for_request_level_debugging', 'Initial batch loaded. Use grouping by Turn for request-level debugging.'));
-	})();
+		if (!isLive()) return;
+		setLog(MB_UI_TEXT.initial_batch_loaded_use_grouping_by_turn_for_request_level_debugging);
+	} catch (error) {
+		if (isLive()) { destroy(); const output = root.querySelector('[data-tool-log-output]'); if (output) output.textContent = MB_UI_TEXT.tool_log_initialization_failed; }
+	}
+})();
 </script>

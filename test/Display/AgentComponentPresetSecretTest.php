@@ -109,6 +109,7 @@ final class AgentComponentPresetSecretTest extends TestCase {
 			$settingsProperty = $reflection->getProperty('settingsStore');
 			$settingsProperty->setAccessible(true);
 			$settingsProperty->setValue($display, $settingsStore);
+			$reflection->getProperty('presetRepository')->setValue($display, new \Base3\MissionBay\Service\AgentComponentPresetRepository($settingsStore, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([])));
 		}
 
 		$property = $reflection->getProperty('resourceOptionsCache');

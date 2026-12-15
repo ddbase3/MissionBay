@@ -508,6 +508,9 @@ const SORT_TYPES = {
 };
 
 let grid = null;
+	const root = document.querySelector(GRID_SELECTOR);
+	if (!root) return;
+	const lifetime = new AbortController();
 let editorDialog = null;
 let editorContent = null;
 let currentEditorProfileId = '';
@@ -518,12 +521,12 @@ const layout = {
 	children: [
 		{
 			type: 'zone',
-			key: 'topLine',
+			key: 'toolbar',
 			className: 'tool-profile-admin-panel tool-profile-admin-panel--main'
 		},
 		{
 			type: 'zone',
-			key: 'topLine2',
+			key: 'filters',
 			className: 'tool-profile-admin-panel tool-profile-admin-panel--filters'
 		},
 		{
@@ -533,13 +536,14 @@ const layout = {
 		},
 		{
 			type: 'zone',
-			key: 'statusZone',
+			key: 'footerInfo',
 			className: 'tool-profile-admin-panel'
 		}
 	]
 };
 
 function log(label, value = undefined) {
+	if (lifetime.signal.aborted || !root.isConnected) return;
 	const message = value === undefined ? String(label) : String(label) + ' ' + stringifyJson(value);
 	const logElement = document.querySelector(LOG_SELECTOR);
 
@@ -551,6 +555,7 @@ function log(label, value = undefined) {
 }
 
 function setLog(message) {
+		if (lifetime.signal.aborted || !root.isConnected) return;
 	const output = document.querySelector(OUTPUT_SELECTOR);
 
 	if (!output) {
@@ -698,7 +703,8 @@ async function postJson(payload) {
 		headers: {
 			'Content-Type': 'application/json'
 		},
-		body: JSON.stringify(payload)
+		body: JSON.stringify(payload),
+		signal: lifetime.signal
 	});
 
 	log('POST JSON response status', response.status);
@@ -708,6 +714,7 @@ async function postJson(payload) {
 	}
 
 	const json = await response.json();
+	if (lifetime.signal.aborted || !root.isConnected) throw new DOMException('Aborted', 'AbortError');
 	log('POST JSON response body', json);
 
 	return json;
@@ -1382,7 +1389,7 @@ function createProfileActionsPlugin(addControlIcon) {
 		layoutContributions() {
 			return [
 				{
-					zone: 'topLine',
+					zone: 'toolbar',
 					order: 5,
 					render() {
 						const wrapper = document.createElement('div');
@@ -1408,12 +1415,13 @@ function createProfileActionsPlugin(addControlIcon) {
 }
 
 function setStartupStatus(message, details = '', isError = false) {
+	if (lifetime.signal.aborted || !root.isConnected) return;
 	if (isError && grid) {
 		grid.destroy();
 		grid = null;
 	}
 
-	const root = document.querySelector(GRID_SELECTOR);
+	
 
 	log('startup: ' + message, details || undefined);
 
@@ -1458,9 +1466,11 @@ async function initGrid(modularGridModule) {
 
 	try {
 		const modularDialogModule = await importFirst(MODULARDIALOG_URL, 'ModularDialog');
+		if (lifetime.signal.aborted || !root.isConnected) return;
 		initEditorDialog(modularDialogModule);
 		bindEditorEvents();
 	} catch (error) {
+		if (lifetime.signal.aborted || !root.isConnected) return;
 		console.error('Tool Profile editor dialog failed:', error);
 		editorInitializationError = 'Tool profile editor failed: ' + getText(error && error.message ? error.message : error);
 		setLog(editorInitializationError);
@@ -1503,6 +1513,7 @@ async function initGrid(modularGridModule) {
 	const adapter = new AjaxAdapter({
 		url: ENDPOINT_URL,
 		method: 'POST',
+		fetchOptions: { signal: lifetime.signal },
 		rowsPath: 'data',
 		totalPath: 'total',
 		mapRequest(request) {
@@ -1533,7 +1544,9 @@ async function initGrid(modularGridModule) {
 
 	log('adapter created');
 
-	grid = new ModularGrid(GRID_SELECTOR, {
+<?php require __DIR__ . '/ProviderConfigTransfer.php'; ?>
+	const { providerTransferOptions, copyProviderAction } = createConfigurationRecordTransfer(state => adapter.buildQueryObject(state.query), key => MB_UI_TEXT[key], setLog);
+	grid = new ModularGrid(root, {
 			strings: mbStringSet('cs_grid_'),
 		layout,
 		adapter,
@@ -1561,17 +1574,21 @@ async function initGrid(modularGridModule) {
 			ResetPlugin,
 			RowActionsPlugin,
 			RowDetailPlugin,
-			InfiniteScrollPlugin
+			InfiniteScrollPlugin,
+			modularGridModule.SelectionPlugin,
+			modularGridModule.BulkActionsPlugin,
+			modularGridModule.ExportPlugin
 		].filter(Boolean),
 		pluginOptions: {
+			...providerTransferOptions,
 			search: {
-				zone: 'topLine',
+				zone: 'toolbar',
 				order: 10,
 				label: mbText('search', 'Search'),
 				placeholder: mbText('search_profile_id_label_or_tools', 'Search profile id, label or tools')
 			},
 			filters: {
-				zone: 'topLine2',
+				zone: 'filters',
 				order: 10,
 				stateKey: 'filters',
 				showClearButton: true,
@@ -1606,18 +1623,18 @@ async function initGrid(modularGridModule) {
 				zone: ''
 			},
 			reset: {
-				zone: 'topLine',
+				zone: 'toolbar',
 				order: 20,
 				label: mbText('reset', 'Reset'),
-				sections: ['query', 'filters', 'columns', 'detailView']
+				sections: ['query', 'filters', 'columns', 'detailView', 'selection']
 			},
 			info: {
-				zone: 'statusZone',
+				zone: 'footerInfo',
 				order: 10,
 				displayMode: 'loaded'
 			},
 			actionStatus: {
-				zone: 'statusZone',
+				zone: 'footerInfo',
 				element: document.querySelector(OUTPUT_SELECTOR)
 			},
 			rowActions: {
@@ -1653,7 +1670,8 @@ async function initGrid(modularGridModule) {
 						onClick(context) {
 							deleteProfileFromRow(context && context.row ? context.row : null);
 						}
-					}
+					},
+					copyProviderAction
 				]
 			},
 			rowDetail: {
@@ -1788,8 +1806,23 @@ async function initGrid(modularGridModule) {
 	setLog(mbText('tool_profile_admin_loaded_column_visibility_and_infinite_scroll_are_enabled', 'Tool Profile Admin loaded. Column visibility and infinite scroll are enabled.'));
 }
 
+	function destroy() {
+		if (lifetime.signal.aborted) return;
+		lifetime.abort();
+		observer.disconnect();
+		window.removeEventListener('pagehide', destroy);
+		panel?.removeEventListener('base3:tab-control:unload', destroy);
+		grid?.destroy();
+		editorDialog?.destroy();
+		grid = null;
+	}
+	const panel = root.closest('[data-base3-tab-panel]');
+	const observer = new MutationObserver(() => { if (!root.isConnected) destroy(); });
+	observer.observe(document.body, { childList: true, subtree: true });
+	panel?.addEventListener('base3:tab-control:unload', destroy, { once: true });
+	window.addEventListener('pagehide', destroy, { once: true });
+
 (async function() {
-	const root = document.querySelector(GRID_SELECTOR);
 
 	log('bootstrap start', {
 		rootFound: !!root,
@@ -1811,9 +1844,11 @@ async function initGrid(modularGridModule) {
 
 	try {
 		const modularGridModule = await importFirst(MODULARGRID_URL, 'ModularGrid');
+		if (lifetime.signal.aborted || !root.isConnected) return;
 		setStartupStatus(mbText('initializing_tool_profile_grid', 'Initializing tool profile grid.'));
 		await initGrid(modularGridModule);
 	} catch (error) {
+		if (lifetime.signal.aborted || !root.isConnected) return;
 		const message = error && error.message ? error.message : String(error);
 		setStartupStatus(mbText('tool_profile_admin_could_not_be_initialized', 'Tool Profile Admin could not be initialized.'), message, true);
 		setLog(mbText('initialization_failed_prefix', 'Initialization failed: ') + message);

@@ -24,9 +24,13 @@ use Base3\CoreFoundation\Api\IAssetResolver;
 use Base3\CoreFoundation\Api\IDisplay;
 use Base3\CoreFoundation\Api\IMvcView;
 use Base3\CoreFoundation\Api\IRequest;
+use Base3\CoreFoundation\Api\IClassMap;
+use Base3\CoreFoundation\Translation\Api\ITranslation;
 use Base3\CoreFoundation\LinkTarget\Api\ILinkTargetService;
 use Base3\CoreFoundation\Settings\Api\ISettingsStore;
 use Base3\MissionBay\Mcp\McpToolProfileRepository;
+use Base3\MissionBay\Api\IAgentComponentPresetRepository;
+use Base3\MissionBay\Service\ConfigurationRecordExport;
 use Throwable;
 
 /**
@@ -38,8 +42,8 @@ use Throwable;
 final class ToolProfileAdminDisplay implements IDisplay {
 
 	private const SETTINGS_GROUP = 'tool-profile';
-	private const TOOL_PRESET_SETTINGS_GROUP = 'agent-component-preset';
 	private const BATCH_SIZE = 50;
+	private const EXPORT_FIELDS = ['id' => 'profile_id', 'label' => 'label', 'description' => 'description', 'type' => 'type', 'enabled' => 'enabled', 'internal_enabled' => 'internal', 'mcp_enabled' => 'mcp', 'mcp_fixed_bearer_enabled' => 'export_fixed_bearer_enabled', 'mcp_credential_enabled' => 'export_credential_enabled', 'token_configured' => 'export_token_configured', 'tools' => 'tools'];
 
 	public function __construct(
 		private readonly IRequest $request,
@@ -48,7 +52,10 @@ final class ToolProfileAdminDisplay implements IDisplay {
 		private readonly ISettingsStore $settingsStore,
 		private readonly ILinkTargetService $linkTargetService,
 		private readonly McpToolProfileRepository $profileRepository,
-		private readonly IAuthorizationService $settingsAuthorization
+		private readonly IAuthorizationService $settingsAuthorization,
+		private readonly IAgentComponentPresetRepository $presetRepository,
+		private readonly IClassMap $classMap,
+		private readonly ITranslation $translation
 	) {}
 
 	public static function getName(): string {
@@ -69,6 +76,10 @@ final class ToolProfileAdminDisplay implements IDisplay {
 		}
 
 		$out = strtolower((string)$out);
+
+		if (strtolower($out) === 'export') {
+			return $this->handleExport($final);
+		}
 
 		if($out === 'json') {
 			return $this->handleJson($final);
@@ -97,9 +108,43 @@ final class ToolProfileAdminDisplay implements IDisplay {
 
 		$this->view->assign('settings_group', self::SETTINGS_GROUP);
 		$this->view->assign('tool_preset_options', $this->listToolPresetOptions());
+		$this->view->assign('exportOptions', (new ConfigurationRecordExport($this->classMap, $this->translation))->getOptions(self::EXPORT_FIELDS));
+		$this->view->assign('exportEndpoint', $this->linkTargetService->getLink(['name' => static::getName(), 'out' => 'export']));
+		$this->view->assign('exportFilename', 'tool-profiles');
 		$this->view->assign('resolve', fn($src) => $this->assetResolver->resolve((string)$src));
 
 		return $this->view->loadTemplate();
+	}
+
+	/** Read-only transfer through the existing authorized display and shared report exporters. */
+	private function handleExport(bool $final): string {
+		if(!ConfigurationRecordExport::isSameOriginPost($this->request)) {
+			http_response_code(403);
+			return $this->translation->translate('Administration', 'missionbay_admin', 'service_request_denied');
+		}
+		return (new ConfigurationRecordExport($this->classMap, $this->translation))->render(
+			$this->request->getJsonBody(), self::EXPORT_FIELDS, 'id', 'tool-profiles',
+			function(string $scope, array $payload): array {
+				if($scope !== 'filtered') unset($payload['search'], $payload['filters']);
+				return $this->filterAndSortRows($this->normalizeRequest($payload));
+			},
+			static function(array $row, array $fields): array {
+				$record = $row['profile'];
+				// The actual shared bearer credential is never transferable.
+				unset($record['token']);
+				$record['token_configured'] = $row['token_configured'];
+				return $record;
+			},
+			$final
+		);
+	}
+
+	/** Apply the same predicates and order for the page and the complete authorized export. */
+	private function filterAndSortRows(array $request): array {
+		$rows = $this->loadRows();
+		$rows = $this->applySearch($rows, $request['search']);
+		$rows = $this->applyFilters($rows, $request['filters']);
+		return $this->applySort($rows, $request['sort']);
 	}
 
 	private function handleJson(bool $final = false): string {
@@ -200,10 +245,7 @@ final class ToolProfileAdminDisplay implements IDisplay {
 	 * @return array<string,mixed>
 	 */
 	private function buildPageResponse(array $request): array {
-		$rows = $this->loadRows();
-		$rows = $this->applySearch($rows, $request['search']);
-		$rows = $this->applyFilters($rows, $request['filters']);
-		$rows = $this->applySort($rows, $request['sort']);
+		$rows = $this->filterAndSortRows($request);
 
 		$total = count($rows);
 		$pageSize = (int)$request['pageSize'];
@@ -713,12 +755,7 @@ final class ToolProfileAdminDisplay implements IDisplay {
 	 * @return array<int,array<string,mixed>>
 	 */
 	private function listToolPresetOptions(): array {
-		try {
-			$group = $this->settingsStore->getGroup(self::TOOL_PRESET_SETTINGS_GROUP);
-		}
-		catch(Throwable) {
-			return [];
-		}
+		$group = $this->presetRepository->getPresets();
 
 		if(!is_array($group)) {
 			return [];

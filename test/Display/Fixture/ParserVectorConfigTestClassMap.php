@@ -23,6 +23,15 @@ final class ParserVectorConfigTestClassMap extends PluginClassMap {
 	public array $drivers = [];
 	public array $extraDefinitions = [];
 
+	public function &getInstanceByInterfaceName($interface, $name, $retry = false) {
+		// These provider execution doubles deliberately have no installed report exporters.
+		if($interface === \Base3\ResourceFoundation\Api\IReportExporter::class) {
+			$result = null;
+			return $result;
+		}
+		return parent::getInstanceByInterfaceName($interface, $name, $retry);
+	}
+
 	public function &getInstancesByInterface($interface) {
 		$result = match ($interface) {
 			IServiceDriverDefinition::class => [new DoclingParserServiceDriverDefinition(), new UnstructuredParserServiceDriverDefinition(), new QdrantVectorStoreServiceDriverDefinition(), ...$this->extraDefinitions],

@@ -197,6 +197,10 @@ Reporting definitions are also seeded into MissionBay-specific settings groups w
 
 The concrete persistence location of `ISettingsStore` depends on the BASE3 runtime composition. It can be database-backed or use another implementation.
 
+Installed built-in orchestrator profiles are discovered from code and do not require a persisted settings record. Reading them does not create one. Their deletion and overwrite are rejected by the profile administration endpoint and repository; only custom profile records offer deletion in the grid and editor. Deleting a custom profile removes its SettingsStore record, not agent conversations, logs or other independently retained data. This UI restriction does not change settings persistence, access control or recipients.
+
+Code-defined component presets are discovered without persisting records or settings on read. Configurable fixed presets retain operator settings in the existing `agent-component-preset` group; fixed read-only definitions do not accept changes there. The repository derives ownership at read time and rejects deletion of fixed IDs, identity changes and overwrites of read-only definitions. Deleting a custom preset removes its settings record only, not previously retained conversations, tool results, approvals, logs, backups or provider records. Introducing a fixed definition does not attach it to any agent or widen authorization. Legacy same-ID records are not deleted or rewritten by discovery. Review retained configuration and existing settings backups under the deployment's retention policy. The patch adds no store, recipient, transfer, credential or retention interval. The real database-backed settings and deployed authorization/approval behavior remain deployment verification responsibilities.
+
 ### 4.1 Configuration can itself contain sensitive data
 
 Settings can contain:
@@ -1445,6 +1449,8 @@ host must still enforce authorization independently of navigation visibility
 and token service grants. No new runtime history, retention period or external
 recipient is introduced by this configuration-discovery feature.
 
+The Agents, Orchestrators and Component Presets lists show the existing authoritative fixed/custom flags as localized secondary text and use the existing authorized list requests for origin filtering and sorting. The filter values describe configuration provenance, not additional access grants. The same lists display their already-projected activation boolean in a dedicated Status column and use the existing authorized list operation to filter and sort activation; no activation mutation is added. No new fields are persisted, no storage/retention or deletion rule changes, no recipient or browser storage is introduced, and editability and authorization remain enforced by the existing owners. Full host accessibility remains subject to deployment-specific verification.
+
 ## Agent-owned PDF file resources (November 2026)
 
 When a host integrates the shared FileManager, an administrator can attach PDF documents to a configured agent before its first normal save. The editor first persists a disabled draft through `IAgentConfigurationService` using a randomly generated UUID v4 as the **same** canonical agent ID subsequently used by all execution paths. Stored agents retain their existing IDs, and plugin-defined fixed agents keep their definition IDs. The file bytes are not written into the agent settings record; an external managed storage implementation owns the collection under group `agent`, name equal to the actual agent ID, and mode `collection`.
@@ -1592,3 +1598,54 @@ Selection-aware inventory enumeration passes existing normalized inclusion crite
 Explicit retrieval output contracts describe existing projected chunks and collection-native identifiers. Program execution can use these values to invoke other already configured tools. The existing tool selection, validation, execution, event and history mechanisms remain responsible for actor authorization, processing and retention. Adding output contracts introduces no new storage, recipient, credentials or independent tool runner. Agent programs may pass readable IDs back to retrieval or to a configured native data tool; output validation does not replace that tool's authorization. Existing configured model providers may receive results in the course of the agent turn; deployment-specific processing terms and retention still apply.
 
 The existing interpreter supports `while` using the same bounded execution, suspension, cancellation and approval mechanisms as other loops. No new store, execution authority, retention interval or external recipient is introduced. Native field projections, where supported by a selected tool, can reduce the data accepted by the interpreter and returned to the model. The same tool logging, model and history rules apply; compact output is not anonymization.
+
+## Administration grid presentation
+
+The administration toolbar changes preserve the existing configuration, list and authorization contracts. Effective Composition cancels its instance-owned request and destroys its grid on tab unload; it does not execute agents or tools. No additional storage, recipients or credential disclosure are introduced.
+
+### Component preset export and inventory status
+
+Authorized administrators can explicitly export effective preset configuration to local files (JSON/CSV) or the browser clipboard. Export uses the existing feature authorization and public editor projection; schema-designated configured secrets remain redacted using the existing placeholder. Nonempty configuration without a usable schema is rejected. Free text can contain sensitive data, so operators must review exports before sharing or committing them. No credential resolution, additional recipient, new persistent store or automatic transfer is introduced. Downloaded files and clipboard content are controlled by the local client; MissionBay cannot enforce their retention or deletion after export. Inventory progress uses existing scan state and last-completed timestamp; no new state is stored.
+
+### Tool log export
+
+The protected Tool Log display now allows explicit JSON/CSV downloads and clipboard copies of the existing authorized log record projection, including the operator-selected payload fields. Arguments, results, errors and free text may contain personal or sensitive data. Field selection can reduce disclosure, but there is no general redaction or de-identification promise. The existing feature authorization is checked on each export request. No new external recipient, log table, persisted export artifact or retention period is introduced. Bounded query retrieval and serialization reject oversize or incomplete results instead of silently truncating them. Downloaded files and clipboard content are controlled by the local client and are outside the server's cleanup job and deletion control. Review any data before sharing it.
+
+
+### Provider configuration export
+
+The existing authorized Provider displays allow explicit local JSON/CSV downloads
+and clipboard copies of selected, filtered or all authorized configuration records.
+Authorization and the existing same-origin POST request contract are checked at each
+export. No provider request, resolved credential, new recipient, persisted export
+artifact or new retention policy is introduced. Service option values and connection
+metadata can contain confidential or personal information. Known sensitive option
+keys and schema-marked secrets are masked; nonempty options without a usable driver
+schema are rejected. Fixed connection secrets are not returned; supported reference
+fields are retained without resolution and may disclose environment names, settings
+keys or local file paths. URLs containing userinfo, query or fragment are masked.
+Arbitrary free text, custom option values and URL path segments are not guaranteed
+secret-free. Administrators must review exports before sharing or committing them.
+Local files and clipboard content remain outside MissionBay's retention/deletion
+control. Clipboard confirmation is transient in the existing grid instance.
+
+### Agent configuration and effective composition export
+
+The existing protected Agents displays allow administrators to download JSON or
+CSV and copy explicitly selected authorized records. Each new export checks the
+existing feature authorization and same-origin AJAX POST contract. The source
+remains the effective configuration or the existing composition summary. No
+agent execution, additional runtime discovery, external recipient, credential
+resolution, persistent export artifact or new server retention policy is
+introduced. Agent settings may include prompts, technical identities, custom
+configuration values and other confidential or personal information. The
+existing diagnostic projection and known sensitive-key masking are retained,
+with available policy-schema secret masking; arbitrary custom fields and free
+text cannot be certified secret-free. Actor-specific tool approval grants are
+excluded. Tool-profile bearer token values are excluded; configuration metadata
+and preset references remain. Export does not grant tool access or import,
+activate or mutate records. Disabled memory and context profile configurations
+are available to the existing authorized administration display; the runtime
+selection contract is unchanged. Review output before sharing or committing it.
+Local files and clipboard content remain outside server retention/deletion
+control. No new browser storage is introduced.

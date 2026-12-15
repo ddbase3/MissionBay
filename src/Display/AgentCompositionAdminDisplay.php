@@ -24,6 +24,8 @@ use Base3\CoreFoundation\Api\IAssetResolver;
 use Base3\CoreFoundation\Api\IDisplay;
 use Base3\CoreFoundation\Api\IMvcView;
 use Base3\CoreFoundation\Api\IRequest;
+use Base3\CoreFoundation\Api\IClassMap;
+use Base3\CoreFoundation\Translation\Api\ITranslation;
 use Base3\CoreFoundation\LinkTarget\Api\ILinkTargetService;
 use Base3\AssistantFoundation\Api\IAgentConfigurationService;
 use Base3\MissionBay\Api\IAgentFlowCompiler;
@@ -32,6 +34,7 @@ use Base3\MissionBay\Orchestrator\Profile\AgentOrchestratorProfileRepository;
 use Base3\MissionBay\Profile\AgentContextProfileResolver;
 use Base3\MissionBay\Profile\AgentMemoryProfileResolver;
 use Base3\MissionBay\Profile\AgentToolProfileResolver;
+use Base3\MissionBay\Service\ConfigurationRecordExport;
 use Throwable;
 
 /**
@@ -42,6 +45,7 @@ final class AgentCompositionAdminDisplay implements IDisplay {
 
 	private const SETTINGS_GROUP = 'agent';
 	private const BATCH_SIZE = 50;
+	private const EXPORT_FIELDS = ['agent_id' => 'agent_id', 'label' => 'label', 'enabled' => 'enabled', 'chatmodel' => 'chat_model', 'orchestrator_profile' => 'orchestrator', 'tool_profile_count' => 'tool_count', 'tool_profile_text' => 'tool_profiles', 'memory_profile' => 'memory_profile', 'context_profile' => 'context_profile', 'expert_overrides' => 'export_expert_overrides', 'status' => 'configuration_state', 'status_detail' => 'export_status_detail'];
 
 	public function __construct(
 		private readonly IRequest $request,
@@ -55,7 +59,9 @@ final class AgentCompositionAdminDisplay implements IDisplay {
 		private readonly AgentContextProfileResolver $contextProfiles,
 		private readonly IAgentFlowCompiler $flowCompiler,
 		private readonly AgentCompositionInspector $compositionInspector,
-		private readonly IAuthorizationService $settingsAuthorization
+		private readonly IAuthorizationService $settingsAuthorization,
+		private readonly IClassMap $classMap,
+		private readonly ITranslation $translation
 	) {}
 
 	public static function getName(): string {
@@ -73,6 +79,10 @@ final class AgentCompositionAdminDisplay implements IDisplay {
 		))->isAllowed()) {
 			http_response_code(403);
 			return '';
+		}
+
+		if (strtolower($out) === 'export') {
+			return $this->handleExport($final);
 		}
 
 		if (strtolower($out) === 'json') {
@@ -94,49 +104,33 @@ final class AgentCompositionAdminDisplay implements IDisplay {
 			'out' => 'json'
 		]));
 		$this->view->assign('orchestrator_options', $this->orchestratorProfiles->getOptions());
+		$this->view->assign('exportOptions', (new ConfigurationRecordExport($this->classMap, $this->translation))->getOptions(self::EXPORT_FIELDS));
+		$this->view->assign('exportEndpoint', $this->linkTargetService->getLink(['name' => static::getName(), 'out' => 'export']));
+		$this->view->assign('exportFilename', 'agent-composition');
 		$this->view->assign('resolve', fn($src) => $this->assetResolver->resolve((string)$src));
 
 		return $this->view->loadTemplate();
 	}
 
-	private function handleJson(bool $final): string {
-		try {
-			$response = $this->buildJsonResponse();
+	/** Read-only transfer through the existing authorized display and shared report exporters. */
+	private function handleExport(bool $final): string {
+		if(!ConfigurationRecordExport::isSameOriginPost($this->request)) {
+			http_response_code(403);
+			return $this->translation->translate('Administration', 'missionbay_admin', 'service_request_denied');
 		}
-		catch (Throwable $e) {
-			$response = [
-				'ok' => false,
-				'mode' => 'error',
-				'error' => 'Agent composition request failed.',
-				'details' => $e->getMessage()
-			];
-		}
-
-		if ($final && !headers_sent()) {
-			header('Content-Type: application/json; charset=utf-8');
-		}
-
-		return (string)json_encode(
-			$response,
-			JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT
+		return (new ConfigurationRecordExport($this->classMap, $this->translation))->render(
+			$this->request->getJsonBody(), self::EXPORT_FIELDS, 'agent_id', 'agent-composition',
+			function(string $scope, array $payload): array {
+				if($scope !== 'filtered') unset($payload['search'], $payload['filters']);
+				return $this->filterAndSortRows($payload)[0];
+			},
+			static fn(array $row, array $fields): array => $row,
+			$final
 		);
 	}
 
-	/** @return array<string,mixed> */
-	private function buildJsonResponse(): array {
-		$payload = $this->request->getJsonBody();
-		$payload = is_array($payload) ? $payload : [];
-		$mode = strtolower(trim((string)($payload['mode'] ?? 'page')));
-
-		return match ($mode) {
-			'record' => $this->buildRecordResponse((string)($payload['id'] ?? '')),
-			'reload' => $this->buildReloadResponse(),
-			default => $this->buildPageResponse($payload)
-		};
-	}
-
-	/** @param array<string,mixed> $payload @return array<string,mixed> */
-	private function buildPageResponse(array $payload): array {
+	/** Apply the same predicates and order for the page and the complete authorized export. */
+	private function filterAndSortRows(array $payload): array {
 		$rows = $this->loadRows();
 		$search = trim((string)($payload['search'] ?? ''));
 		$filters = is_array($payload['filters'] ?? null) ? $payload['filters'] : [];
@@ -183,6 +177,48 @@ final class AgentCompositionAdminDisplay implements IDisplay {
 			}
 			return $sort['dir'] === 'desc' ? -$result : $result;
 		});
+		return [$rows, $search, $filters, $sort];
+	}
+
+	private function handleJson(bool $final): string {
+		try {
+			$response = $this->buildJsonResponse();
+		}
+		catch (Throwable $e) {
+			$response = [
+				'ok' => false,
+				'mode' => 'error',
+				'error' => 'Agent composition request failed.',
+				'details' => $e->getMessage()
+			];
+		}
+
+		if ($final && !headers_sent()) {
+			header('Content-Type: application/json; charset=utf-8');
+		}
+
+		return (string)json_encode(
+			$response,
+			JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT
+		);
+	}
+
+	/** @return array<string,mixed> */
+	private function buildJsonResponse(): array {
+		$payload = $this->request->getJsonBody();
+		$payload = is_array($payload) ? $payload : [];
+		$mode = strtolower(trim((string)($payload['mode'] ?? 'page')));
+
+		return match ($mode) {
+			'record' => $this->buildRecordResponse((string)($payload['id'] ?? '')),
+			'reload' => $this->buildReloadResponse(),
+			default => $this->buildPageResponse($payload)
+		};
+	}
+
+	/** @param array<string,mixed> $payload @return array<string,mixed> */
+	private function buildPageResponse(array $payload): array {
+		[$rows, $search, $filters, $sort] = $this->filterAndSortRows($payload);
 
 		$page = max(1, (int)($payload['page'] ?? 1));
 		$pageSize = max(1, min(250, (int)($payload['pageSize'] ?? self::BATCH_SIZE)));

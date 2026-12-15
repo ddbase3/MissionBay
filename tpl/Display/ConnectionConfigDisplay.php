@@ -167,6 +167,10 @@ $json = static function ($value): string {
 		if (result?.status !== 'ok') throw new Error(result?.message || text('the_request_failed_please_try_again'));
 		return result.data;
 	}
+<?php require __DIR__ . '/ProviderConfigTransfer.php'; ?>
+	const { providerTransferOptions, copyProviderAction } = createConfigurationRecordTransfer(state => ({
+		search: state.query.search, sort: state.query.sortKey, direction: state.query.sortDirection, filters: state.filters || {}
+	}), text, setStatus);
 	function openDialog(title, content, buttons) {
 		dialog.execute('setTitle', title);
 		dialog.execute('setContent', content);
@@ -452,10 +456,11 @@ $json = static function ($value): string {
 			layout: { type: 'stack', children: [{ type: 'zone', key: 'toolbar' }, { type: 'zone', key: 'filters' }, { type: 'view', key: 'main', className: 'mg-admin-table-view' }, { type: 'zone', key: 'footerInfo' }] },
 			adapter, dataMode: 'server', server: { searchDebounceMs: 220, watchStateKeys: ['query', 'filters'] },
 			features: { paging: false }, pageSize: 50, sort: { key: 'name', direction: 'asc' },
-			plugins: [actions, gridModule.SearchPlugin, gridModule.FiltersPlugin, gridModule.HeaderMenuPlugin, gridModule.InfoPlugin, gridModule.ActionStatusPlugin, gridModule.ColumnVisibilityPlugin, gridModule.ResetPlugin, gridModule.RowActionsPlugin, gridModule.InfiniteScrollPlugin],
+			plugins: [actions, gridModule.SearchPlugin, gridModule.FiltersPlugin, gridModule.HeaderMenuPlugin, gridModule.InfoPlugin, gridModule.ActionStatusPlugin, gridModule.ColumnVisibilityPlugin, gridModule.ResetPlugin, gridModule.RowActionsPlugin, gridModule.SelectionPlugin, gridModule.BulkActionsPlugin, gridModule.ExportPlugin, gridModule.InfiniteScrollPlugin],
 			pluginOptions: {
+				...providerTransferOptions,
 				search: { zone: 'toolbar', order: 10, label: text('search'), placeholder: gridStrings.searchPlaceholder },
-				reset: { zone: 'toolbar', order: 20, label: text('reset'), sections: ['query', 'filters', 'columns'] },
+				reset: { zone: 'toolbar', order: 20, label: text('reset'), sections: ['query', 'filters', 'columns', 'selection'] },
 				filters: { zone: 'filters', order: 10, stateKey: 'filters', showClearButton: true, clearLabel: gridStrings.clearFilters, fields: [
 					{ key: 'driver', label: text('driver'), type: 'select', options: selectOptions('connection_all_drivers', initialDrivers.map(driver => ({ value: driver.driver, label: driver.label }))) },
 					{ key: 'authType', label: text('auth_type'), type: 'select', options: selectOptions('connection_all_auth_types', authTypes.map(type => ({ value: type, label: type }))) },
@@ -468,13 +473,14 @@ $json = static function ($value): string {
 					headerMenu: { enabled: true, items: [{ type: 'columnVisibility', label: gridStrings.columns, showReset: true, resetLabel: gridStrings.resetColumns }] },
 					items: [
 						{ key: 'edit', label: text('edit'), onClick: context => openEditor(context.row) },
-						{ key: 'delete', label: text('delete_connection'), onClick: context => remove(context.row) }
+						{ key: 'delete', label: text('delete_connection'), onClick: context => remove(context.row) },
+						copyProviderAction
 					]
 				},
 				infiniteScroll: { threshold: 180, pageSize: 50, containerSelector: '.mg-table-scroll' }
 			},
 			columns: [
-				{ key: 'name', label: text('connection'), width: 210, headerMenu: sortOptions([['name', 'name'], ['id', 'id']]), render(value, row) { return cell(gridModule.createCellLabel(value), row.id); } },
+				{ key: 'name', label: text('connection'), width: 210, headerMenu: sortOptions([['name', 'name'], ['id', 'id']]), render(value, row) { return cell(gridModule.createCellLabel(value, { icon: 'link-45deg' }), row.id); } },
 				{ key: 'driverLabel', label: text('driver'), width: 130, headerMenu: sortOptions([['driverLabel', 'driver'], ['type', 'type']]), render(value, row) { return cell(gridModule.createCellPills([value]), row.type); } },
 				{ key: 'baseUrl', label: text('base_url'), width: 250 },
 				{ key: 'authType', label: text('auth'), width: 155, headerMenu: sortOptions([['authType', 'auth_type'], ['authHeaderName', 'auth_header_name']]), render(value, row) { return cell(gridModule.createCellPills([value]), row.authHeaderName); } },

@@ -48,6 +48,34 @@ Connections are stored under `connection`. They separate provider connectivity a
 
 A single connection can therefore support multiple service presets when the provider exposes several capabilities.
 
+## Administration selection, clipboard and file export
+
+All ten direct Provider tabs use the same ModularGrid selection control, grouped
+row clipboard action and adjacent green Export control. The nine configured
+service displays share AbstractServiceConfigGridDisplay and ServiceConfigGrid;
+Connections uses its existing ConnectionConfigDisplay. Both templates include
+ProviderConfigTransfer inside their existing instance lifecycle. JSON and CSV
+are offered through installed IReportExporter implementations. A read-only
+same-origin POST to the existing authorized display (`out=export`) accepts
+selected, filtered or all scope and explicit fields. Selected records are resolved
+by stable ID regardless of the current grid filter; missing IDs fail. Filtered
+and all scopes use the existing list predicates/order without page slicing.
+ConfigurationRecordExport shares format/scope validation and serialization with
+Component Presets. No automatic import, activation, separate persistence,
+provider connection test or additional authorization is introduced by export.
+
+Service exports contain the normalized ServiceConfig settings projection. Connection
+exports contain the safe configuration projection, with auth type and supported
+secret reference fields only (env name, configuration group/section/key, file
+path/trim); fixed secret values are replaced by mode/configured status. No
+credential is resolved. URLs containing userinfo, query or fragment are masked.
+Known sensitive option keys and explicit schema-designated secrets are recursively
+masked; nonempty options with an unavailable driver schema fail closed. The
+vector-search extension slot does not gain a new driver as part of this change.
+Arbitrary free text and custom option values are not guaranteed secret-free.
+Review JSON before committing or sharing it. Use JSON for structured configuration;
+CSV is a report representation, not an import format.
+
 ## Current built-in driver definitions
 
 MissionBay currently contains driver definitions for:

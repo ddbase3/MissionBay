@@ -22,6 +22,8 @@ async function runScenario(serverBody, options = {}) {
 		FormData,
 		URLSearchParams,
 		savingAgent: false,
+		lifetime: new AbortController(),
+		root: { isConnected: true },
 		ENDPOINT_URL: '/base3-agent-admin.json',
 		getEditorElements: () => ({ form }),
 		validateEditorForm: () => 'agent-uuid',

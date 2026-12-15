@@ -65,7 +65,6 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 		vertical-align: top;
 	}
 
-	.agent-admin-top-actions,
 	.agent-admin-detail-actions {
 		display: inline-flex;
 		align-items: center;
@@ -96,13 +95,15 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 		background: #f5f5f5;
 	}
 
-	.agent-admin-button-primary {
+	.agent-admin-button-primary,
+	.agent-admin-grid .mg-button.agent-admin-button-primary {
 		background: #2f5d91;
 		border-color: #2f5d91;
 		color: #fff;
 	}
 
-	.agent-admin-button-primary:hover {
+	.agent-admin-button-primary:hover:not(:disabled),
+	.agent-admin-grid .mg-button.agent-admin-button-primary:hover:not(:disabled) {
 		background: #284f7c;
 	}
 
@@ -495,6 +496,8 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 	const SORT_TYPES = {
 		agent_id: 'string',
 		label: 'string',
+		fixed: 'int',
+		enabled: 'int',
 		enabled_label: 'string',
 		policy_label: 'string',
 		agent_runtime: 'string',
@@ -506,6 +509,9 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 	};
 
 	let grid = null;
+	const root = document.querySelector(GRID_SELECTOR);
+	if (!root) return;
+	const lifetime = new AbortController();
 	let editorDialog = null;
 	let runnerDialog = null;
 	let runnerPending = null;
@@ -515,9 +521,9 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 	let savingAgent = false;
 
 	const ENABLED_FILTER_OPTIONS = [
-		{ value: '', label: mbText('all_states', 'All states') },
-		{ value: '1', label: mbText('enabled', 'Enabled') },
-		{ value: '0', label: mbText('disabled', 'Disabled') }
+		{ value: '', label: MB_UI_TEXT.all_states },
+		{ value: '1', label: MB_UI_TEXT.enabled },
+		{ value: '0', label: MB_UI_TEXT.disabled }
 	];
 
 	const POLICY_FILTER_OPTIONS = [{ value: '', label: mbText('all_policies', 'All policies') }].concat(
@@ -533,12 +539,12 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 		children: [
 			{
 				type: 'zone',
-				key: 'topLine1',
+				key: 'toolbar',
 				className: 'agent-admin-panel agent-admin-panel--main'
 			},
 			{
 				type: 'zone',
-				key: 'topLine2',
+				key: 'filters',
 				className: 'agent-admin-panel agent-admin-panel--filters'
 			},
 			{
@@ -548,13 +554,14 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 			},
 			{
 				type: 'zone',
-				key: 'statusZone',
+				key: 'footerInfo',
 				className: 'agent-admin-panel'
 			}
 		]
 	};
 
 	function log(label, value = undefined) {
+		if (lifetime.signal.aborted || !root.isConnected) return;
 		const message = value === undefined ? String(label) : String(label) + ' ' + stringifyJson(value);
 		const logElement = document.querySelector(LOG_SELECTOR);
 
@@ -566,6 +573,7 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 	}
 
 	function setLog(message) {
+		if (lifetime.signal.aborted || !root.isConnected) return;
 		const output = document.querySelector(OUTPUT_SELECTOR);
 
 		if (!output) {
@@ -650,7 +658,8 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 			headers: {
 				'Content-Type': 'application/json'
 			},
-			body: JSON.stringify(payload)
+			body: JSON.stringify(payload),
+			signal: lifetime.signal
 		});
 
 		log('POST JSON response status', response.status);
@@ -660,6 +669,7 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 		}
 
 		const json = await response.json();
+		if (lifetime.signal.aborted || !root.isConnected) throw new DOMException('Aborted', 'AbortError');
 		log('POST JSON response body', payload && payload.mode === 'run'
 			? { ok: json.ok, mode: json.mode, status: json.status, action: json.action }
 			: json);
@@ -668,40 +678,7 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 	}
 
 	async function refreshGrid() {
-		if (!grid) {
-			setLog(mbText('grid_is_not_initialized_refresh_skipped', 'Grid is not initialized; refresh skipped.'));
-			return;
-		}
-
-		const commands = ['reloadData', 'reload', 'refreshData', 'refresh'];
-
-		if (typeof grid.execute === 'function') {
-			for (const commandName of commands) {
-				try {
-					const result = grid.execute(commandName);
-
-					if (result && typeof result.then === 'function') {
-						await result;
-					}
-
-					return;
-				} catch (error) {}
-			}
-		}
-
-		for (const methodName of commands) {
-			if (typeof grid[methodName] === 'function') {
-				const result = grid[methodName]();
-
-				if (result && typeof result.then === 'function') {
-					await result;
-				}
-
-				return;
-			}
-		}
-
-		setLog(mbText('grid_refresh_is_not_available_please_refresh_the_page_manually', 'Grid refresh is not available. Please refresh the page manually.'));
+		if (grid) await grid.reload({ page: 1 });
 	}
 
 	function renderPills(value) {
@@ -712,8 +689,7 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 		const wrapper = createElement('agent-admin-cell-stack');
 		const main = createElement('agent-admin-cell-main');
 		main.appendChild(cellPresentation.createCellLabel(getText(row.label || row.agent_id), { icon: 'robot' }));
-		const sub = createElement('agent-admin-cell-sub', getText(row.agent_id) + (row.fixed ? ' · ' + mbText('fixed_agent', 'Fixed agent') : '') + ' ');
-		sub.appendChild(cellPresentation.createStatusPill(mbText(row.enabled ? 'enabled' : 'disabled', row.enabled ? 'Enabled' : 'Disabled'), row.enabled ? 'enabled' : 'disabled'));
+		const sub = createElement('agent-admin-cell-sub', getText(row.agent_id) + (row.fixed === true ? ' · ' + MB_UI_TEXT.configuration_fixed_editable : ''));
 
 		wrapper.appendChild(main);
 		wrapper.appendChild(sub);
@@ -2056,6 +2032,7 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 			const response = await fetch(ENDPOINT_URL, {
 				method: 'POST',
 				body,
+				signal: lifetime.signal,
 				credentials: 'same-origin',
 				headers: {
 					'X-Requested-With': 'XMLHttpRequest'
@@ -2067,6 +2044,7 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 			}
 
 			const json = await response.json();
+			if (lifetime.signal.aborted || !root.isConnected) return;
 			log('Save response body', json);
 
 			if (!json || json.ok !== true) {
@@ -2210,20 +2188,20 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 			layoutContributions() {
 				return [
 					{
-						zone: 'topLine1',
+						zone: 'toolbar',
 						order: 5,
 						render() {
 							const wrapper = document.createElement('div');
-							wrapper.className = 'agent-admin-top-actions';
+							wrapper.className = 'mg-inline-buttons';
 
 							const addButton = createButton(
-								'agent-admin-button agent-admin-button-primary',
-								mbText('add_agent', 'Add agent')
+								'mg-button agent-admin-button-primary',
+								MB_UI_TEXT.add_agent
 							);
 
 							const reloadButton = createButton(
-								'agent-admin-button',
-								mbText('reload', 'Reload')
+								'mg-button',
+								MB_UI_TEXT.reload
 							);
 
 							addButton.addEventListener('click', (event) => {
@@ -2236,8 +2214,7 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 								reloadStore();
 							});
 
-							wrapper.appendChild(addButton);
-							wrapper.appendChild(reloadButton);
+							wrapper.append(cellPresentation.addControlIcon(addButton, 'plus-lg'), cellPresentation.addControlIcon(reloadButton, 'arrow-clockwise'));
 
 							return wrapper;
 						}
@@ -2278,6 +2255,7 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 		const adapter = new AjaxAdapter({
 			url: ENDPOINT_URL,
 			method: 'POST',
+			fetchOptions: { signal: lifetime.signal },
 			rowsPath: 'data',
 			totalPath: 'total',
 			mapRequest(request) {
@@ -2322,7 +2300,9 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 
 		log('adapter created');
 
-		grid = new ModularGrid(GRID_SELECTOR, {
+<?php require __DIR__ . '/ProviderConfigTransfer.php'; ?>
+		const { providerTransferOptions, copyProviderAction } = createConfigurationRecordTransfer(state => adapter.buildQueryObject(state.query), key => MB_UI_TEXT[key], setLog);
+		grid = new ModularGrid(root, {
 			strings: mbStringSet('cs_grid_'),
 			layout,
 			adapter,
@@ -2350,25 +2330,39 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 				ResetPlugin,
 				RowActionsPlugin,
 				RowDetailPlugin,
-				InfiniteScrollPlugin
+				InfiniteScrollPlugin,
+				modularGridModule.SelectionPlugin,
+				modularGridModule.BulkActionsPlugin,
+				modularGridModule.ExportPlugin
 			].filter(Boolean),
 			pluginOptions: {
+				...providerTransferOptions,
 				search: {
-					zone: 'topLine1',
+					zone: 'toolbar',
 					order: 10,
 					label: mbText('search', 'Search'),
 					placeholder: mbText('search_agent_id_policy_or_prompt', 'Search agent id, policy or prompt')
 				},
 				filters: {
-					zone: 'topLine2',
+					zone: 'filters',
 					order: 10,
 					stateKey: 'filters',
 					showClearButton: true,
 					clearLabel: 'Clear filters',
 					fields: [
 						{
+							key: 'fixed',
+							label: MB_UI_TEXT.configuration_origin,
+							type: 'select',
+							options: [
+								{ value: '', label: MB_UI_TEXT.configuration_all_origins },
+								{ value: '1', label: MB_UI_TEXT.configuration_fixed },
+								{ value: '0', label: MB_UI_TEXT.configuration_custom }
+							]
+						},
+						{
 							key: 'enabled',
-							label: mbText('state', 'State'),
+							label: MB_UI_TEXT.status,
 							type: 'select',
 							options: ENABLED_FILTER_OPTIONS
 						},
@@ -2396,18 +2390,18 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 					zone: ''
 				},
 				reset: {
-					zone: 'topLine1',
+					zone: 'toolbar',
 					order: 20,
 					label: mbText('reset', 'Reset'),
-					sections: ['query', 'filters', 'columns', 'detailView']
+					sections: ['query', 'filters', 'columns', 'detailView', 'selection']
 				},
 				info: {
-					zone: 'statusZone',
+					zone: 'footerInfo',
 					order: 10,
 					displayMode: 'loaded'
 				},
 				actionStatus: {
-					zone: 'statusZone',
+					zone: 'footerInfo',
 					element: document.querySelector(OUTPUT_SELECTOR)
 				},
 				rowActions: {
@@ -2446,7 +2440,8 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 							onClick(context) {
 								deleteAgentFromRow(context && context.row ? context.row : null);
 							}
-						}
+						},
+						copyProviderAction
 					]
 				},
 				rowDetail: {
@@ -2484,11 +2479,27 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 						defaultSortDirection: 'asc',
 						sortOptions: [
 							{ key: 'label', label: mbText('label', 'Label') },
-							{ key: 'agent_id', label: mbText('agent_id', 'Agent ID') }
+							{ key: 'agent_id', label: mbText('agent_id', 'Agent ID') },
+							{ key: 'fixed', label: MB_UI_TEXT.configuration_origin }
 						]
 					},
 					render(value, row) {
 						return renderAgent(value, row);
+					}
+				},
+				{
+					key: 'enabled',
+					label: MB_UI_TEXT.status,
+					width: 155,
+					visible: true,
+					headerMenu: {
+						defaultSortKey: 'enabled',
+						defaultSortDirection: 'asc',
+						sortOptions: [{ key: 'enabled', label: MB_UI_TEXT.status }]
+					},
+					render(value) {
+						const status = value === true ? 'enabled' : 'disabled';
+						return cellPresentation.createStatusPill(MB_UI_TEXT[status], status);
 					}
 				},
 				{
@@ -2589,12 +2600,13 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 	}
 
 	function setStartupStatus(message, details = '', isError = false) {
+		if (lifetime.signal.aborted || !root.isConnected) return;
 		if (isError && grid) {
 			grid.destroy();
 			grid = null;
 		}
 
-		const root = document.querySelector(GRID_SELECTOR);
+		
 		log('startup: ' + message, details || undefined);
 
 		if (!root) {
@@ -2613,8 +2625,24 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 		root.replaceChildren(box);
 	}
 
+	function destroy() {
+		if (lifetime.signal.aborted) return;
+		lifetime.abort();
+		observer.disconnect();
+		window.removeEventListener('pagehide', destroy);
+		panel?.removeEventListener('base3:tab-control:unload', destroy);
+		grid?.destroy();
+		editorDialog?.destroy();
+		runnerDialog?.destroy();
+		grid = null;
+	}
+	const panel = root.closest('[data-base3-tab-panel]');
+	const observer = new MutationObserver(() => { if (!root.isConnected) destroy(); });
+	observer.observe(document.body, { childList: true, subtree: true });
+	panel?.addEventListener('base3:tab-control:unload', destroy, { once: true });
+	window.addEventListener('pagehide', destroy, { once: true });
+
 	(async function boot() {
-		const root = document.querySelector(GRID_SELECTOR);
 
 		log('bootstrap start', {
 			rootFound: !!root,
@@ -2637,10 +2665,13 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 			}
 
 			const modularGridModule = await importFirst(MODULARGRID_URL, 'ModularGrid');
+			if (lifetime.signal.aborted || !root.isConnected) return;
 			const modularDialogModule = await importFirst(MODULAR_DIALOG_URL, 'ModularDialog');
+			if (lifetime.signal.aborted || !root.isConnected) return;
 			setStartupStatus(mbText('initializing_agent_grid', 'Initializing agent grid.'));
 			await initGrid(modularGridModule, modularDialogModule);
 		} catch (error) {
+			if (lifetime.signal.aborted || !root.isConnected) return;
 			const message = error && error.message ? error.message : String(error);
 			setStartupStatus(mbText('agent_admin_could_not_be_initialized', 'Agent Admin could not be initialized.'), message, true);
 			setLog(mbText('initialization_failed_prefix', 'Initialization failed: ') + message);

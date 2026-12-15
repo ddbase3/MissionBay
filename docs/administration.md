@@ -23,6 +23,18 @@ All displays are discoverable BASE3 display classes. Their stable technical name
 | `knowledgeagentmemoryadmindisplay` | knowledge-memory administration |
 | `userprefdefadmindisplay` | agent-related user preference definitions |
 
+### Origin of fixed and custom configurations
+
+Agents, Orchestrators and Component Presets use the Agents identity-cell convention. The first line is the label. The second line contains the technical ID and, only for code-owned records, a plain translated suffix ` · Fixed, configurable` or ` · Fixed, read-only`. Custom rows show the technical ID alone. Origin is never a pill or an independent column; resource/capability renderers are unchanged. Activation is displayed independently in the common Status column. The shared MissionBay `Administration` catalog contains the same origin vocabulary for all three lists.
+
+Each list offers the compact Origin filter (All origins, Fixed, Custom) and Origin ascending/descending in the identity column's existing header menu. Fixed includes both configurable and read-only definitions. Existing list requests use `filters.fixed` and sort key `fixed` for agents and presets, or `filters.builtin` and sort key `builtin` for orchestrators. Filter values are `''`, `'1'` and `'0'`; sort compares the existing boolean numerically with the technical ID tie-breaker. Ascending shows custom first, descending fixed first. Filtering and sorting apply before page slicing, together with existing search and filters. No persisted origin marker, change to identity, enablement, permissions or repository behavior is introduced.
+
+### Activation status
+
+Agents, Orchestrators and Component Presets have the same default second column, Status (155px, visible), with the shared ClientStack `createStatusPill()` renderer and the existing localized enabled/disabled values. The identity cell contains only its existing label, technical ID and origin suffix. Orchestrator Mode is separate, and resource/capability information remains in its existing columns. The three grids have one compact activation filter immediately after Origin, with values `''`, `'1'` and `'0'`. The existing list operations accept `enabled` for sorting, numerically (disabled before enabled ascending, enabled before disabled descending), retaining their existing technical-ID tie-breakers. Status is independent of origin and editability; all existing activation settings and mutation/authorization rules remain unchanged. The previously supported `enabled_label` sort key remains accepted by the list operations. No new state or persistence is added.
+
+The existing browser suites `test/Display/AgentOrchestratorProfileAdminBrowserTest.py` and `MissionBayXrm/test/Integration/ComponentPresetBrowserTest.py` exercise the origin and activation controls and row presentation in the real PHP-rendered grids and TabControl. They share test-only assertions and invoke the existing authorized JSON list operations. The backend checks include both activation values, both sort directions across page boundaries and combined origin/status filters. Test runtime/provider and host boundaries remain isolated.
+
 ### Agent file resources
 
 The existing `agentadmindisplay` editor creates a durable, disabled agent draft with a cryptographically random UUID v4 as its canonical `agent_id` when **Add agent** is selected. This enables file uploads immediately, without assigning a separate temporary upload identity. The technical ID stays immutable. Existing stored IDs and plugin-defined `IAgentDefinition::getId()` identities are never rewritten.
@@ -166,3 +178,47 @@ Use the normal BASE3 display discovery model:
 ## Collection backend status and details
 
 The Collections grid shows physical backend status and the reported point count alongside local configuration status. Opening the list or selecting Reload reads the configured backend once per complete mapping through `IRetrievalIndex::getInfo()`. Confirmed absence, confirmed existence (including zero points), an unavailable or invalid response, and an incomplete mapping are distinct. Expand a row or use Show details to inspect the expected vector and payload schemas and, when available, actual backend vector configuration, payload indexes, health, counts and raw backend information. These reads never create a collection, modify indexes or retrieve point contents. The local expected schema remains available when a configured backend is unreachable. No alternative provider is selected. The configured connection timeout applies to these requests. Creating or deleting a collection remains an explicit operation with confirmation; the list reloads its status afterward. Create is disabled for confirmed existing collections and Delete for confirmed absent collections. Extra physical indexes are shown, not automatically removed.
+
+### Agent configuration selection and export
+
+All seven Agents tabs support the same shared selection frame, confirmed clipboard
+copy and JSON/CSV export. Component Presets retains its existing implementation.
+Agents, Effective Composition, Orchestrators, Tool Profiles, Memory Profiles and
+Context Profiles reuse the existing `ProviderConfigTransfer.php` contribution
+and `ConfigurationRecordExport` serialization boundary. The five owning displays
+retain their own authorization, record projection, list predicates and sorting.
+The memory and context administration tabs use their shared display once.
+
+| View | Export projection |
+| --- | --- |
+| Agents | `id`, `label`, `enabled`, nested effective `settings` using the existing diagnostic projection, without `tool_approval_grants`. |
+| Effective Composition | Existing list summary: `agent_id`, `label`, `enabled`, `chatmodel`, `orchestrator_profile`, `tool_profile_count`, `tool_profile_text`, `memory_profile`, `context_profile`, `expert_overrides`, `status`, `status_detail`. |
+| Orchestrators | Full profile DTO: `id`, `label`, `description`, `enabled`, `mode`, `max_tool_loops`, `optional_stages`, `stage_ids`, `capability_selection`, `model_decision`, `deliberate_planning`, `builtin`. |
+| Tool Profiles | `id`, `label`, `description`, `type`, `enabled`, `internal_enabled`, `mcp_enabled`, `mcp_fixed_bearer_enabled`, `mcp_credential_enabled`, `token_configured`, `tools`. Never the bearer token. |
+| Memory Profiles | `id`, `label`, `description`, `enabled`, `memories` (preset IDs). |
+| Context Profiles | `id`, `label`, `description`, `enabled`, `contexts` (preset IDs). |
+
+Use the existing feature authorization and same-origin AJAX POST boundary for
+file and clipboard exports. Selected scope resolves all explicit IDs, regardless
+of the active filter or loaded page. Filtered scope reuses the list predicates
+and ordering without its page slice. All scope includes disabled configurations
+and fixed definitions where applicable. Memory and context administration includes
+disabled profiles through the existing resolvers' optional `includeDisabled`
+argument; runtime selectors retain the default enabled-only behavior.
+
+The agent projection masks known sensitive setting keys and secret fields in
+available policy schemas; arbitrary custom settings and free text are not
+certified secret-free. Actor-specific tool approval grants are not transferable
+agent defaults. Review all configuration exports before committing or sharing
+them. Effective Composition exports the existing summary, not a bulk execution
+of the detailed composition inspector. It does not execute agents or perform
+additional tool discovery. The nested orchestrator configuration comes from the
+existing full profile representation, not the derived boolean used for display.
+JSON retains nested structures; CSV is the report representation. Export is
+read-only, not an import, migration, permission grant or automatic activation.
+
+Regression: `python plugin/MissionBay/test/Display/AgentConfigurationExportBrowserTest.py`
+uses the actual six display endpoints, profile resolvers, ClassMap, SettingsStore,
+report exporters and TabControl/ClientStack components. Host authorization and
+clipboard/network transport are fixture boundaries. The existing provider and
+agent administration regression tests remain applicable to the shared contribution.

@@ -34,9 +34,11 @@ use Base3\AssistantFoundation\Api\IAgentContextContributor;
 use Base3\AssistantFoundation\Api\IAgentConversationMemory;
 use Base3\AssistantFoundation\Api\IAgentMemory;
 use Base3\AssistantFoundation\Api\IAiChatModel;
+use Base3\MissionBay\Api\IAgentComponentPresetRepository;
 use Base3\MissionBay\Api\IAgentResource;
 use Base3\MissionBay\Api\IAgentTool;
 use Base3\MissionBay\Orchestrator\Validation\JsonSchemaValidator;
+use Base3\MissionBay\Service\ConfigurationRecordExport;
 use Throwable;
 
 /**
@@ -50,6 +52,7 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 	private const SETTINGS_GROUP = 'agent-component-preset';
 	private const SECRET_VALUE_MARKER = '__missionbay_secret_configured__';
 	private const BATCH_SIZE = 50;
+	private const EXPORT_FIELDS = ['id' => 'preset_id', 'label' => 'label', 'type' => 'resource_type', 'enabled' => 'enabled', 'capabilities' => 'capabilities', 'config' => 'config', 'docks' => 'docks', 'meta' => 'preset_export_meta'];
 
 	/**
 	 * @var array<int,array<string,mixed>>|null
@@ -64,7 +67,8 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 		private readonly ILinkTargetService $linkTargetService,
 		private readonly IClassMap $classMap,
 		private readonly IAuthorizationService $settingsAuthorization,
-		private readonly ITranslation $translation
+		private readonly ITranslation $translation,
+		private readonly IAgentComponentPresetRepository $presetRepository
 	) {}
 
 	public static function getName(): string {
@@ -85,6 +89,10 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 		}
 
 		$out = strtolower((string)$out);
+
+		if($out === 'export') {
+			return $this->handleExport($final);
+		}
 
 		if($out === 'json') {
 			return $this->handleJson($final);
@@ -111,6 +119,9 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 			)
 		);
 
+		$this->view->assign('export_url', $this->linkTargetService->getLink(['name' => self::getName(), 'out' => 'export']));
+		$this->view->assign('export_options', (new ConfigurationRecordExport($this->classMap, $this->translation))->getOptions(self::EXPORT_FIELDS));
+
 		$resourceOptions = $this->listResourceOptions();
 
 		$this->view->assign('settings_group', self::SETTINGS_GROUP);
@@ -121,6 +132,30 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 		$this->view->assign('resolve', fn($src) => $this->assetResolver->resolve((string)$src));
 
 		return $this->view->loadTemplate();
+	}
+
+	/** Export the effective, redacted preset projection using the shared configuration serializer. */
+	private function handleExport(bool $final): string {
+		return (new ConfigurationRecordExport($this->classMap, $this->translation))->render(
+			$this->request->getJsonBody(), self::EXPORT_FIELDS, 'preset_id', 'component-presets',
+			function(string $scope, array $payload): array {
+				$request = $this->normalizeRequest($payload);
+				$rows = $this->loadRows();
+				if($scope === 'filtered') {
+					$rows = $this->applySearch($rows, $request['search']);
+					$rows = $this->applyFilters($rows, $request['filters']);
+				}
+				return $this->applySort($rows, $request['sort']);
+			},
+			function(array $row, array $fields): array {
+				$preset = $row['preset'];
+				if(in_array('config', $fields, true) && $preset['config'] !== [] && empty($this->listResourceOptionsById()[$row['type']]['schema'])) {
+					throw new \InvalidArgumentException('Resource schema unavailable.');
+				}
+				return $preset;
+			},
+			$final
+		);
 	}
 
 	private function handleJson(bool $final = false): string {
@@ -249,7 +284,9 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 				'interface_text' => $row['interface_text'],
 				'description' => $row['description'],
 				'config_count' => $row['config_count'],
-				'dock_count' => $row['dock_count']
+				'dock_count' => $row['dock_count'],
+				'fixed' => $row['fixed'],
+				'editable' => $row['editable']
 			];
 		}
 
@@ -279,11 +316,11 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 			return $this->buildErrorResponse('Missing preset id.', 'record');
 		}
 
-		if(!$this->settingsStore->has(self::SETTINGS_GROUP, $id)) {
+		if(!$this->presetRepository->hasPreset($id)) {
 			return $this->buildErrorResponse('Preset not found: ' . $id, 'record');
 		}
 
-		$settings = $this->settingsStore->get(self::SETTINGS_GROUP, $id, []);
+		$settings = $this->presetRepository->getPreset($id, []);
 
 		if(!is_array($settings)) {
 			$settings = [];
@@ -330,7 +367,7 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 			$config = $this->decodeJsonObject((string)($payload['config_json'] ?? ''), 'Config JSON');
 			$config = $this->restoreSecretConfig($type, $config, $oldId, $id);
 			$docks = $this->decodeJsonObject((string)($payload['docks_json'] ?? ''), 'Docks JSON');
-			$meta = $this->presetMeta($this->settingsStore->get(self::SETTINGS_GROUP, $oldId !== '' ? $oldId : $id, []));
+			$meta = $this->presetMeta($this->presetRepository->getPreset($oldId !== '' ? $oldId : $id, []));
 			$meta['description'] = trim((string)($payload['description'] ?? ''));
 		}
 		catch(Throwable $e) {
@@ -346,7 +383,7 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 
 		$isRename = $oldId !== '' && $oldId !== $id;
 
-		if($isRename && $this->settingsStore->has(self::SETTINGS_GROUP, $id)) {
+		if($isRename && $this->presetRepository->hasPreset($id)) {
 			return $this->buildErrorResponse('Target preset already exists: ' . $id, 'save');
 		}
 
@@ -362,13 +399,10 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 		];
 
 		try {
-			$this->settingsStore->set(self::SETTINGS_GROUP, $id, $preset);
-
-			if($isRename) {
-				$this->settingsStore->remove(self::SETTINGS_GROUP, $oldId);
-			}
-
-			$this->settingsStore->save();
+			$this->presetRepository->savePreset($id, $preset, $oldId);
+		}
+		catch(\DomainException) {
+			return $this->buildErrorResponse($this->translation->translate('Administration', 'missionbay_admin', 'preset_mutation_protected'), 'save');
 		}
 		catch(Throwable $e) {
 			return $this->buildErrorResponse('Preset could not be saved: ' . $e->getMessage(), 'save');
@@ -378,7 +412,7 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 			'ok' => true,
 			'mode' => 'save',
 			'action' => $isRename ? 'renamed and saved' : 'saved',
-			'record' => $this->normalizeRow($id, $preset)
+			'record' => $this->normalizeRow($id, $this->presetRepository->getPreset($id))
 		];
 	}
 
@@ -392,13 +426,15 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 			return $this->buildErrorResponse('Missing preset id.', 'delete');
 		}
 
-		if(!$this->settingsStore->has(self::SETTINGS_GROUP, $id)) {
+		if(!$this->presetRepository->hasPreset($id)) {
 			return $this->buildErrorResponse('Preset not found: ' . $id, 'delete');
 		}
 
 		try {
-			$this->settingsStore->remove(self::SETTINGS_GROUP, $id);
-			$this->settingsStore->save();
+			$this->presetRepository->removePreset($id);
+		}
+		catch(\DomainException) {
+			return $this->buildErrorResponse($this->translation->translate('Administration', 'missionbay_admin', 'preset_mutation_protected'), 'delete');
 		}
 		catch(Throwable $e) {
 			return $this->buildErrorResponse('Preset could not be deleted: ' . $e->getMessage(), 'delete');
@@ -426,7 +462,8 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 		return [
 			'ok' => true,
 			'mode' => 'reload',
-			'action' => 'reloaded'
+			'action' => 'reloaded',
+			'preset_options' => $this->listPresetOptions($this->listResourceOptions())
 		];
 	}
 
@@ -434,12 +471,7 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 	 * @return array<int,array<string,mixed>>
 	 */
 	private function loadRows(): array {
-		try {
-			$group = $this->settingsStore->getGroup(self::SETTINGS_GROUP);
-		}
-		catch(Throwable) {
-			return [];
-		}
+		$group = $this->presetRepository->getPresets();
 
 		if(!is_array($group)) {
 			return [];
@@ -502,6 +534,8 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 			'id' => $id,
 			'preset_id' => $id,
 			'old_id' => $id,
+			'fixed' => ($settings['fixed'] ?? false) === true,
+			'editable' => ($settings['editable'] ?? true) === true,
 			'label' => $label,
 			'type' => $type,
 			'type_label' => $this->resourceTypeLabel($type),
@@ -540,8 +574,10 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 		$allowedKeys = [
 			'preset_id',
 			'label',
+			'fixed',
 			'type',
 			'type_label',
+			'enabled',
 			'enabled_label',
 			'capability_text',
 			'description',
@@ -572,7 +608,7 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 
 		$dir = isset($first['dir']) ? strtolower((string)$first['dir']) : 'asc';
 		$dir = $dir === 'desc' ? 'desc' : 'asc';
-		$type = in_array($key, ['config_count', 'dock_count'], true) ? 'int' : 'string';
+		$type = in_array($key, ['fixed', 'enabled', 'config_count', 'dock_count'], true) ? 'int' : 'string';
 
 		return [
 			'key' => $key,
@@ -591,8 +627,12 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 
 		$out = [];
 
-		foreach(['enabled', 'capability', 'type'] as $key) {
+		foreach(['fixed', 'enabled', 'capability', 'type'] as $key) {
 			if(!array_key_exists($key, $filters) || $filters[$key] === null || $filters[$key] === '') {
+				continue;
+			}
+
+			if($key === 'fixed' && (!is_scalar($filters[$key]) || !in_array((string)$filters[$key], ['0', '1'], true))) {
 				continue;
 			}
 
@@ -661,6 +701,10 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 	 * @param array<string,mixed> $filters
 	 */
 	private function rowMatchesFilters(array $row, array $filters): bool {
+		if(isset($filters['fixed']) && ($row['fixed'] ? '1' : '0') !== $filters['fixed']) {
+			return false;
+		}
+
 		if(isset($filters['enabled'])) {
 			$enabled = $this->toBool($row['enabled'] ?? false) ? '1' : '0';
 
@@ -695,7 +739,7 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 		$dir = $sort['dir'] ?? 'asc';
 
 		usort($rows, function(array $left, array $right) use ($key, $dir): int {
-			if(in_array($key, ['config_count', 'dock_count'], true)) {
+			if(in_array($key, ['fixed', 'enabled', 'config_count', 'dock_count'], true)) {
 				$result = ((int)($left[$key] ?? 0)) <=> ((int)($right[$key] ?? 0));
 			}
 			else {
@@ -1056,11 +1100,11 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 		foreach([$oldId, $id] as $candidateId) {
 			$candidateId = $this->normalizeTechnicalKey($candidateId);
 
-			if($candidateId === '' || !$this->settingsStore->has(self::SETTINGS_GROUP, $candidateId)) {
+			if($candidateId === '' || !$this->presetRepository->hasPreset($candidateId)) {
 				continue;
 			}
 
-			$settings = $this->settingsStore->get(self::SETTINGS_GROUP, $candidateId, []);
+			$settings = $this->presetRepository->getPreset($candidateId, []);
 
 			if(is_array($settings)) {
 				$capabilities = $this->normalizeStringArray($settings['capabilities'] ?? []);
@@ -1135,11 +1179,11 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 		foreach([$oldId, $id] as $candidateId) {
 			$candidateId = $this->normalizeTechnicalKey($candidateId);
 
-			if($candidateId === '' || !$this->settingsStore->has(self::SETTINGS_GROUP, $candidateId)) {
+			if($candidateId === '' || !$this->presetRepository->hasPreset($candidateId)) {
 				continue;
 			}
 
-			$settings = $this->settingsStore->get(self::SETTINGS_GROUP, $candidateId, []);
+			$settings = $this->presetRepository->getPreset($candidateId, []);
 
 			if(!is_array($settings) || $this->normalizeTechnicalKey((string)($settings['type'] ?? '')) !== $type) {
 				continue;
@@ -1333,11 +1377,11 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 			throw new \InvalidArgumentException('Preset cannot dock itself: ' . $presetId);
 		}
 
-		if(!$this->settingsStore->has(self::SETTINGS_GROUP, $targetId)) {
+		if(!$this->presetRepository->hasPreset($targetId)) {
 			throw new \InvalidArgumentException('Dock target preset does not exist: ' . $targetId);
 		}
 
-		$settings = $this->settingsStore->get(self::SETTINGS_GROUP, $targetId, []);
+		$settings = $this->presetRepository->getPreset($targetId, []);
 
 		if(!is_array($settings) || !$this->toBool($settings['enabled'] ?? true)) {
 			throw new \InvalidArgumentException('Dock target preset is disabled or invalid: ' . $targetId);

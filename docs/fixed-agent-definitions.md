@@ -60,9 +60,12 @@ code-owned identity. They are not overwritten automatically.
 
 - A fixed agent appears in the Agents list even if its SettingsStore record
   has never been saved. No default record is persisted on initialization.
-- Its id and display label are owned by the class. The UI marks it as fixed,
+- Its id and display label are owned by the class. The UI marks it as fixed
+  with plain secondary text next to its technical ID, supports the common
+  [Origin filter and sort](administration.md#origin-of-fixed-and-custom-configurations),
   makes the identity fields read-only and hides the delete action. The
   service rejects forged deletion/rename requests server-side.
+- Activation is displayed in the common second [Status column](administration.md#activation-status), with independent filtering and sorting.
 - All runtime fields are editable as before: chat model, orchestrator, tool
   profiles, memory/context profiles, system prompt, capability sources,
   components, enablement and scheduling policy.

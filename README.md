@@ -183,13 +183,13 @@ See [docs/flows-nodes-and-resources.md](docs/flows-nodes-and-resources.md).
 
 ## Configured component presets
 
-Reusable resources are stored in the Settings Store group:
+Reusable component presets have one configuration owner, `IAgentComponentPresetRepository`. It combines permanent ClassMap-discovered `IAgentComponentPresetDefinition` classes with operator-managed records and editable overrides in the existing SettingsStore group:
 
 ```text
 agent-component-preset
 ```
 
-A preset identifies a discoverable resource implementation and may contain configuration, capability declarations and dock references. The canonical materializer creates fresh runtime resources for each top-level materialization and recursively materializes docked presets.
+A preset identifies a discoverable resource implementation and may contain configuration, capability declarations and dock references. Fixed definitions are available without stored records or installation steps. Their ID, label, resource type and declared capabilities are code-owned; `isEditable()` controls whether settings may be saved. Read-only definitions cannot be saved or deleted, and editable definitions cannot be renamed or deleted. Existing custom records retain their CRUD operations. The preset administration, agent and tool-profile choices, catalog and runtime use the same effective records. The canonical materializer creates fresh runtime resources for each top-level materialization and recursively materializes docked presets.
 
 The main services are:
 
@@ -474,6 +474,8 @@ Any BASE3 plugin can provide multiple `IAgentDefinition` classes using the
 existing classmap. The shared `IAgentConfigurationService` merges these
 non-deletable identities into the ordinary `agent` SettingsStore group while
 keeping model, tool, memory, context and all other runtime settings editable.
+Agents, Orchestrators and Component Presets present code-owned configuration origin as plain secondary text next to the technical ID and support the same Origin filter and sort. Activation is displayed in a dedicated second Status column with the shared status pill, common activation filter and sorting. See the [common administration convention](docs/administration.md#origin-of-fixed-and-custom-configurations) and [activation status](docs/administration.md#activation-status).
+
 See [fixed agent definitions](docs/fixed-agent-definitions.md) for a complete
 implementation example, compatibility rules and smoke tests.
 
@@ -501,7 +503,7 @@ The existing Cologne and Soundex v1 encoders delegate to PhpStack >= 5.1.0. Name
 
 ### Administration UI layout
 
-The orchestrator, tool, memory and context profile lists use the common ModularGrid administrative table viewport. Domain actions precede search and reset in the first zone. Memory and context profile editors use ModularDialog with their existing record/save/delete service operations. Column sort choices are limited to the fields presented by each column.
+The orchestrator, tool, memory and context profile lists use the common ModularGrid administrative table viewport. ClassMap-discovered orchestrator profiles are listed without stored records, can be opened or duplicated, and cannot be overwritten or deleted; the row action for deletion is shown only for custom profiles. Domain actions precede search and reset in the first zone. Memory and context profile editors use ModularDialog with their existing record/save/delete service operations. Column sort choices are limited to the fields presented by each column.
 
 ## Collection configuration
 
@@ -547,3 +549,34 @@ The Collections grid shows physical backend status and the reported point count 
 Native inventory providers may implement `IEmbeddingSelectionAwareContentProvider` to restrict candidates before the existing page limit. The existing inventory runner compiles the configured selection once and applies the same eligibility, fingerprint and deletion logic to the resulting units. There is no additional queue or schedule.
 
 The existing Program Tool Loop additionally supports bounded `while` loops using the same interpreter, instruction and state limits, cancellation and approval/resume path as `for`. Prefer native filtering, count and compact field projections where supported. The existing retrieval tool is eligible for the Program Tool Loop via explicit collection-dependent input and output contracts for its four functions. See [agent-tool-programs.md](docs/agent-tool-programs.md) for program access, identity chaining and the `ok` result field. Physical vector schemas and indexing remain unchanged.
+
+## Administration grid conventions
+
+Agents, Orchestrators, Component Presets and Effective Composition use the common leading record icons and standard manual Reload caption. The Effective Composition reload is a toolbar contribution within the actual grid, using the existing agent configuration reload operation and the same grid instance; the Component Preset reload retains its confirmation.
+
+### Component preset selection and export
+
+The Component Presets grid supports stable-ID selection, clear selection, single-record JSON copy and selected-record JSON copy. Its green Export control supports JSON and CSV, selected/filtered/all scopes and explicit field selection through the existing display authorization and installed report exporters. Exports read effective configuration from the existing repository, not a separate registry or visible table text. The schema-marked secret placeholder is not a usable code default. Do not automatically import or activate exported definitions.
+
+
+### Provider configuration selection and export
+
+All ten Provider tabs use the shared selection frame, transient confirmed-copy
+feedback and JSON/CSV export. The existing provider list owners authorize and
+project configuration records; ConfigurationRecordExport reuses the installed
+report exporters and the same selection contract as Component Presets. See
+[configured services](docs/configured-services.md) for export fields, secret
+handling and request semantics. No changes to provider runtime selection or
+configuration persistence are required.
+
+### Agents configuration selection and export
+
+All seven Agents tabs offer the common selection frame, confirmed JSON clipboard
+copy and JSON/CSV export with selected, filtered and all scopes and field selection.
+Component Presets is unchanged. The other six tabs use the existing shared
+configuration transfer and report exporters with their authoritative display
+projections. Personal tool approval grants and the tool-profile bearer token are
+not exported. Disabled memory and context profiles are now visible in their
+administration lists, but remain excluded from the runtime selectors. See
+[administration](docs/administration.md) for field contracts, privacy boundaries
+and regression tests.

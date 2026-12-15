@@ -6,13 +6,13 @@ Component presets create reusable configured instances of discoverable MissionBa
 
 ## Storage
 
-Presets are stored under:
+Operator-managed presets and editable overrides of fixed definitions are stored under:
 
 ```text
 agent-component-preset/<preset-id>
 ```
 
-through `ISettingsStore`.
+through `ISettingsStore`. Fixed definitions are discovered through `IClassMap` and do not require a stored record. Reading never creates one.
 
 ## Main services
 
@@ -26,7 +26,23 @@ IAgentComponentFlowBuilder
 
 ### Repository
 
-The repository performs CRUD on preset records and adds the record ID to the returned array if needed.
+The existing `AgentComponentPresetRepository` is the sole configuration owner for both sources. `getPresets()`, `getPreset()` and `hasPreset()` resolve effective records; `savePreset()` and `removePreset()` enforce ownership before writing. The administration, agent configuration form, tool-profile editor, catalog, materializer, flow expander and existing installer use this repository. Do not query or write the settings group from another consumer.
+
+### Code-owned definitions
+
+A plugin can implement `Base3\MissionBay\Api\IAgentComponentPresetDefinition` in its normal discoverable `src/` tree. Use the same definition contract for both fixed kinds. A permanent identity is independent of the resource's classmap name; duplicate definition IDs are errors. Definitions must not perform storage writes or instantiate an agent. The existing repository discovers the classes and resolves their defaults on demand. No bootstrap seed or new configuration registry is needed.
+
+| Record kind | Effective settings | Administration |
+| --- | --- | --- |
+| Fixed, read-only | Code defaults; code-owned ID, label, type and capabilities | Open details, duplicate to a new custom ID; no Save or Delete |
+| Fixed, configurable | Code defaults with stored top-level settings overriding them; identity and capabilities remain code-owned | Edit settings, duplicate; no rename or Delete |
+| Custom | Existing persisted settings | Existing create, edit, duplicate and delete operations |
+
+For configurable definitions, `config`, `docks` and other top-level values are replaced as complete values if present in storage, not recursively merged. An explicitly empty value clears that setting. The existing resource schema and dock validation remain authoritative in the editor. `fixed` and `editable` describe effective ownership, are computed from discovery rather than accepted from stored records, and are not persisted. Labels of fixed definitions may be translated; technical IDs are not. Fixed availability is not authorization, agent attachment or approval to execute tools.
+
+Example from MissionBayXrm: `XrmReadComponentPresetDefinition` implements the contract, returns `xrm_read` as its ID, uses `XrmReadAgentTool::getName()` as its resource type, translates its label in the existing resource catalog, returns `false` from `isEditable()`, and supplies `enabled=true`, `capabilities=['tool']`, empty `config` and `docks`. `XrmWriteComponentPresetDefinition` and `XrmStructureComponentPresetDefinition` follow the same pattern. For a configurable definition, return `true` from `isEditable()` and supply resource-valid defaults; the included `MissionBayXrm/test/Integration/EditablePresetFixture.php` demonstrates an editable logging preset. It is a test fixture and is not installed as a production definition.
+
+The repository rejects a stored record at a fixed ID with an incompatible resource type, or a read-only record whose enabled state conflicts with the code definition. A same-type, same-activation legacy record is left untouched in storage; the fixed definition determines its effective values. Other stored IDs, including manually configured presets of the same resource type, are not renamed, removed or attached to agents. Check actual deployment records before introducing fixed IDs; do not silently reactivate a previously disabled preset. No schema migration is required.
 
 ### Catalog
 
@@ -55,20 +71,20 @@ Circular dock references are detected and reported as warnings.
 
 ```json
 {
-  "id": "retrieval-ilias",
-  "label": "ILIAS Retrieval",
-  "type": "retrievalagenttool",
-  "enabled": true,
-  "capabilities": ["tool"],
-  "config": {
-    "collection_key": {
-      "mode": "fixed",
-      "value": "ilias"
-    }
-  },
-  "docks": {
-    "vectordb": ["qdrant-main"]
-  }
+	"id": "retrieval-ilias",
+	"label": "ILIAS Retrieval",
+	"type": "retrievalagenttool",
+	"enabled": true,
+	"capabilities": ["tool"],
+	"config": {
+		"collection_key": {
+			"mode": "fixed",
+			"value": "ilias"
+		}
+	},
+	"docks": {
+		"vectordb": ["qdrant-main"]
+	}
 }
 ```
 
@@ -124,7 +140,7 @@ These are different concerns. Do not merge them into one giant preset structure.
 
 ## Administration
 
-`AgentComponentPresetAdminDisplay` edits presets. `AgentComponentPresetTestAdminDisplay` materializes and tests configured components without requiring them to be attached to a production agent first.
+`AgentComponentPresetAdminDisplay` lists both sources in the same grid. Its row projection includes explicit `fixed` and `editable` booleans. Fixed markers appear as plain text next to the ID on the second line of the identity cell; the Origin filter and identity-column sort follow the common [administration convention](administration.md#origin-of-fixed-and-custom-configurations). The separate second [Status column](administration.md#activation-status) uses the common activation renderer, filter and sort. The existing `RowActionsPlugin.isVisible(context)` selects Open versus Edit and omits Delete for fixed rows. The single editor locks ID, label and type for fixed entries, disables the controls and removes Save for read-only definitions, and allows duplication to a custom ID. Backend rejection remains independent of the visible menu. `AgentComponentPresetTestAdminDisplay` materializes and tests configured components without requiring them to be attached to a production agent first.
 
 Docks allowing one connection use a single select. Docks allowing multiple connections use a labelled checkbox group, including existing selected targets that need correction. Saving keeps the existing target ID arrays and the order of retained connections. The same server-side required, cardinality, interface, enabled-target and self-reference checks apply.
 
@@ -135,3 +151,7 @@ Only the editable description remains of the standard preset metadata (`meta.des
 ## Encryption-capable database-memory presets
 
 The `databasememoryagentresource` exposes `encryptionprofile` as an optional string enum in its normal schema, analogous to the retrieval resource's collection selection. Its choices are empty (no encryption for new writes) and the available IDs from `IEncryptionProfileService::getProfileIds()`. Select the profile directly in the component preset editor. KeyHarbor owns all profile/key material; the preset stores the ID only. The existing preset authorization controls the selection. Conversation migration 002 moves previous KeyHarbor assignments to the correct presets. Historical ciphertext still requires the original recorded key ID and secret.
+
+## Regression checks
+
+From the XRM root, run `python plugin/MissionBayXrm/test/Integration/ComponentPresetBrowserTest.py` with PHP, Playwright and Chromium. The CLI fixture uses the real ClassMap, repository, JSON SettingsStore, resource materializer, administration display and ClientStack TabControl/Grid/Dialog. Native data and authorization boundaries use test fixtures, not production services. The test checks discovery with empty storage, fixed editable settings, protected mutations, custom duplication/deletion and AJAX re-entry. No production settings or native entries are modified.

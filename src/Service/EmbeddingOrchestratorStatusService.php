@@ -34,7 +34,7 @@ final class EmbeddingOrchestratorStatusService {
 	 * Returns one aggregate inventory bar for each configured scope, including empty inventories.
 	 * Unfinished deletes outside the current inventory remain in the total.
 	 * @param array<string,array> $configs Authoritative orchestrator records.
-	 * @return array<string,array{total:int,buckets:array<string,int>,inventory_pending:bool}>
+	 * @return array<string,array{total:int,buckets:array<string,int>,inventory_pending:bool,inventory_in_progress:bool,inventory_last_completed_at:string}>
 	 * @throws \RuntimeException Database query failed; no empty-success result is manufactured.
 	 */
 	public function getProgress(array $configs): array {
@@ -127,13 +127,18 @@ final class EmbeddingOrchestratorStatusService {
 		foreach ($configs as $id => $config) {
 			$selection = EmbeddingFilterEvaluator::selectionHash($config);
 			$prefix = 'missionbay.embedding.enqueue.' . $id . '.';
+			$scanSelection = (string)$this->state->get($prefix . 'scan_selection', '');
+			$scanStarted = (string)$this->state->get($prefix . 'scan_started_at', '');
+			$lastCompleted = (string)$this->state->get($prefix . 'last_run_at', '');
 			$result[$id] = [
 				'total' => 0,
 				'buckets' => array_fill_keys(['done', 'error', 'running', 'pending_upsert', 'pending_delete'], 0),
+				'inventory_in_progress' => is_array($config['filters'] ?? null) && $scanSelection === $selection && $scanStarted !== '',
+				'inventory_last_completed_at' => $lastCompleted,
 				'inventory_pending' => !is_array($config['filters'] ?? null)
 					|| (string)$this->state->get($prefix . 'completed_selection', '') !== $selection
-					|| (string)$this->state->get($prefix . 'scan_selection', '') !== $selection
-					|| (string)$this->state->get($prefix . 'scan_started_at', '') !== ''
+					|| $scanSelection !== $selection
+					|| $scanStarted !== ''
 					|| (string)$this->state->get($prefix . 'requested_scan', '') !== (string)$this->state->get($prefix . 'completed_scan_request', '')
 			];
 		}

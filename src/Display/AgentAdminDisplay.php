@@ -45,6 +45,7 @@ use Base3\MissionBay\Job\ScheduledAgentRunnerJob;
 use Base3\MissionBay\Orchestrator\Profile\AgentOrchestratorProfileRepository;
 use JsonException;
 use Base3\AssistantFoundation\Api\IAgentConfigFormService;
+use Base3\MissionBay\Service\ConfigurationRecordExport;
 use Throwable;
 
 /**
@@ -58,6 +59,7 @@ final class AgentAdminDisplay implements IDisplay {
 	private const SETTINGS_GROUP = 'agent';
 	private const ASSISTANT_NODE_ID = 'assistant';
 	private const BATCH_SIZE = 50;
+	private const EXPORT_FIELDS = ['id' => 'agent_id', 'label' => 'label', 'enabled' => 'enabled', 'settings' => 'config'];
 
 	/**
 	 * @var array<int,array<string,mixed>>|null
@@ -103,6 +105,10 @@ final class AgentAdminDisplay implements IDisplay {
 
 		$out = strtolower((string)$out);
 
+		if (strtolower($out) === 'export') {
+			return $this->handleExport($final);
+		}
+
 		if($out === 'json') {
 			return $this->handleJson($final);
 		}
@@ -138,6 +144,9 @@ final class AgentAdminDisplay implements IDisplay {
 		$this->view->assign('group', self::SETTINGS_GROUP);
 		$this->view->assign('name', '');
 		$this->view->assign('form_id', $formId);
+		$this->view->assign('exportOptions', (new ConfigurationRecordExport($this->classMap, $this->translation))->getOptions(self::EXPORT_FIELDS));
+		$this->view->assign('exportEndpoint', $this->linkTargetService->getLink(['name' => static::getName(), 'out' => 'export']));
+		$this->view->assign('exportFilename', 'agents');
 		$this->view->assign('resolve', fn($src) => $this->assetResolver->resolve((string)$src));
 
 		$resources = is_array($this->data['resources'] ?? null) ? $this->data['resources'] : [];
@@ -161,6 +170,51 @@ final class AgentAdminDisplay implements IDisplay {
 		]);
 
 		return $this->view->loadTemplate();
+	}
+
+	/** Read-only transfer through the existing authorized display and shared report exporters. */
+	private function handleExport(bool $final): string {
+		if(!ConfigurationRecordExport::isSameOriginPost($this->request)) {
+			http_response_code(403);
+			return $this->translation->translate('Administration', 'missionbay_admin', 'service_request_denied');
+		}
+		return (new ConfigurationRecordExport($this->classMap, $this->translation))->render(
+			$this->request->getJsonBody(), self::EXPORT_FIELDS, 'id', 'agents',
+			function(string $scope, array $payload): array {
+				if($scope !== 'filtered') unset($payload['search'], $payload['filters']);
+				return $this->filterAndSortRows($this->normalizeRequest($payload));
+			},
+			function(array $row, array $fields): array {
+				$record = ['id' => $row['id'], 'label' => $row['label'], 'enabled' => $row['enabled']];
+				if(in_array('settings', $fields, true)) {
+					// Use the existing diagnostic settings projection, not the raw row/editor values.
+					$settings = json_decode($row['settings_json'], true, 512, JSON_THROW_ON_ERROR);
+					if(!is_array($settings)) throw new \InvalidArgumentException('Invalid agent configuration.');
+					// Actor-scoped persistent approvals must not be copied into a class definition.
+					unset($settings['tool_approval_grants']);
+					$policy = $settings['policy'] ?? [];
+					if(is_array($policy) && is_array($policy['data'] ?? null)) {
+						foreach($this->listPolicyOptions() as $option) {
+							if($option['id'] === ($policy['policy'] ?? null)) {
+								$settings['policy']['data'] = ConfigurationRecordExport::redactOptions($policy['data'], $option['schema']);
+								break;
+							}
+						}
+					}
+					$record['settings'] = ConfigurationRecordExport::redactOptions($settings);
+				}
+				return $record;
+			},
+			$final
+		);
+	}
+
+	/** Apply the same predicates and order for the page and the complete authorized export. */
+	private function filterAndSortRows(array $request): array {
+		$rows = $this->loadRows();
+		$rows = $this->applySearch($rows, $request['search']);
+		$rows = $this->applyFilters($rows, $request['filters']);
+		return $this->applySort($rows, $request['sort']);
 	}
 
 	private function handleJson(bool $final = false): string {
@@ -303,10 +357,7 @@ final class AgentAdminDisplay implements IDisplay {
 	 * @return array<string,mixed>
 	 */
 	private function buildPageResponse(array $request): array {
-		$rows = $this->loadRows();
-		$rows = $this->applySearch($rows, $request['search']);
-		$rows = $this->applyFilters($rows, $request['filters']);
-		$rows = $this->applySort($rows, $request['sort']);
+		$rows = $this->filterAndSortRows($request);
 
 		$total = count($rows);
 		$pageSize = (int)$request['pageSize'];
@@ -1256,6 +1307,8 @@ final class AgentAdminDisplay implements IDisplay {
 		$allowedKeys = [
 			'agent_id',
 			'label',
+			'fixed',
+			'enabled',
 			'enabled_label',
 			'policy_label',
 			'agent_runtime',
@@ -1288,7 +1341,7 @@ final class AgentAdminDisplay implements IDisplay {
 
 		$dir = isset($first['dir']) ? strtolower((string)$first['dir']) : 'asc';
 		$dir = $dir === 'desc' ? 'desc' : 'asc';
-		$type = in_array($key, ['tool_profile_count', 'component_count'], true) ? 'int' : 'string';
+		$type = in_array($key, ['fixed', 'enabled', 'tool_profile_count', 'component_count'], true) ? 'int' : 'string';
 
 		return [
 			'key' => $key,
@@ -1307,8 +1360,12 @@ final class AgentAdminDisplay implements IDisplay {
 
 		$out = [];
 
-		foreach(['enabled', 'policy', 'model'] as $key) {
+		foreach(['fixed', 'enabled', 'policy', 'model'] as $key) {
 			if(!array_key_exists($key, $filters) || $filters[$key] === null || $filters[$key] === '') {
+				continue;
+			}
+
+			if($key === 'fixed' && (!is_scalar($filters[$key]) || !in_array((string)$filters[$key], ['0', '1'], true))) {
 				continue;
 			}
 
@@ -1368,6 +1425,10 @@ final class AgentAdminDisplay implements IDisplay {
 		$result = [];
 
 		foreach($rows as $row) {
+			if(isset($filters['fixed']) && ($row['fixed'] ? '1' : '0') !== $filters['fixed']) {
+				continue;
+			}
+
 			if(isset($filters['enabled'])) {
 				$enabled = $this->toBool($row['enabled'] ?? false) ? '1' : '0';
 
@@ -1403,7 +1464,7 @@ final class AgentAdminDisplay implements IDisplay {
 		$dir = $sort['dir'] ?? 'asc';
 
 		usort($rows, function(array $left, array $right) use ($key, $dir): int {
-			if(in_array($key, ['tool_profile_count', 'component_count'], true)) {
+			if(in_array($key, ['fixed', 'enabled', 'tool_profile_count', 'component_count'], true)) {
 				$result = ((int)($left[$key] ?? 0)) <=> ((int)($right[$key] ?? 0));
 			}
 			else {
