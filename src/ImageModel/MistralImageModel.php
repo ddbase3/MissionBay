@@ -81,15 +81,45 @@ class MistralImageModel extends AbstractImageGenerationModel {
 			throw new RuntimeException('Malformed Mistral image generation response.');
 		}
 
-		$images = [];
+		$urls = [];
 
 		foreach($choices as $choice) {
 			if(!is_array($choice)) {
 				continue;
 			}
 
+			$imageCalls = [];
 			foreach($this->getChoiceMessages($choice) as $message) {
 				$content = $message['content'] ?? null;
+				$role = $message['role'] ?? null;
+
+				if($role === 'assistant' && is_array($message['tool_calls'] ?? null)) {
+					foreach($message['tool_calls'] as $call) {
+						$id = $call['id'] ?? null;
+						if(is_string($id) && $id !== '') {
+							$imageCalls[$id] = ($call['type'] ?? null) === 'function'
+								&& ($call['function']['name'] ?? null) === 'generate_image';
+						}
+					}
+				}
+
+				if($role === 'tool' && !is_array($content)) {
+					$id = $message['tool_call_id'] ?? null;
+					if(!is_string($id) || !($imageCalls[$id] ?? false)) {
+						continue;
+					}
+					unset($imageCalls[$id]);
+					if(($message['metadata']['tool_call_result']['type'] ?? null) !== 'success' || !is_string($content)) {
+						continue;
+					}
+
+					$payload = json_decode($content, true);
+					$url = $payload['url'] ?? null;
+					if(is_string($url) && filter_var($url, FILTER_VALIDATE_URL) !== false && parse_url($url, PHP_URL_SCHEME) === 'https') {
+						$urls[$url] = true;
+					}
+					continue;
+				}
 
 				if(!is_array($content)) {
 					continue;
@@ -100,22 +130,24 @@ class MistralImageModel extends AbstractImageGenerationModel {
 						continue;
 					}
 
-					$url = trim((string)($chunk['image_url'] ?? ''));
-
-					if($url === '') {
-						continue;
+					$url = $chunk['image_url'] ?? null;
+					if(is_string($url) && trim($url) !== '') {
+						$urls[trim($url)] = true;
 					}
-
-					$images[] = [
-						'index' => count($images),
-						'mime_type' => '',
-						'format' => '',
-						'b64_json' => '',
-						'url' => $url,
-						'revised_prompt' => ''
-					];
 				}
 			}
+		}
+
+		$images = [];
+		foreach(array_keys($urls) as $url) {
+			$images[] = [
+				'index' => count($images),
+				'mime_type' => '',
+				'format' => '',
+				'b64_json' => '',
+				'url' => $url,
+				'revised_prompt' => ''
+			];
 		}
 
 		if($images === []) {

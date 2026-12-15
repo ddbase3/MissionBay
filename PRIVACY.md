@@ -1659,3 +1659,7 @@ The application composition controls whether plugin-owned agents, component pres
 ## Fixed provider service settings and connection activation
 
 The existing provider groups now include available class-defined service settings without materializing copies. Exclusion protects fixed identities and preserves any stored overrides. The same settings backend, access controls, safe export projections and credential resolution remain in use. Effective activation reads both existing flags; it performs no network request and does not change or persist activation state. The XRM-specific Qdrant endpoint is supplied by its project module, with no included key. No new storage, provider recipient, background process, health check, automatic connection activation or external data deletion is introduced.
+
+### Mistral generated images
+
+The image model passes signed image URLs from successful Mistral tool responses to the existing image consumer. Treat these links as temporary access credentials. Avoid sharing raw responses or logging query strings. The parser adds no storage or external requests. Provider expiry and downstream retention still apply.

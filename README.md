@@ -588,3 +588,7 @@ and regression tests.
 Agents, component presets, orchestrators, provider connections and provider service records use the shared CoreFoundation definition-availability contract. MissionBay supplies default-available `openai_connection` and `mistral_connection` records; they contain no credentials and initially have `enabled=false`. Existing IDs and service references are unchanged. See [configured services](docs/configured-services.md) and [fixed agents](docs/fixed-agent-definitions.md).
 
 `IServiceConfigurationService` owns effective service records in the existing `service-<type>` groups. A connection can block an enabled service without changing its saved activation flag. Runtime selectors consider effective activation; administration retains both settings. See [configured services](docs/configured-services.md).
+
+### Mistral image responses
+
+The image model accepts structured image_url chunks and successful generate_image tool results in chat.multi_completion. Each JSON tool response must reference a preceding image call in the same choice and provide an HTTPS URL. Identical URLs are returned once. Assistant Markdown is ignored. The request, service configuration and usage event remain unchanged.

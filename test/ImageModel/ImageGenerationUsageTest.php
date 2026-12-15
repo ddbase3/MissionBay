@@ -129,6 +129,55 @@ final class ImageGenerationUsageTest extends TestCase {
 		$this->assertSame('mistraltransport', $events[0]->getMetadata()->getProvider());
 	}
 
+	public function testMistralReadsOnlySuccessfulImageCallsInTheSameChoice(): void {
+		$url = 'https://images.example.org/test.jpg?sig=a%2Fb%2Bz%3D&sp=r';
+		$call = [
+			'role' => 'assistant',
+			'tool_calls' => [
+				['id' => 'other', 'type' => 'function', 'function' => ['name' => 'search']],
+				['id' => 'image', 'type' => 'function', 'function' => ['name' => 'generate_image']]
+			]
+		];
+		$tool = [
+			'role' => 'tool',
+			'tool_call_id' => 'image',
+			'content' => json_encode(['url' => $url], JSON_THROW_ON_ERROR),
+			'metadata' => ['tool_call_result' => ['type' => 'success']]
+		];
+		$provider = new RecordingImageProvider([
+			'object' => 'chat.multi_completion',
+			'choices' => [
+				['messages' => [$call]],
+				['messages' => [$tool]],
+				['messages' => [$call, ['tool_call_id' => 'other'] + $tool]],
+				['messages' => [$call, ['metadata' => ['tool_call_result' => ['type' => 'error']]] + $tool]],
+				['messages' => [$call, ['content' => '{'] + $tool]],
+				['messages' => [$call, ['content' => '{"url":"file:///invalid"}'] + $tool]],
+				['messages' => [$call, $tool, ['role' => 'assistant', 'content' => '![image](https://example.org/other.jpg)']]]
+			]
+		]);
+		$events = [];
+		$model = new MistralImageModel($this->createClassMap($provider), $this->createDispatcher($events));
+		$model->setOptions(['apikey' => 'test-key']);
+		$result = $model->generateResult('Generate an image of a sunset.');
+		$this->assertSame([$url], array_column($result->getImages(), 'url'));
+		$this->assertSame(1, $result->getMetadata()->getUsage()->getMetrics()['output_images']);
+		$this->assertCount(1, $events);
+	}
+
+	public function testMistralRejectsUnmatchedToolAndMarkdownOnly(): void {
+		$provider = new RecordingImageProvider(['choices' => [['messages' => [
+			['role' => 'tool', 'tool_call_id' => 'unknown', 'content' => '{"url":"https://example.org/image.jpg"}', 'metadata' => ['tool_call_result' => ['type' => 'success']]],
+			['role' => 'assistant', 'content' => '![image](https://example.org/image.jpg)']
+		]]]]);
+		$events = [];
+		$model = new MistralImageModel($this->createClassMap($provider), $this->createDispatcher($events));
+		$model->setOptions(['apikey' => 'test-key']);
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('Mistral image generation response contains no image URL.');
+		$model->generateResult('Generate an image.');
+	}
+
 	private function createClassMap(IAiProvider $provider): IClassMap {
 		$classMap = $this->createStub(IClassMap::class);
 		$classMap->method('getInstanceByInterfaceName')->willReturn($provider);
