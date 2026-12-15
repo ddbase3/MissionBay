@@ -21,7 +21,6 @@ use Base3\MissionBay\Resource\AbstractConfiguredServiceAgentResource;
 use Base3\AssistantFoundation\Api\IConfigurableVectorSearch;
 use Base3\AssistantFoundation\Api\IVectorSearch;
 use Base3\CoreFoundation\Api\ISchemaProvider;
-use Base3\CoreFoundation\Settings\Api\ISettingsStore;
 use Base3\MissionBay\Api\IAgentConfigValueResolver;
 use Base3\MissionBay\Service\ConfiguredServiceRuntimeResolver;
 use RuntimeException;
@@ -39,11 +38,10 @@ final class ConfiguredVectorSearchAgentResource extends AbstractConfiguredServic
 
 	public function __construct(
 		IAgentConfigValueResolver $resolver,
-		ISettingsStore $settingsStore,
 		private readonly ConfiguredServiceRuntimeResolver $runtimeResolver,
 		?string $id = null
 	) {
-		parent::__construct($resolver, $settingsStore, $id);
+		parent::__construct($resolver, $id);
 	}
 
 	public static function getName(): string {

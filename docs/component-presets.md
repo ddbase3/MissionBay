@@ -26,11 +26,11 @@ IAgentComponentFlowBuilder
 
 ### Repository
 
-The existing `AgentComponentPresetRepository` is the sole configuration owner for both sources. `getPresets()`, `getPreset()` and `hasPreset()` resolve effective records; `savePreset()` and `removePreset()` enforce ownership before writing. The administration, agent configuration form, tool-profile editor, catalog, materializer, flow expander and existing installer use this repository. Do not query or write the settings group from another consumer.
+The existing `AgentComponentPresetRepository` is the sole configuration owner for both sources. `getPresets()` and `getPreset()` resolve effective records; `hasPreset()` reports reserved identities (including excluded definitions); `savePreset()` and `removePreset()` enforce ownership before writing. The administration, agent configuration form, tool-profile editor, catalog, materializer, flow expander and existing installer use this repository. Do not query or write the settings group from another consumer.
 
 ### Code-owned definitions
 
-A plugin can implement `Base3\MissionBay\Api\IAgentComponentPresetDefinition` in its normal discoverable `src/` tree. Use the same definition contract for both fixed kinds. A permanent identity is independent of the resource's classmap name; duplicate definition IDs are errors. Definitions must not perform storage writes or instantiate an agent. The existing repository discovers the classes and resolves their defaults on demand. No bootstrap seed or new configuration registry is needed.
+A plugin can implement `Base3\MissionBay\Api\IAgentComponentPresetDefinition` in its normal discoverable `src/` tree. The contract extends `IFixedSettingsDefinition`; concrete implementations extend `AbstractFixedSettingsDefinition` and inherit default availability. Use the same definition contract for both fixed kinds. A permanent identity is independent of the resource's classmap name; duplicate definition IDs are errors. Definitions must not perform storage writes or instantiate an agent. The existing repository discovers the classes and resolves their defaults on demand. No bootstrap seed or new configuration registry is needed.
 
 | Record kind | Effective settings | Administration |
 | --- | --- | --- |
@@ -43,6 +43,10 @@ For configurable definitions, `config`, `docks` and other top-level values are r
 Example from MissionBayXrm: `XrmReadComponentPresetDefinition` implements the contract, returns `xrm_read` as its ID, uses `XrmReadAgentTool::getName()` as its resource type, translates its label in the existing resource catalog, returns `false` from `isEditable()`, and supplies `enabled=true`, `capabilities=['tool']`, empty `config` and `docks`. `XrmWriteComponentPresetDefinition` and `XrmStructureComponentPresetDefinition` follow the same pattern. For a configurable definition, return `true` from `isEditable()` and supply resource-valid defaults; the included `MissionBayXrm/test/Integration/EditablePresetFixture.php` demonstrates an editable logging preset. It is a test fixture and is not installed as a production definition.
 
 The repository rejects a stored record at a fixed ID with an incompatible resource type, or a read-only record whose enabled state conflicts with the code definition. A same-type, same-activation legacy record is left untouched in storage; the fixed definition determines its effective values. Other stored IDs, including manually configured presets of the same resource type, are not renamed, removed or attached to agents. Check actual deployment records before introducing fixed IDs; do not silently reactivate a previously disabled preset. No schema migration is required.
+
+MissionBay provides `TimeContextComponentPresetDefinition` (`timecontextcomponentpresetdefinition`, ID `time_context`) as an enabled, default-available, read-only preset of the existing `timememoryagentresource` type. Its only capability is `context`; it has empty config and docks. It uses the translated `preset_label` and `description` of the existing resource type. A legacy custom `time_context` can be removed in the existing administration before installing the definition; keep context profiles and direct component references unchanged. No seed, automatic attachment, new resource, or migration is required. Project composition may exclude the definition using its `getName()`; the stored ID remains reserved while the definition exists. Other time presets, including the separate legacy starter `timememory_default`, are unaffected.
+
+Composition uses exact definition `getName()` values, not preset IDs or resource types. Excluded presets do not appear in the catalog or resolve to effective settings; the existing materializer and flow expander report unavailable references without materializing them. Their IDs remain reserved against writes, deletion and interpretation as direct resource IDs. Stored settings survive re-inclusion.
 
 ### Catalog
 

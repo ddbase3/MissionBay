@@ -17,12 +17,13 @@
 
 namespace Base3\MissionBay\Orchestrator\Profile;
 
+use Base3\CoreFoundation\Settings\Base\AbstractFixedSettingsDefinition;
 use Base3\AssistantFoundation\Api\IAgentOrchestratorProfile;
 use Base3\AssistantFoundation\Dto\AgentCapabilitySelectionConfig;
 use Base3\CoreFoundation\Translation\Api\ITranslation;
 use Base3\MissionBay\Dto\Orchestrator\AgentModelDecisionConfig;
 
-final class LargeCatalogNativeOrchestratorProfile implements IAgentOrchestratorProfile {
+final class LargeCatalogNativeOrchestratorProfile extends AbstractFixedSettingsDefinition implements IAgentOrchestratorProfile {
 
 	public function __construct(private readonly ITranslation $translation) {}
 

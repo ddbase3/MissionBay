@@ -17,6 +17,7 @@
 
 namespace Base3\MissionBay\Display;
 
+use Base3\AssistantFoundation\Api\IConnectionConfigurationService;
 use Base3\CoreFoundation\Usermanager\Permission;
 use Base3\CoreFoundation\Authorization\Dto\AuthorizationRequest;
 use Base3\CoreFoundation\Authorization\Api\IAuthorizationService;
@@ -27,7 +28,7 @@ use Base3\CoreFoundation\Api\IDisplay;
 use Base3\CoreFoundation\Api\IMvcView;
 use Base3\CoreFoundation\Api\IRequest;
 use Base3\CoreFoundation\LinkTarget\Api\ILinkTargetService;
-use Base3\CoreFoundation\Settings\Api\ISettingsStore;
+use Base3\AssistantFoundation\Api\IServiceConfigurationService;
 use Base3\MissionBay\Connection\ConnectionConfig;
 use Base3\MissionBay\Service\ConfiguredServiceTestService;
 use Base3\MissionBay\Service\ServiceConfig;
@@ -39,9 +40,10 @@ abstract class AbstractServiceConfigDisplay implements IDisplay {
 		protected readonly IMvcView $view,
 		protected readonly IRequest $request,
 		protected readonly ILinkTargetService $linkTargetService,
-		protected readonly ISettingsStore $settingsStore,
+		protected readonly IServiceConfigurationService $services,
 		protected readonly IClassMap $classMap,
-		private readonly IAuthorizationService $settingsAuthorization
+		private readonly IAuthorizationService $settingsAuthorization,
+		protected readonly IConnectionConfigurationService $connections
 	) {}
 
 	abstract public static function getName(): string;
@@ -122,6 +124,8 @@ abstract class AbstractServiceConfigDisplay implements IDisplay {
 		return $this->handleHtml();
 	}
 
+	abstract protected function serviceErrorMessage(\Throwable $error): string;
+
 	/** Export from this already authorized display, without list pagination. */
 	abstract protected function handleExport(bool $final): string;
 
@@ -159,7 +163,7 @@ abstract class AbstractServiceConfigDisplay implements IDisplay {
 			};
 		}
 		catch(\Throwable $e) {
-			return $this->jsonError('Exception: ' . $e->getMessage());
+			return $this->jsonError($this->serviceErrorMessage($e));
 		}
 	}
 
@@ -209,6 +213,7 @@ abstract class AbstractServiceConfigDisplay implements IDisplay {
 			foreach(['driver', 'connection'] as $key) {
 				if(isset($filters[$key]) && $filters[$key] !== '' && (string)($row[$key] ?? '') !== (string)$filters[$key]) return false;
 			}
+			if(isset($filters['fixed']) && $filters['fixed'] !== '' && (string)(int)$row['fixed'] !== (string)$filters['fixed']) return false;
 			$status = !$row['enabled'] ? 'disabled' : (!$row['connectionEnabled'] ? 'connection_off' : 'enabled');
 			if(isset($filters['status']) && $filters['status'] !== '' && $filters['status'] !== $status) return false;
 			if($search === '') return true;
@@ -218,14 +223,14 @@ abstract class AbstractServiceConfigDisplay implements IDisplay {
 			return false;
 		}));
 		$sort = (string)($payload['sort'] ?? 'name');
-		if(!in_array($sort, [...$searchFields, 'enabled', 'connectionEnabled'], true)) $sort = 'name';
+		if(!in_array($sort, [...$searchFields, 'enabled', 'connectionEnabled', 'fixed'], true)) $sort = 'name';
 		$direction = ($payload['direction'] ?? 'asc') === 'desc' ? -1 : 1;
 		usort($rows, static function(array $a, array $b) use ($sort, $direction, $numeric): int {
 			$left = $a[$sort] ?? '';
 			$right = $b[$sort] ?? '';
 			if(in_array($sort, $numeric, true)) {
 				$cmp = ($left === '' || $right === '') ? (($left !== '') <=> ($right !== '')) : ((float)$left <=> (float)$right);
-			} elseif(in_array($sort, ['enabled', 'connectionEnabled'], true)) {
+			} elseif(in_array($sort, ['enabled', 'connectionEnabled', 'fixed'], true)) {
 				$cmp = (int)$left <=> (int)$right;
 			} else {
 				$cmp = strcasecmp((string)$left, (string)$right);
@@ -258,7 +263,7 @@ abstract class AbstractServiceConfigDisplay implements IDisplay {
 	 * @return array<int,array<string,mixed>>
 	 */
 	protected function listServices(): array {
-		$group = $this->settingsStore->getGroup($this->getSettingsGroup());
+		$group = $this->services->getServices($this->getSettingsGroup());
 		$connections = $this->listConnectionsById();
 		$drivers = $this->listDriverDefinitionsByDriver();
 		$rows = [];
@@ -275,6 +280,8 @@ abstract class AbstractServiceConfigDisplay implements IDisplay {
 			}
 
 			$row = $config->toDisplayArray();
+			$row['fixed'] = ($settings['fixed'] ?? false) === true;
+			$row['editable'] = ($settings['editable'] ?? true) === true;
 			$connectionId = $config->getConnectionId();
 			$driver = $config->getDriver();
 
@@ -326,7 +333,7 @@ abstract class AbstractServiceConfigDisplay implements IDisplay {
 	 * @return array<string,array<string,mixed>>
 	 */
 	protected function listConnectionsById(): array {
-		$group = $this->settingsStore->getGroup($this->getConnectionGroup());
+		$group = $this->connections->getConnections();
 		$rows = [];
 
 		foreach($group as $id => $settings) {
@@ -400,8 +407,8 @@ abstract class AbstractServiceConfigDisplay implements IDisplay {
 	protected function saveService(): array {
 		$config = $this->buildServiceConfigFromRequest();
 
-		$this->settingsStore->set($this->getSettingsGroup(), $config->getId(), $config->toSettings());
-		$this->settingsStore->save();
+		$creating = $this->request->request('creating', null);
+		$this->services->saveService($this->getSettingsGroup(), $config->getId(), $config->toSettings(), $creating === null ? null : $this->normalizeBool($creating));
 
 		return $this->expandSpecificDisplayOptions($config->toDisplayArray());
 	}
@@ -427,7 +434,8 @@ abstract class AbstractServiceConfigDisplay implements IDisplay {
 			throw new RuntimeException('Missing connection.');
 		}
 
-		if(!$this->settingsStore->has($this->getConnectionGroup(), $connection)) {
+		$connectionSettings = $this->connections->getConnection($connection);
+		if($connectionSettings === null) {
 			throw new RuntimeException('Connection not found: ' . $connection);
 		}
 
@@ -447,7 +455,7 @@ abstract class AbstractServiceConfigDisplay implements IDisplay {
 
 		$connectionConfig = ConnectionConfig::fromSettings(
 			$connection,
-			$this->settingsStore->get($this->getConnectionGroup(), $connection, [])
+			$connectionSettings
 		);
 
 		$connectionData = $connectionConfig->toDisplayArray();
@@ -475,6 +483,12 @@ abstract class AbstractServiceConfigDisplay implements IDisplay {
 	 */
 	protected function testService(): array {
 		$config = $this->buildServiceConfigFromRequest();
+		if ($this->services->isFixed($this->getSettingsGroup(), $config->getId())) {
+			$stored = $this->services->getService($this->getSettingsGroup(), $config->getId());
+			if ($stored === null || !($stored['editable'] ?? false)) {
+				throw new \InvalidArgumentException('configuration_fixed_readonly');
+			}
+		}
 		$testers = $this->classMap->getInstancesByInterface(IAiServiceTester::class);
 
 		foreach($testers as $tester) {
@@ -502,8 +516,7 @@ abstract class AbstractServiceConfigDisplay implements IDisplay {
 			throw new RuntimeException($this->getMissingIdMessage());
 		}
 
-		$this->settingsStore->remove($this->getSettingsGroup(), $id);
-		$this->settingsStore->save();
+		$this->services->deleteService($this->getSettingsGroup(), $id);
 
 		return $id;
 	}

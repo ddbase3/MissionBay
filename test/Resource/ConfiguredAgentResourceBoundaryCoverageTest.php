@@ -40,7 +40,7 @@ final class ConfiguredAgentResourceBoundaryCoverageTest extends TestCase {
 	}
 
 	private function runtime(ISettingsStore $settings, IAgentConfigValueResolver $resolver): ConfiguredServiceRuntimeResolver {
-		return new ConfiguredServiceRuntimeResolver($settings, $this->createStub(IClassMap::class), $resolver);
+		return new ConfiguredServiceRuntimeResolver(\Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($settings, new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $this->createStub(IClassMap::class), $resolver, new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()));
 	}
 
 	private function item(): AgentContentItem {
@@ -48,7 +48,7 @@ final class ConfiguredAgentResourceBoundaryCoverageTest extends TestCase {
 	}
 
 	public function testParserResourceExposesUniqueIdentity(): void {
-		$resource = new ConfiguredParserServiceAgentResource($this->configValues(), $this->createStub(ISettingsStore::class),
+		$resource = new ConfiguredParserServiceAgentResource($this->configValues(),
 			$this->createStub(IConfiguredParserServiceResolver::class), 'parser-resource');
 		$this->assertSame('configuredparserserviceagentresource', $resource::getName());
 		$this->assertSame('parser-resource', $resource->getId());
@@ -56,7 +56,7 @@ final class ConfiguredAgentResourceBoundaryCoverageTest extends TestCase {
 	}
 
 	public function testParserResourceRequiresAConfiguredService(): void {
-		$resource = new ConfiguredParserServiceAgentResource($this->configValues(), $this->createStub(ISettingsStore::class),
+		$resource = new ConfiguredParserServiceAgentResource($this->configValues(),
 			$this->createStub(IConfiguredParserServiceResolver::class));
 		$this->expectException(\RuntimeException::class);
 		$resource->getPriority();
@@ -71,7 +71,7 @@ final class ConfiguredAgentResourceBoundaryCoverageTest extends TestCase {
 		$parser->method('parse')->willReturn($parsed);
 		$backend = $this->createStub(IConfiguredParserServiceResolver::class);
 		$backend->method('resolve')->willReturn($parser);
-		$resource = new ConfiguredParserServiceAgentResource($this->configValues(), $this->createStub(ISettingsStore::class), $backend);
+		$resource = new ConfiguredParserServiceAgentResource($this->configValues(), $backend);
 		$resource->setConfig(['service' => 'docling']);
 		$this->assertSame(45, $resource->getPriority());
 		$this->assertTrue($resource->supports($this->item()));
@@ -89,7 +89,7 @@ final class ConfiguredAgentResourceBoundaryCoverageTest extends TestCase {
 			$calls++;
 			return $parser;
 		});
-		$resource = new ConfiguredParserServiceAgentResource($this->configValues(), $this->createStub(ISettingsStore::class), $backend);
+		$resource = new ConfiguredParserServiceAgentResource($this->configValues(), $backend);
 		$resource->setConfig(['service' => 'parser-one']);
 		$this->assertSame(9, $resource->getPriority());
 		$resource->setConfig(['service' => 'parser-two']);
@@ -105,7 +105,7 @@ final class ConfiguredAgentResourceBoundaryCoverageTest extends TestCase {
 			'wrong-type' => ['serviceType' => 'llm', 'enabled' => true]
 		]);
 		$resolver = $this->configValues();
-		$resource = new ConfiguredEmbeddingModelAgentResource($resolver, $settings, $this->runtime($settings, $resolver));
+		$resource = new ConfiguredEmbeddingModelAgentResource($resolver, $this->runtime($settings, $resolver));
 		$this->assertSame(['active'], $resource->getSchema()['properties']['service']['enum']);
 		$this->assertSame(['service'], $resource->getSchema()['required']);
 	}
@@ -113,7 +113,7 @@ final class ConfiguredAgentResourceBoundaryCoverageTest extends TestCase {
 	public function testEmbeddingResourceRejectsMissingServiceBeforeBackendResolution(): void {
 		$settings = $this->createStub(ISettingsStore::class);
 		$resolver = $this->configValues();
-		$resource = new ConfiguredEmbeddingModelAgentResource($resolver, $settings, $this->runtime($settings, $resolver));
+		$resource = new ConfiguredEmbeddingModelAgentResource($resolver, $this->runtime($settings, $resolver));
 		$this->expectException(\RuntimeException::class);
 		$resource->embed(['test']);
 	}
@@ -121,7 +121,7 @@ final class ConfiguredAgentResourceBoundaryCoverageTest extends TestCase {
 	public function testVectorSearchResourceDeclaresRequiredService(): void {
 		$settings = $this->createStub(ISettingsStore::class);
 		$resolver = $this->configValues();
-		$resource = new ConfiguredVectorSearchAgentResource($resolver, $settings, $this->runtime($settings, $resolver));
+		$resource = new ConfiguredVectorSearchAgentResource($resolver, $this->runtime($settings, $resolver));
 		$this->assertSame(['service'], $resource->getSchema()['required']);
 		$this->assertSame('string', $resource->getSchema()['properties']['service']['type']);
 	}
@@ -129,7 +129,7 @@ final class ConfiguredAgentResourceBoundaryCoverageTest extends TestCase {
 	public function testVectorSearchResourceRejectsMissingServiceBeforeSearch(): void {
 		$settings = $this->createStub(ISettingsStore::class);
 		$resolver = $this->configValues();
-		$resource = new ConfiguredVectorSearchAgentResource($resolver, $settings, $this->runtime($settings, $resolver));
+		$resource = new ConfiguredVectorSearchAgentResource($resolver, $this->runtime($settings, $resolver));
 		$this->expectException(\RuntimeException::class);
 		$resource->search([0.5, 0.3]);
 	}
@@ -142,14 +142,14 @@ final class ConfiguredAgentResourceBoundaryCoverageTest extends TestCase {
 			'search-one' => ['serviceType' => 'vectorsearch', 'enabled' => true]
 		]);
 		$resolver = $this->configValues();
-		$resource = new ConfiguredVectorStoreAgentResource($resolver, $settings, $this->runtime($settings, $resolver), $this->createStub(\Base3\MissionBay\Api\IRetrievalCollectionConfigRepository::class));
+		$resource = new ConfiguredVectorStoreAgentResource($resolver, $this->runtime($settings, $resolver), $this->createStub(\Base3\MissionBay\Api\IRetrievalCollectionConfigRepository::class));
 		$this->assertSame(['store-one'], $resource->getSchema()['properties']['service']['enum']);
 	}
 
 	public function testVectorStoreResourceRejectsMissingServiceBeforeInspectingIndex(): void {
 		$settings = $this->createStub(ISettingsStore::class);
 		$resolver = $this->configValues();
-		$resource = new ConfiguredVectorStoreAgentResource($resolver, $settings, $this->runtime($settings, $resolver), $this->createStub(\Base3\MissionBay\Api\IRetrievalCollectionConfigRepository::class));
+		$resource = new ConfiguredVectorStoreAgentResource($resolver, $this->runtime($settings, $resolver), $this->createStub(\Base3\MissionBay\Api\IRetrievalCollectionConfigRepository::class));
 		$this->expectException(\RuntimeException::class);
 		$resource->getInfo('documents');
 	}

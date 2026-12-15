@@ -17,6 +17,11 @@
 
 namespace Base3\MissionBay;
 
+use Base3\MissionBay\Service\ConnectionConfigurationService;
+use Base3\AssistantFoundation\Api\IConnectionConfigurationService;
+use Base3\AssistantFoundation\Api\IServiceConfigurationService;
+use Base3\MissionBay\Service\ServiceConfigurationService;
+use Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability;
 use Base3\CoreFoundation\Api\ICheck;
 use Base3\CoreFoundation\Api\IClassMap;
 use Base3\CoreFoundation\Api\IComponentResolver;
@@ -248,10 +253,22 @@ class MissionBayPlugin implements IPlugin, ICheck {
 			->set(IAgentNodeFactory::class, fn($c) => new AgentNodeFactory($c->get(IClassMap::class)), IContainer::SHARED)
 			->set(IAgentResourceFactory::class, fn($c) => new AgentResourceFactory($c->get(IClassMap::class)), IContainer::SHARED)
 			->set(IAgentConfigValueResolver::class, fn($c) => new AgentConfigValueResolver($c->get(IConfigValueResolver::class)), IContainer::SHARED | IContainer::NOOVERWRITE)
-			->set(ConfiguredServiceRuntimeResolver::class, fn($c) => new ConfiguredServiceRuntimeResolver(
+			->set(IConnectionConfigurationService::class, fn($c) => new ConnectionConfigurationService(
 				$c->get(ISettingsStore::class),
 				$c->get(IClassMap::class),
-				$c->get(IAgentConfigValueResolver::class)
+				$c->get(FixedSettingsDefinitionAvailability::class)
+			), IContainer::SHARED | IContainer::NOOVERWRITE)
+			->set(IServiceConfigurationService::class, fn($c) => new ServiceConfigurationService(
+				$c->get(ISettingsStore::class),
+				$c->get(IClassMap::class),
+				$c->get(FixedSettingsDefinitionAvailability::class),
+				$c->get(IConnectionConfigurationService::class)
+			), IContainer::SHARED | IContainer::NOOVERWRITE)
+			->set(ConfiguredServiceRuntimeResolver::class, fn($c) => new ConfiguredServiceRuntimeResolver(
+				$c->get(IServiceConfigurationService::class),
+				$c->get(IClassMap::class),
+				$c->get(IAgentConfigValueResolver::class),
+				$c->get(IConnectionConfigurationService::class)
 			), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(AiProviderFileReferenceStateRepository::class, fn($c) => new AiProviderFileReferenceStateRepository(
 				$c->get(IStateStore::class)
@@ -259,7 +276,7 @@ class MissionBayPlugin implements IPlugin, ICheck {
 			->set(AiProviderFileOwnerCleanupService::class, fn($c) => new AiProviderFileOwnerCleanupService(
 				$c->get(AiProviderFileReferenceStateRepository::class),
 				$c->get(ConfiguredServiceRuntimeResolver::class),
-				$c->get(ISettingsStore::class)
+				$c->get(IServiceConfigurationService::class)
 			), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(IConfiguredParserServiceResolver::class, fn($c) => new ConfiguredParserServiceResolver(
 				$c->get(ConfiguredServiceRuntimeResolver::class)
@@ -286,7 +303,7 @@ class MissionBayPlugin implements IPlugin, ICheck {
 			->set(McpRemoteToolDefinitionMapper::class, fn() => new McpRemoteToolDefinitionMapper(), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(McpRemoteToolResultMapper::class, fn() => new McpRemoteToolResultMapper(), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(IAgentFlowFactory::class, fn($c) => new AgentFlowFactory($c->get(IClassMap::class), $c->get(IAgentNodeFactory::class)), IContainer::SHARED)
-			->set(IAgentComponentPresetRepository::class, fn($c) => new AgentComponentPresetRepository($c->get(ISettingsStore::class), $c->get(IClassMap::class)), IContainer::SHARED | IContainer::NOOVERWRITE)
+			->set(IAgentComponentPresetRepository::class, fn($c) => new AgentComponentPresetRepository($c->get(ISettingsStore::class), $c->get(IClassMap::class), $c->get(FixedSettingsDefinitionAvailability::class)), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(IAgentComponentPresetCatalog::class, fn($c) => new AgentComponentPresetCatalog(
 				$c->get(IAgentComponentPresetRepository::class),
 				$c->get(IClassMap::class)
@@ -347,13 +364,15 @@ class MissionBayPlugin implements IPlugin, ICheck {
 			->set(IAgentConfigurationService::class, fn($c) => new AgentConfigurationService(
 				$c->get(ISettingsStore::class),
 				$c->get(IClassMap::class),
+				$c->get(FixedSettingsDefinitionAvailability::class),
 				$c->has(IManagedFileStorageService::class)
 					? $c->get(IManagedFileStorageService::class) : null,
 				$c->get(\Base3\ClientStack\FileManager\FileUploadService::class)
 			), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(AgentOrchestratorProfileRepository::class, fn($c) => new AgentOrchestratorProfileRepository(
 				$c->get(ISettingsStore::class),
-				$c->get(IClassMap::class)
+				$c->get(IClassMap::class),
+				$c->get(FixedSettingsDefinitionAvailability::class)
 			), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(AgentToolProfileResolver::class, fn($c) => new AgentToolProfileResolver(
 				$c->get(ISettingsStore::class),
@@ -416,9 +435,10 @@ class MissionBayPlugin implements IPlugin, ICheck {
 				$c->get(IAgentMemoryRoleResolver::class)
 			), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(ConfiguredAiModelConfigurationProvider::class, fn($c) => new ConfiguredAiModelConfigurationProvider(
-				$c->get(ISettingsStore::class),
+				$c->get(IServiceConfigurationService::class),
 				$c->get(IAgentConfigValueResolver::class),
-				$c->get(IClassMap::class)
+				$c->get(IClassMap::class),
+				$c->get(IConnectionConfigurationService::class)
 			), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(IAiModelConfigurationProvider::class, fn($c) => $c->get(ConfiguredAiModelConfigurationProvider::class), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(IRealtimeSpeechToTextSessionService::class, fn($c) => new ConfiguredRealtimeSpeechToTextSessionService(

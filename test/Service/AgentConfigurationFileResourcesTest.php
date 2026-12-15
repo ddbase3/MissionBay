@@ -43,7 +43,7 @@ final class AgentConfigurationFileResourcesTest extends TestCase {
 		$classmap = $this->createMock(IClassMap::class);
 		$classmap->method('getInstancesByInterface')->willReturn([]);
 
-		(new AgentConfigurationService($settings, $classmap, $storage))->deleteAgent($id);
+		(new AgentConfigurationService($settings, $classmap, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability(), $storage))->deleteAgent($id);
 		self::assertSame(['delete-storage', 'remove-settings'], $events);
 	}
 
@@ -62,7 +62,7 @@ final class AgentConfigurationFileResourcesTest extends TestCase {
 		$settings->expects(self::once())->method('remove')->with('agent', $id);
 		$classmap = $this->createMock(IClassMap::class);
 		$classmap->method('getInstancesByInterface')->willReturn([]);
-		(new AgentConfigurationService($settings, $classmap, $storage, $uploads))->deleteAgent($id);
+		(new AgentConfigurationService($settings, $classmap, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability(), $storage, $uploads))->deleteAgent($id);
 
 		$this->expectException(\InvalidArgumentException::class);
 		$this->expectExceptionMessage('Upload session was not found.');
@@ -82,7 +82,7 @@ final class AgentConfigurationFileResourcesTest extends TestCase {
 
 		$this->expectException(RuntimeException::class);
 		$this->expectExceptionMessage('Provider cleanup failed');
-		(new AgentConfigurationService($settings, $classmap, $storage))->deleteAgent($id);
+		(new AgentConfigurationService($settings, $classmap, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability(), $storage))->deleteAgent($id);
 	}
 
 	public function testFixedAgentCannotBeDeletedOrHaveItsFilesRemoved(): void {
@@ -97,6 +97,6 @@ final class AgentConfigurationFileResourcesTest extends TestCase {
 		$storage->expects(self::never())->method('delete');
 
 		$this->expectException(LogicException::class);
-		(new AgentConfigurationService($settings, $classmap, $storage))->deleteAgent('fixed-agent');
+		(new AgentConfigurationService($settings, $classmap, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability(), $storage))->deleteAgent('fixed-agent');
 	}
 }

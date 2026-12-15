@@ -84,9 +84,50 @@ def backend(data, cache):
 		result=api('export','en',data,cache,tab,filtered)
 		assert result['status']==200 and [row['id'] for row in json.loads(result['body'])['rows']]==[f'row-{i:03d}' for i in reversed(range(1,121,2))],(tab,result)
 		result=api('export','en',data,cache,tab,dict(filtered,scope='all',exporter='csvreportexporter'))
-		assert result['status']==200 and len(list(csv.DictReader(io.StringIO(result['body']))))==121,(tab,result)
+		assert result['status']==200 and len(list(csv.DictReader(io.StringIO(result['body']))))==(124 if tab=='connections' else 122 if tab=='vectorstore' else 121),(tab,result)
 		print('Backend:',tab,'PASS',flush=True)
 	assert (data / 'cnf/settings.json').read_bytes()==before
+	# Fixed rows are effective catalog entries, not seeded records.
+	def connection_action(payload):
+		return json.loads(api('json','en',data,cache,'connections',payload)['body'])
+	fixed = connection_action({'action':'list','filters':{'fixed':'1'},'sort':'name'})['data']['connections']
+	assert [row['id'] for row in fixed]==['base3_qdrant_connection','mistral_connection','openai_connection']
+	assert all(row['fixed'] and row['editable'] and not row['enabled'] and not row['authSecretConfigured'] for row in fixed)
+	assert connection_action({'action':'list','filters':{'fixed':'0'}})['data']['total']==121
+	assert connection_action({'action':'list','sort':'fixed','direction':'desc'})['data']['connections'][0]['fixed']
+	assert connection_action({'action':'remove','id':'openai_connection'})['status']=='error'
+	fixed_save = {'action':'save','creating':True,'id':'openai_connection','name':'OpenAI','driver':'http','type':'http','baseUrl':'https://api.openai.com','authType':'bearer','authHeaderName':'Authorization','secretConfig':json.dumps({'mode':'fixed','value':SECRET}),'timeoutSeconds':60,'scope':'global','enabled':True,'options':'{}'}
+	assert connection_action(fixed_save)['status']=='error'
+	assert connection_action(dict(fixed_save,creating=False,name='Renamed'))['status']=='error'
+	assert (data / 'cnf/settings.json').read_bytes()==before
+	result = connection_action(dict(fixed_save,creating=False))
+	assert result['status']=='ok' and SECRET not in json.dumps(result)
+	assert connection_action({'action':'list','filters':{'fixed':'1'},'search':'OpenAI'})['data']['connections'][0]['authSecretConfigured']
+	assert connection_action({'action':'remove','id':'openai_connection'})['status']=='error'
+	(data / 'cnf/settings.json').write_bytes(before)
+	def vector_action(payload):
+		return json.loads(api('json','en',data,cache,'vectorstore',payload)['body'])
+	fixed_vectors = vector_action({'action':'list','page':1,'filters':{'fixed':'1'}})['data']['vectorstores']
+	assert len(fixed_vectors)==1
+	v=fixed_vectors[0]
+	assert v['id']=='base3_qdrant_vectorstore' and v['fixed'] and v['editable'] and v['enabled'] and not v['connectionEnabled']
+	assert v['connection']=='base3_qdrant_connection' and v['options']=={'createPayloadIndexes':True,'timeoutSeconds':90,'connectTimeoutSeconds':20}
+	assert vector_action({'action':'list','page':1,'filters':{'status':'connection_off'}})['data']['total']==1
+	assert vector_action({'action':'remove','id':v['id']})['status']=='error'
+	fixed_vector_save={'action':'save','creating':True,'id':v['id'],'name':v['name'],'connection':v['connection'],'driver':v['driver'],'model':v['model'],'enabled':True,'options':'{}','createPayloadIndexes':'1','timeoutSeconds':'90','connectTimeoutSeconds':'20'}
+	assert vector_action(fixed_vector_save)['status']=='error'
+	assert vector_action(dict(fixed_vector_save,creating=False,name='Renamed'))['status']=='error'
+	assert (data / 'cnf/settings.json').read_bytes()==before
+	assert vector_action(dict(fixed_vector_save,creating=False))['status']=='ok'
+	assert vector_action({'action':'list','page':1,'filters':{'status':'connection_off'}})['data']['total']==1
+	fixed_qdrant_save=dict(fixed_save,creating=False,id='base3_qdrant_connection',name='BASE3 Qdrant',baseUrl='https://qdrant.base3.de',authType='api-key',authHeaderName='X-API-Key')
+	assert connection_action(fixed_qdrant_save)['status']=='ok'
+	assert vector_action({'action':'list','page':1,'filters':{'fixed':'1'}})['data']['vectorstores'][0]['connectionEnabled']
+	assert connection_action(dict(fixed_qdrant_save,enabled=False))['status']=='ok'
+	v=vector_action({'action':'list','page':1,'filters':{'fixed':'1'}})['data']['vectorstores'][0]
+	assert v['enabled'] and not v['connectionEnabled']
+	assert json.loads((data / 'cnf/settings.json').read_text())['service-vectorstore'][v['id']]['enabled'] is True
+	(data / 'cnf/settings.json').write_bytes(before)
 	settings['service-vectorsearch']['row-000']['options']={'unknown':'cannot verify schema'}
 	(data / 'cnf/settings.json').write_text(json.dumps(settings))
 	assert api('export','en',data,cache,'vectorsearch',request('selected',['options'],selectedRowIds=['row-000']))['status']==400
@@ -158,6 +199,7 @@ def run_round(browser,index,lang,width,dev,reverse,initial_ajax,count,data,cache
 			expect(panel).to_have_attribute('data-base3-tab-target',tab)
 			expect(page.locator('[data-base3-tab-control]')).to_have_attribute('aria-busy','false')
 		for tab in TABS:
+			row_count = count + (3 if tab == 'connections' else 1 if tab == 'vectorstore' else 0)
 			switch(tab)
 			root=panel.locator('.service-config-admin, .connection-config-admin')
 			try:expect(root.locator('.mg-table')).to_be_visible()
@@ -165,7 +207,7 @@ def run_round(browser,index,lang,width,dev,reverse,initial_ajax,count,data,cache
 				print('INITIALIZATION',tab,root.inner_text(),errors,requests[-3:],flush=True)
 				raise
 			rows=root.locator('tbody tr.mg-row')
-			expect(rows).to_have_count(min(count,50))
+			expect(rows).to_have_count(min(row_count,50))
 			assert root.locator('.mg-layout-root > .mg-zone').evaluate_all('(zones)=>zones.map(z=>z.dataset.zone)')==['toolbar','filters','footerInfo']
 			check_vertical_grid_spacing(root)
 			frame=root.locator('.mg-bulk-actions')
@@ -182,13 +224,13 @@ def run_round(browser,index,lang,width,dev,reverse,initial_ajax,count,data,cache
 			expect(menu.locator('.mg-header-menu-title')).to_have_count(0)
 			expect(menu.locator('.mg-header-menu-section-title').first).to_be_visible()
 			trigger.click()
-			if count:
+			if row_count:
 				assert rows.first.locator('td').nth(1).locator('.mg-cell-label svg').count()==1
 				rows.first.locator('.mg-selection-toggle input').check()
-				if count>1: rows.nth(1).locator('.mg-selection-toggle input').check()
+				if row_count>1: rows.nth(1).locator('.mg-selection-toggle input').check()
 				header_checkbox=root.locator('thead .mg-selection-toggle input')
-				expect(header_checkbox).to_have_attribute('aria-checked','true' if count<=2 else 'mixed')
-				assert header_checkbox.evaluate('e=>e.indeterminate')==(count>2)
+				expect(header_checkbox).to_have_attribute('aria-checked','true' if row_count<=2 else 'mixed')
+				assert header_checkbox.evaluate('e=>e.indeterminate')==(row_count>2)
 				copy=frame.get_by_role('button',name=text['copy_selected_entries'],exact=True)
 				expect(copy).to_be_enabled()
 				assert copy.evaluate('e=>getComputedStyle(e).color')==root.get_by_role('button',name=text['reload'],exact=True).evaluate('e=>getComputedStyle(e).color')
@@ -200,7 +242,7 @@ def run_round(browser,index,lang,width,dev,reverse,initial_ajax,count,data,cache
 				assert confirm.locator('svg').count()==1
 				assert page.evaluate('window.copiedRecords.length')==before+1
 				clipboard=json.loads(page.evaluate('window.copiedRecords.at(-1)'))
-				assert len(clipboard)==min(count,2) and all(SECRET not in json.dumps(row) for row in clipboard)
+				assert len(clipboard)==min(row_count,2) and all(SECRET not in json.dumps(row) for row in clipboard)
 				# The selection survives a filter that hides all selected rows.
 				search=root.locator('input[type=search]');search.fill('no-matching-record')
 				expect(rows).to_have_count(0)
@@ -225,10 +267,12 @@ def run_round(browser,index,lang,width,dev,reverse,initial_ajax,count,data,cache
 				rows.first.locator('.mg-row-actions-trigger').click()
 				separator=page.locator('.mg-row-actions-list:visible .mg-menu-section-divider[role=separator]')
 				expect(separator).to_have_count(1)
+				if tab in ['connections', 'vectorstore']:
+					expect(page.locator('.mg-row-action-button:visible').filter(has_text=text['delete_connection' if tab=='connections' else 'delete_vector_store'])).to_have_count(0)
 				assert separator.bounding_box()['height']==1
 				page.locator('.mg-row-action-button:visible').filter(has_text=text['copy_to_clipboard']).click()
 				page.wait_for_function(f'window.copiedRecords.length === {before+2}')
-				assert json.loads(page.evaluate('window.copiedRecords.at(-1)'))['id']=='row-000'
+				assert json.loads(page.evaluate('window.copiedRecords.at(-1)'))['id']==('base3_qdrant_connection' if tab=='connections' else 'base3_qdrant_vectorstore' if tab=='vectorstore' else 'row-000')
 			export.click();popup=page.locator('.mg-export-menu:visible')
 			popup.locator('.mg-export-tab').filter(has_text=text['export_tab_format']).click();popup.get_by_text('CSV',exact=True).click()
 			popup.locator('.mg-export-tab').filter(has_text=text['export_tab_data']).click();popup.get_by_text(text['export_scope_all'],exact=True).click()
@@ -236,12 +280,12 @@ def run_round(browser,index,lang,width,dev,reverse,initial_ajax,count,data,cache
 			fields=popup.locator('.mg-export-field-list input')
 			for i in range(1,fields.count()):fields.nth(i).uncheck()
 			with page.expect_download() as downloaded:popup.locator('.mg-export-run-button').click()
-			assert len(list(csv.DictReader(io.StringIO(Path(downloaded.value.path()).read_text()))))==count
+			assert len(list(csv.DictReader(io.StringIO(Path(downloaded.value.path()).read_text()))))==row_count
 			if popup.is_visible():export.click()
 			if screens and index==1 and tab in ['llms','connections']: page.screenshot(path=str(screens/f'{index:02}-{tab}.png'))
 			# Keep existing reload and re-entry, with no inherited selection from another tab.
 			root.get_by_role('button',name=text['reload'],exact=True).click()
-			expect(rows).to_have_count(min(count,50))
+			expect(rows).to_have_count(min(row_count,50))
 			assert not errors,errors
 			print(f'Round {index} {lang} {width} {tab} PASS',flush=True)
 		switch('other')

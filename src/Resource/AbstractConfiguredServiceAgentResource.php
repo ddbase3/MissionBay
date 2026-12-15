@@ -17,9 +17,8 @@
 
 namespace Base3\MissionBay\Resource;
 
-use Base3\CoreFoundation\Settings\Api\ISettingsStore;
 use Base3\MissionBay\Api\IAgentConfigValueResolver;
-use Base3\MissionBay\Service\ServiceConfig;
+use Base3\MissionBay\Service\ConfiguredServiceRuntimeResolver;
 
 abstract class AbstractConfiguredServiceAgentResource extends AbstractAgentResource {
 
@@ -37,7 +36,6 @@ abstract class AbstractConfiguredServiceAgentResource extends AbstractAgentResou
 
 	public function __construct(
 		protected readonly IAgentConfigValueResolver $resolver,
-		protected readonly ISettingsStore $settingsStore,
 		?string $id = null
 	) {
 		parent::__construct($id);
@@ -89,50 +87,14 @@ abstract class AbstractConfiguredServiceAgentResource extends AbstractAgentResou
 	}
 
 	/**
-	 * @return array<int,string>
-	 */
-	protected function listConfiguredServiceIds(string $settingsGroup, string $expectedServiceType): array {
-		$records = $this->settingsStore->getGroup($settingsGroup);
-
-		if(!is_array($records)) {
-			return [];
-		}
-
-		$result = [];
-
-		foreach($records as $id => $settings) {
-			if(!is_string($id) || $id === '' || !is_array($settings)) {
-				continue;
-			}
-
-			$config = ServiceConfig::fromSettings($id, $settings);
-
-			if(!$config->isEnabled() || $config->getServiceType() !== $expectedServiceType) {
-				continue;
-			}
-
-			$serviceId = $this->normalizeKey($config->getId());
-
-			if($serviceId !== '') {
-				$result[$serviceId] = $serviceId;
-			}
-		}
-
-		$result = array_values($result);
-		sort($result);
-
-		return $result;
-	}
-
-	/**
 	 * @return array<string,mixed>
 	 */
-	protected function buildConfiguredServiceSchema(string $settingsGroup, string $serviceType, string $description): array {
+	protected function buildConfiguredServiceSchema(ConfiguredServiceRuntimeResolver $runtimeResolver, string $settingsGroup, string $serviceType, string $description): array {
 		$service = [
 			'type' => 'string',
 			'description' => $description
 		];
-		$serviceIds = $this->listConfiguredServiceIds($settingsGroup, $serviceType);
+		$serviceIds = $runtimeResolver->listServiceIds($settingsGroup, $serviceType);
 
 		if($serviceIds !== []) {
 			$service['enum'] = $serviceIds;

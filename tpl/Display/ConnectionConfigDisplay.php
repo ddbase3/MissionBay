@@ -306,7 +306,7 @@ $json = static function ($value): string {
 		return config;
 	}
 	function openEditor(record = null) {
-		if (pending || !metadata) return;
+		if (pending || !metadata || record?.editable === false) return;
 		editRecord = record;
 		form.reset();
 		const drivers = metadata.drivers;
@@ -322,6 +322,7 @@ $json = static function ($value): string {
 		field('id').readOnly = Boolean(record);
 		form.querySelector('[data-id-hint]').textContent = text(record ? 'connection_id_fixed_hint' : 'connection_id_hint');
 		field('name').value = record?.name || '';
+		field('name').readOnly = record?.fixed === true;
 		field('type').value = record?.type || driver?.type || defaults.type || '';
 		field('baseUrl').value = record?.baseUrl ?? defaults.baseUrl ?? '';
 		field('baseUrl').required = field('type').value === 'http';
@@ -363,7 +364,7 @@ $json = static function ($value): string {
 		} finally { setPending(false); }
 	}
 	function remove(row) {
-		if (pending) return;
+		if (pending || row.fixed === true) return;
 		openDialog(text('delete_connection'), element('p', text('connection_delete_confirm', { id: row.id })), [cancel(), {
 			key: 'delete', label: text('delete_connection'), danger: true,
 			action: () => mutate({ action: 'remove', id: row.id }, 'connection_deleted')
@@ -464,7 +465,8 @@ $json = static function ($value): string {
 				filters: { zone: 'filters', order: 10, stateKey: 'filters', showClearButton: true, clearLabel: gridStrings.clearFilters, fields: [
 					{ key: 'driver', label: text('driver'), type: 'select', options: selectOptions('connection_all_drivers', initialDrivers.map(driver => ({ value: driver.driver, label: driver.label }))) },
 					{ key: 'authType', label: text('auth_type'), type: 'select', options: selectOptions('connection_all_auth_types', authTypes.map(type => ({ value: type, label: type }))) },
-					{ key: 'enabled', label: text('status'), type: 'select', options: selectOptions('all_states', [{ value: '1', label: text('enabled') }, { value: '0', label: text('disabled') }]) }
+					{ key: 'enabled', label: text('status'), type: 'select', options: selectOptions('all_states', [{ value: '1', label: text('enabled') }, { value: '0', label: text('disabled') }]) },
+					{ key: 'fixed', label: text('configuration_origin'), type: 'select', options: selectOptions('configuration_all_origins', [{ value: '1', label: text('configuration_fixed') }, { value: '0', label: text('configuration_custom') }]) }
 				] },
 				columnVisibility: { zone: '' },
 				info: { zone: 'footerInfo', order: 10, displayMode: 'loaded' },
@@ -472,15 +474,15 @@ $json = static function ($value): string {
 				rowActions: {
 					headerMenu: { enabled: true, items: [{ type: 'columnVisibility', label: gridStrings.columns, showReset: true, resetLabel: gridStrings.resetColumns }] },
 					items: [
-						{ key: 'edit', label: text('edit'), onClick: context => openEditor(context.row) },
-						{ key: 'delete', label: text('delete_connection'), onClick: context => remove(context.row) },
+						{ key: 'edit', label: text('edit'), isVisible: context => context.row.editable !== false, onClick: context => openEditor(context.row) },
+						{ key: 'delete', label: text('delete_connection'), isVisible: context => context.row.fixed !== true, onClick: context => remove(context.row) },
 						copyProviderAction
 					]
 				},
 				infiniteScroll: { threshold: 180, pageSize: 50, containerSelector: '.mg-table-scroll' }
 			},
 			columns: [
-				{ key: 'name', label: text('connection'), width: 210, headerMenu: sortOptions([['name', 'name'], ['id', 'id']]), render(value, row) { return cell(gridModule.createCellLabel(value, { icon: 'link-45deg' }), row.id); } },
+				{ key: 'name', label: text('connection'), width: 210, headerMenu: sortOptions([['name', 'name'], ['id', 'id'], ['fixed', 'configuration_origin']]), render(value, row) { return cell(gridModule.createCellLabel(value, { icon: 'link-45deg' }), row.id + (row.fixed === true ? ' · ' + text(row.editable ? 'configuration_fixed_editable' : 'configuration_fixed_readonly') : '')); } },
 				{ key: 'driverLabel', label: text('driver'), width: 130, headerMenu: sortOptions([['driverLabel', 'driver'], ['type', 'type']]), render(value, row) { return cell(gridModule.createCellPills([value]), row.type); } },
 				{ key: 'baseUrl', label: text('base_url'), width: 250 },
 				{ key: 'authType', label: text('auth'), width: 155, headerMenu: sortOptions([['authType', 'auth_type'], ['authHeaderName', 'auth_header_name']]), render(value, row) { return cell(gridModule.createCellPills([value]), row.authHeaderName); } },

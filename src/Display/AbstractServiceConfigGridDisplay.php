@@ -17,13 +17,14 @@
 
 namespace Base3\MissionBay\Display;
 
+use Base3\AssistantFoundation\Api\IConnectionConfigurationService;
 use Base3\CoreFoundation\Api\IAssetResolver;
 use Base3\CoreFoundation\Api\IClassMap;
 use Base3\CoreFoundation\Api\IMvcView;
 use Base3\CoreFoundation\Api\IRequest;
 use Base3\CoreFoundation\Authorization\Api\IAuthorizationService;
 use Base3\CoreFoundation\LinkTarget\Api\ILinkTargetService;
-use Base3\CoreFoundation\Settings\Api\ISettingsStore;
+use Base3\AssistantFoundation\Api\IServiceConfigurationService;
 use Base3\CoreFoundation\Translation\Api\ITranslation;
 use Base3\MissionBay\Service\ConfigurationRecordExport;
 use Base3\MissionBay\Service\ServiceConfig;
@@ -37,13 +38,20 @@ abstract class AbstractServiceConfigGridDisplay extends AbstractServiceConfigDis
 		IMvcView $view,
 		IRequest $request,
 		ILinkTargetService $linkTargetService,
-		ISettingsStore $settingsStore,
+		IServiceConfigurationService $services,
 		IClassMap $classMap,
 		IAuthorizationService $settingsAuthorization,
 		private readonly IAssetResolver $assetResolver,
-		private readonly ITranslation $translation
+		private readonly ITranslation $translation,
+		IConnectionConfigurationService $connections
 	) {
-		parent::__construct($view, $request, $linkTargetService, $settingsStore, $classMap, $settingsAuthorization);
+		parent::__construct($view, $request, $linkTargetService, $services, $classMap, $settingsAuthorization, $connections);
+	}
+
+	protected function serviceErrorMessage(\Throwable $error): string {
+		return in_array($error->getMessage(), ['service_id_conflict', 'configuration_fixed_readonly'], true)
+			? $this->translation->translate('Administration', 'missionbay_admin', $error->getMessage())
+			: 'Exception: ' . $error->getMessage();
 	}
 
 	protected function handleHtml(): string {

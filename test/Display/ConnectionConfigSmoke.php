@@ -43,11 +43,11 @@ $classMap = new ConnectionConfigTestClassMap([
 ]);
 $values = new ConfigValueResolver($classMap);
 $store = new ResolverTestSettingsStore([]);
-$runtime = new ConfiguredServiceRuntimeResolver($store, $classMap, new AgentConfigValueResolver($values));
+$runtime = new ConfiguredServiceRuntimeResolver(\Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($store, new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $classMap, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $classMap, new AgentConfigValueResolver($values), new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $classMap, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()));
 $authorization = new AgentAdminHitlAuthorization();
 $authorization->decision = AuthorizationDecision::allow();
 $request = new AgentAdminHitlRequest();
-$display = new ConnectionConfigDisplay(new MvcView(new SingleLang($configuration)), $request, new StandardLinkTargetService(), $store, new AssetResolver(), $classMap, new AgentAdminHitlTranslation(), $values, $authorization);
+$display = new ConnectionConfigDisplay(new MvcView(new SingleLang($configuration)), $request, new StandardLinkTargetService(), new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $classMap, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()), new AssetResolver(), $classMap, new AgentAdminHitlTranslation(), $values, $authorization);
 $call = static function(array $payload, string $method = 'POST', string $header = 'XMLHttpRequest', string $fetchSite = 'same-origin') use ($request, $display): array {
 	$_SERVER['REQUEST_METHOD'] = $method;
 	$_SERVER['HTTP_X_REQUESTED_WITH'] = $header;

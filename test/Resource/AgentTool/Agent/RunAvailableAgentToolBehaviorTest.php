@@ -341,7 +341,7 @@ final class RunAvailableAgentToolBehaviorTest extends TestCase {
 		$execution ??= $this->createStub(IAgentExecutionService::class);
 		$classMap = $this->createStub(IClassMap::class);
 		$classMap->method('getInstancesByInterface')->willReturn([]);
-		return new RunAvailableAgentTool($resolver, new AgentConfigurationService($settings, $classMap), $execution, 'catalog-test');
+		return new RunAvailableAgentTool($resolver, new AgentConfigurationService($settings, $classMap, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()), $execution, 'catalog-test');
 	}
 
 	private function executionResult(array $output): IAgentExecutionService {

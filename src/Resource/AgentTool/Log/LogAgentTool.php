@@ -19,7 +19,6 @@ namespace Base3\MissionBay\Resource\AgentTool\Log;
 
 use Base3\CoreFoundation\Api\ISchemaProvider;
 use Base3\CoreFoundation\Logger\Api\ILogger;
-use Base3\CoreFoundation\Settings\Api\ISettingsStore;
 use InvalidArgumentException;
 use Base3\MissionBay\Api\IAgentConfigValueResolver;
 use Base3\AssistantFoundation\Api\IAgentContext;
@@ -56,11 +55,10 @@ class LogAgentTool extends AbstractConfiguredServiceAgentResource implements IAg
 
 	public function __construct(
 		IAgentConfigValueResolver $resolver,
-		ISettingsStore $settingsStore,
 		private readonly ILogger $logger,
 		?string $id = null
 	) {
-		parent::__construct($resolver, $settingsStore, $id);
+		parent::__construct($resolver, $id);
 	}
 
 	public static function getName(): string {

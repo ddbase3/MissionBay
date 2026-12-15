@@ -69,7 +69,7 @@ $vectorSearchDefinition = new class implements IServiceDriverDefinition {
 	public function getConfigSchema(): array { return ['type' => 'object', 'properties' => ['collection' => ['type' => 'string', 'required' => true]]]; }
 	public function getDefaultConfig(): array { return ['model' => 'qdrant', 'options' => ['collection' => 'courses']]; }
 };
-$runtime = new ConfiguredServiceRuntimeResolver($store, $map, new AgentConfigValueResolver(new ConfigValueResolver($map)));
+$runtime = new ConfiguredServiceRuntimeResolver(\Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($store, new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $map, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $map, new AgentConfigValueResolver(new ConfigValueResolver($map)), new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $map, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()));
 $logger = new MaterializerNullLogger();
 $map->tester = new ConfiguredServiceTestService($runtime, $logger);
 $authorization = new AgentAdminHitlAuthorization();
@@ -80,9 +80,9 @@ $links = new StandardLinkTargetService();
 $assets = new AssetResolver();
 $translation = new AgentAdminHitlTranslation();
 $displays = [
-	'parser' => new ParserServiceConfigDisplay($view, $request, $links, $store, $map, new ConfiguredParserServiceResolver($runtime), new ParserServiceTestService($logger), $authorization, $assets, $translation),
-	'vectorstore' => new VectorStoreConfigDisplay($view, $request, $links, $store, $map, $authorization, $assets, $translation),
-	'vectorsearch' => new VectorSearchConfigDisplay($view, $request, $links, $store, $map, $authorization, $assets, $translation)
+	'parser' => new ParserServiceConfigDisplay($view, $request, $links, \Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($store, new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $map, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $map, new ConfiguredParserServiceResolver($runtime), new ParserServiceTestService($logger), $authorization, $assets, $translation, new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $map, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())),
+	'vectorstore' => new VectorStoreConfigDisplay($view, $request, $links, \Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($store, new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $map, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $map, $authorization, $assets, $translation, new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $map, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())),
+	'vectorsearch' => new VectorSearchConfigDisplay($view, $request, $links, \Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($store, new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $map, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $map, $authorization, $assets, $translation, new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $map, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()))
 ];
 $call = static function (string $type, array $payload, string $method = 'POST', string $header = 'XMLHttpRequest', string $site = 'same-origin') use ($request, $displays): array {
 	$_GET = $method === 'GET' ? $payload : [];

@@ -171,6 +171,11 @@ final class AgentComponentPresetFlowExpander implements IAgentComponentPresetFlo
 					continue;
 				}
 
+				if($this->presetRepository->hasPreset($targetId)) {
+					$warnings[] = 'Component preset not found: ' . $targetId;
+					continue;
+				}
+
 				$targetIds[] = $targetId;
 			}
 

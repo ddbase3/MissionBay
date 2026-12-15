@@ -111,6 +111,6 @@ final class LogAgentToolTest extends TestCase {
 		$logger->method('logLevel')->willReturnCallback(static function(string $level, string|\Stringable $message, array $context) use (&$records): void {
 			$records[] = [$level, (string)$message, $context];
 		});
-		return new LogAgentTool($resolver, $settings, $logger, 'audit-tool');
+		return new LogAgentTool($resolver, $logger, 'audit-tool');
 	}
 }

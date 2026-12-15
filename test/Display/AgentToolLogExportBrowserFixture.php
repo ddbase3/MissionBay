@@ -78,7 +78,8 @@ $assets = new AssetResolver();
 $links = new StandardLinkTargetService();
 $database = new ToolLogFixtureDatabase($input);
 $display = new AgentToolLogAdminDisplay($request, $view, $assets, $database, $classMap, $links, $authorization, $translation);
-$llm = new LlmConfigDisplay($view, $request, $links, new JsonSettingsStore($configuration), $classMap, $authorization, $assets, $translation);
+$store = new JsonSettingsStore($configuration);
+$llm = new LlmConfigDisplay($view, $request, $links, \Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($store, new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $classMap, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()), $classMap), $classMap, $authorization, $assets, $translation, new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $classMap, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()));
 
 if (in_array($operation, ['json', 'llm-json'], true)) {
 	$request->body = $input['payload'];

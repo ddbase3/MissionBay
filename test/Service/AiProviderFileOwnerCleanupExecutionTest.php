@@ -156,8 +156,8 @@ final class AiProviderFileOwnerCleanupExecutionTest extends TestCase {
 		$classMap->method('instantiate')->willReturn($model);
 		return new AiProviderFileOwnerCleanupService(
 			$repository,
-			new ConfiguredServiceRuntimeResolver($settings, $classMap, $this->createStub(IAgentConfigValueResolver::class)),
-			$settings
+			new ConfiguredServiceRuntimeResolver(\Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($settings, new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $classMap, $this->createStub(IAgentConfigValueResolver::class), new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())),
+			\Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($settings, new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()))
 		);
 	}
 

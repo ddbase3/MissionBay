@@ -38,7 +38,7 @@ final class RunConfiguredAgentToolBehaviorCoverageTest extends TestCase {
 	): RunConfiguredAgentTool {
 		$classMap = $this->createStub(IClassMap::class);
 		$classMap->method('getInstancesByInterface')->willReturn([]);
-		$tool = new RunConfiguredAgentTool(new RunConfiguredAgentTestConfigResolver(), new AgentConfigurationService($settings, $classMap), $execution, 'subagent_fixture');
+		$tool = new RunConfiguredAgentTool(new RunConfiguredAgentTestConfigResolver(), new AgentConfigurationService($settings, $classMap, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()), $execution, 'subagent_fixture');
 		$tool->setConfig($config);
 		return $tool;
 	}

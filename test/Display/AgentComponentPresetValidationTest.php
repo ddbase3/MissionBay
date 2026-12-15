@@ -150,7 +150,7 @@ final class AgentComponentPresetValidationTest extends TestCase {
 			]
 		]));
 
-		$reflection->getProperty('presetRepository')->setValue($display, new \Base3\MissionBay\Service\AgentComponentPresetRepository($settingsProperty->getValue($display), new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([])));
+		$reflection->getProperty('presetRepository')->setValue($display, new \Base3\MissionBay\Service\AgentComponentPresetRepository($settingsProperty->getValue($display), new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()));
 
 		$optionsProperty = $reflection->getProperty('resourceOptionsCache');
 		$optionsProperty->setAccessible(true);

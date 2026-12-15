@@ -51,7 +51,7 @@ $settings = new ConversationSettingsStoreDouble([
 	'service-vectorstore' => ['vector' => ['serviceType' => 'vectorstore', 'connection' => 'conn', 'driver' => 'qdrant-vectorstore', 'model' => 'qdrant', 'enabled' => true]]
 ]);
 $resolver = new ConversationConfigValueResolverDouble();
-$runtime = new ConfiguredServiceRuntimeResolver($settings, $map, $resolver);
+$runtime = new ConfiguredServiceRuntimeResolver(\Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($settings, new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, $map, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $map, $resolver, new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, $map, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()));
 $repository = new RetrievalCollectionConfigRepository($settings, $runtime, $map);
 $map->definition = new DefaultRetrievalCollectionDefinition($repository);
 $definition = new RetrievalCollectionDefinition($repository, $map);

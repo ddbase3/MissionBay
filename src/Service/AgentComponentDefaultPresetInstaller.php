@@ -39,8 +39,9 @@ class AgentComponentDefaultPresetInstaller implements IAgentComponentPresetInsta
 		$skipped = [];
 
 		foreach ($this->getDefaultPresets() as $id => $preset) {
-			if (($this->presetRepository->getPreset($id)['fixed'] ?? false) === true
-				|| (!$overwrite && $this->presetRepository->hasPreset($id))) {
+			$existing = $this->presetRepository->getPreset($id);
+			if (($existing['fixed'] ?? false) === true
+				|| (($existing === [] || !$overwrite) && $this->presetRepository->hasPreset($id))) {
 				$skipped[] = $id;
 				continue;
 			}

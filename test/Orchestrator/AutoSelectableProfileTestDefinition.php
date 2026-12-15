@@ -17,9 +17,10 @@
 
 namespace Base3\MissionBay\Test\Orchestrator;
 
+use Base3\CoreFoundation\Settings\Base\AbstractFixedSettingsDefinition;
 use Base3\AssistantFoundation\Api\IAutoSelectableAgentOrchestratorProfile;
 
-final class AutoSelectableProfileTestDefinition implements IAutoSelectableAgentOrchestratorProfile {
+final class AutoSelectableProfileTestDefinition extends AbstractFixedSettingsDefinition implements IAutoSelectableAgentOrchestratorProfile {
 
 	public int $checks = 0;
 

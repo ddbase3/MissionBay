@@ -20,7 +20,6 @@ namespace Base3\MissionBay\Resource\ImageModel\Configured;
 use Base3\MissionBay\Resource\AbstractConfiguredServiceAgentResource;
 use Base3\AssistantFoundation\Api\IImageGenerationModel;
 use Base3\AssistantFoundation\Dto\AiImageResult;
-use Base3\CoreFoundation\Settings\Api\ISettingsStore;
 use Base3\MissionBay\Api\IAgentConfigValueResolver;
 use Base3\MissionBay\Service\ConfiguredServiceRuntimeResolver;
 use RuntimeException;
@@ -41,11 +40,10 @@ class ConfiguredImageModelAgentResource extends AbstractConfiguredServiceAgentRe
 
 	public function __construct(
 		IAgentConfigValueResolver $resolver,
-		ISettingsStore $settingsStore,
 		private readonly ConfiguredServiceRuntimeResolver $runtimeResolver,
 		?string $id = null
 	) {
-		parent::__construct($resolver, $settingsStore, $id);
+		parent::__construct($resolver, $id);
 	}
 
 	public static function getName(): string {

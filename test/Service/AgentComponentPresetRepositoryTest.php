@@ -87,6 +87,6 @@ final class AgentComponentPresetRepositoryTest extends TestCase {
 			unset($records[$id]);
 		});
 		$settings->method('save')->willReturnCallback(static function() use (&$calls): void { $calls[] = ['save']; });
-		return new AgentComponentPresetRepository($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]));
+		return new AgentComponentPresetRepository($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability());
 	}
 }

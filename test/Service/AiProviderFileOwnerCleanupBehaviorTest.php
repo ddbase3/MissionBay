@@ -84,8 +84,8 @@ final class AiProviderFileOwnerCleanupBehaviorTest extends TestCase {
 
 	private function service(AiProviderFileReferenceStateRepository $repo, ISettingsStore $settings): AiProviderFileOwnerCleanupService {
 		return new AiProviderFileOwnerCleanupService($repo,
-			new ConfiguredServiceRuntimeResolver($settings, $this->createStub(IClassMap::class), $this->createStub(IAgentConfigValueResolver::class)),
-			$settings);
+			new ConfiguredServiceRuntimeResolver(\Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($settings, new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $this->createStub(IClassMap::class), $this->createStub(IAgentConfigValueResolver::class), new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())),
+			\Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($settings, new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())));
 	}
 
 	/** @param array<string,mixed> $values */

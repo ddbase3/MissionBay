@@ -35,7 +35,7 @@ final class ConfiguredAiModelConfigurationProviderTest extends TestCase {
 			'a' => ['serviceType' => 'llm', 'name' => 'Alpha', 'driver' => 'openai', 'model' => 'test', 'enabled' => false],
 			'c' => ['serviceType' => 'search', 'name' => 'Search']
 		]);
-		$provider = new ConfiguredAiModelConfigurationProvider($settings, $this->createStub(IAgentConfigValueResolver::class), $this->createStub(IClassMap::class));
+		$provider = new ConfiguredAiModelConfigurationProvider(\Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($settings, new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $this->createStub(IAgentConfigValueResolver::class), $this->createStub(IClassMap::class), new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()));
 		$this->assertSame(['a', 'b'], array_column($provider->getOptions(), 'id'));
 		$this->assertFalse($provider->getOptions()[0]['enabled']);
 		$this->assertFalse($provider->has('a'));
@@ -58,7 +58,7 @@ final class ConfiguredAiModelConfigurationProviderTest extends TestCase {
 		$driver->method('getDriver')->willReturn('openai');
 		$classes = $this->createStub(IClassMap::class);
 		$classes->method('getInstancesByInterface')->willReturn([$driver]);
-		$provider = new ConfiguredAiModelConfigurationProvider($settings, $resolver, $classes);
+		$provider = new ConfiguredAiModelConfigurationProvider(\Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($settings, new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $resolver, $classes, new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()));
 		$model = $provider->get('test');
 		$this->assertSame('model', $model->getModel());
 		$this->assertSame('https://example.test/v1/chat/completions', $model->getEndpoint());
@@ -69,7 +69,8 @@ final class ConfiguredAiModelConfigurationProviderTest extends TestCase {
 	}
 
 	public function testMissingConfiguredModelIsRejected(): void {
-		$provider = new ConfiguredAiModelConfigurationProvider($this->createStub(ISettingsStore::class), $this->createStub(IAgentConfigValueResolver::class), $this->createStub(IClassMap::class));
+		$settings = $this->createStub(ISettingsStore::class);
+		$provider = new ConfiguredAiModelConfigurationProvider(\Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($settings, new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $this->createStub(IAgentConfigValueResolver::class), $this->createStub(IClassMap::class), new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()));
 		$this->expectException(RuntimeException::class);
 		$provider->get('missing');
 	}

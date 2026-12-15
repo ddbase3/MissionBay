@@ -49,6 +49,6 @@ trait NativeProfileRepositoryTestSupport {
 		}
 		$classMap = $this->createStub(IClassMap::class);
 		$classMap->method('getInstancesByInterface')->willReturn($definitions ?? $this->nativeDefinitions());
-		return new AgentOrchestratorProfileRepository($settings, $classMap);
+		return new AgentOrchestratorProfileRepository($settings, $classMap, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability());
 	}
 }

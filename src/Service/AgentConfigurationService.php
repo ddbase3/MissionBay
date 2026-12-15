@@ -17,6 +17,7 @@
 
 namespace Base3\MissionBay\Service;
 
+use Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability;
 use Base3\AssistantFoundation\Api\IAgentConfigurationService;
 use Base3\AssistantFoundation\Api\IAgentDefinition;
 use Base3\CoreFoundation\Api\IClassMap;
@@ -38,6 +39,7 @@ final class AgentConfigurationService implements IAgentConfigurationService {
 	public function __construct(
 		private readonly ISettingsStore $settingsStore,
 		private readonly IClassMap $classMap,
+		private readonly FixedSettingsDefinitionAvailability $availability,
 		private readonly ?IManagedFileStorageService $managedFileStorage = null,
 		private readonly ?FileUploadService $fileUploadService = null
 	) {}
@@ -49,6 +51,10 @@ final class AgentConfigurationService implements IAgentConfigurationService {
 		}
 
 		foreach ($this->getDefinitions() as $id => $definition) {
+			if (!$this->availability->isAvailable($definition)) {
+				unset($agents[$id]);
+				continue;
+			}
 			if (array_key_exists($id, $agents) && !is_array($agents[$id])) {
 				throw new \UnexpectedValueException('Stored fixed agent configuration is invalid: ' . $id);
 			}
@@ -63,6 +69,7 @@ final class AgentConfigurationService implements IAgentConfigurationService {
 		if ($settingsGroup === self::SETTINGS_GROUP) {
 			$definition = $this->getDefinitions()[$id] ?? null;
 			if ($definition !== null) {
+				if (!$this->availability->isAvailable($definition)) return null;
 				$stored = $this->settingsStore->get($settingsGroup, $id, []);
 				return $this->effectiveSettings($definition, $stored);
 			}
@@ -75,8 +82,11 @@ final class AgentConfigurationService implements IAgentConfigurationService {
 	}
 
 	public function hasAgent(string $id, string $settingsGroup = self::SETTINGS_GROUP): bool {
-		return ($settingsGroup === self::SETTINGS_GROUP && $this->isFixed($id))
-			|| $this->settingsStore->has($settingsGroup, $id);
+		if ($settingsGroup === self::SETTINGS_GROUP) {
+			$definition = $this->getDefinitions()[$id] ?? null;
+			if ($definition !== null) return $this->availability->isAvailable($definition);
+		}
+		return $this->settingsStore->has($settingsGroup, $id);
 	}
 
 	public function isFixed(string $id): bool {
@@ -87,6 +97,9 @@ final class AgentConfigurationService implements IAgentConfigurationService {
 		$this->assertValidId($id);
 		$definition = $this->getDefinitions()[$id] ?? null;
 		if ($definition !== null) {
+			if (!$this->availability->isAvailable($definition)) {
+				throw new LogicException('Fixed agent is excluded by application composition: ' . $id);
+			}
 			if (($settings['label'] ?? null) !== $definition->getLabel()) {
 				throw new InvalidArgumentException('The identity label of a fixed agent cannot be changed: ' . $id);
 			}

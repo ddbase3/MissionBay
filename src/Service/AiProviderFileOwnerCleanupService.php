@@ -19,7 +19,7 @@ namespace Base3\MissionBay\Service;
 
 use Base3\AssistantFoundation\Api\IAiChatModel;
 use Base3\AssistantFoundation\Api\IAiFileCapableChatModel;
-use Base3\CoreFoundation\Settings\Api\ISettingsStore;
+use Base3\AssistantFoundation\Api\IServiceConfigurationService;
 use Base3\ResourceFoundation\Api\IManagedFileStorageService;
 use Base3\ResourceFoundation\Event\ManagedFileStorageDeletingEvent;
 use RuntimeException;
@@ -33,7 +33,7 @@ final class AiProviderFileOwnerCleanupService {
 	public function __construct(
 		private readonly AiProviderFileReferenceStateRepository $referenceState,
 		private readonly ConfiguredServiceRuntimeResolver $runtimeResolver,
-		private readonly ISettingsStore $settingsStore
+		private readonly IServiceConfigurationService $services
 	) {}
 
 	public function handle(ManagedFileStorageDeletingEvent $event): void {
@@ -50,7 +50,7 @@ final class AiProviderFileOwnerCleanupService {
 		foreach($this->referenceState->listRegisteredServiceIds($ownerGroup, $ownerName) as $serviceId) {
 			$serviceIds[$serviceId] = $serviceId;
 		}
-		foreach($this->settingsStore->getGroup(self::LLM_SETTINGS_GROUP) as $serviceId => $settings) {
+		foreach($this->services->getServices(self::LLM_SETTINGS_GROUP) as $serviceId => $settings) {
 			if(is_string($serviceId) && trim($serviceId) !== '' && is_array($settings)) {
 				$serviceIds[$serviceId] = $serviceId;
 			}
@@ -63,7 +63,7 @@ final class AiProviderFileOwnerCleanupService {
 				continue;
 			}
 
-			$settings = $this->settingsStore->get(self::LLM_SETTINGS_GROUP, $serviceId, []);
+			$settings = ($this->services->getService(self::LLM_SETTINGS_GROUP, $serviceId) ?? []);
 			if($settings === []) {
 				throw new RuntimeException(
 					'Cannot delete provider file resources because the configured LLM service no longer exists: ' . $serviceId

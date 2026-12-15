@@ -110,7 +110,7 @@ final class ConfiguredSearchServiceValidationTest extends TestCase {
 		$resolver = $this->createStub(IAgentConfigValueResolver::class);
 		$resolver->method('resolveValue')->willReturnCallback(static fn(mixed $value): mixed => $value);
 		$settings = $this->createStub(ISettingsStore::class);
-		$runtime = new ConfiguredServiceRuntimeResolver($settings, $this->createStub(IClassMap::class), $resolver);
-		return new ConfiguredSearchServiceAgentResource($resolver, $settings, $runtime);
+		$runtime = new ConfiguredServiceRuntimeResolver(\Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($settings, new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $this->createStub(IClassMap::class), $resolver, new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()));
+		return new ConfiguredSearchServiceAgentResource($resolver, $runtime);
 	}
 }

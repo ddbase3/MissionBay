@@ -20,32 +20,33 @@ agent seeder, second registry or migration is necessary.
 ```php
 <?php declare(strict_types=1);
 
-namespace ExamplePlugin\Agent;
+namespace Base3\ExamplePlugin\Agent;
 
 use Base3\AssistantFoundation\Api\IAgentDefinition;
+use Base3\CoreFoundation\Settings\Base\AbstractFixedSettingsDefinition;
 
-final class SupportAgentDefinition implements IAgentDefinition {
+final class SupportAgentDefinition extends AbstractFixedSettingsDefinition implements IAgentDefinition {
 
-    public static function getName(): string {
-        return 'supportagentdefinition';
-    }
+	public static function getName(): string {
+		return 'supportagentdefinition';
+	}
 
-    public function getId(): string {
-        return 'support';
-    }
+	public function getId(): string {
+		return 'support';
+	}
 
-    public function getLabel(): string {
-        return 'Support';
-    }
+	public function getLabel(): string {
+		return 'Support';
+	}
 
-    public function getDefaultSettings(): array {
-        return [
-            'agent_runtime' => 'missionbay',
-            'enabled' => false,
-            'label' => $this->getLabel(),
-            'policy' => ['policy' => 'manualonlyjobpolicy', 'data' => []]
-        ];
-    }
+	public function getDefaultSettings(): array {
+		return [
+			'agent_runtime' => 'missionbay',
+			'enabled' => false,
+			'label' => $this->getLabel(),
+			'policy' => ['policy' => 'manualonlyjobpolicy', 'data' => []]
+		];
+	}
 }
 ```
 
@@ -58,7 +59,7 @@ code-owned identity. They are not overwritten automatically.
 
 ## How it behaves
 
-- A fixed agent appears in the Agents list even if its SettingsStore record
+- An available fixed agent appears in the Agents list even if its SettingsStore record
   has never been saved. No default record is persisted on initialization.
 - Its id and display label are owned by the class. The UI marks it as fixed
   with plain secondary text next to its technical ID, supports the common
@@ -81,6 +82,10 @@ code-owned identity. They are not overwritten automatically.
 - `IAgentExecutionService` receives effective configuration. Identity,
   authorization and conversation-memory rules stay with existing owners.
   A fixed definition does not grant execution rights to any user or service.
+
+## Composition availability
+
+The common base makes existing agents available by default. Project composition can exclude them by exact `getName()` by setting the `fixedSettingsDefinitionOverrides` container parameter to a name-to-boolean map, using the ordinary `IContainer::set()` and `NOOVERWRITE` conventions. `getAgent()` returns null and `hasAgent()` returns false for an excluded identity; `isFixed()` remains true. Save and deletion are rejected and stored settings remain intact. Re-inclusion uses the same saved settings. This is separate from `enabled` and authorization.
 
 ## Consumer integration
 
@@ -109,8 +114,8 @@ Jarvis calls in the deployed application before production rollout.
 ## Verification
 
 ```sh
-php plugin/MissionBay/test/Service/AgentConfigurationServiceSmokeTest.php
-php plugin/Base3XrmWebsite/test/Agent/JarvisAgentApiSmokeTest.php
+php plugin/Base3XrmWebsite/test/Agent/FixedSettingsCompositionSmoke.php
+php plugin/Base3XrmWebsite/test/Agent/JarvisAgentApiSmoke.php
 php plugin/Base3XrmWebsite/test/Service/XrmCredentialServiceSmokeTest.php
 php plugin/Base3XrmWebsite/test/Service/XrmAuthenticationMicroserviceSmokeTest.php
 php plugin/Base3XrmWebsite/test/Service/XrmUsermanagerMicroserviceSmokeTest.php

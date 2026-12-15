@@ -17,11 +17,12 @@
 
 namespace Base3\MissionBay\Orchestrator\Profile;
 
+use Base3\CoreFoundation\Settings\Base\AbstractFixedSettingsDefinition;
 use Base3\AssistantFoundation\Api\IAutoSelectableAgentOrchestratorProfile;
 use Base3\CoreFoundation\Translation\Api\ITranslation;
 use Base3\MissionBay\Dto\Orchestrator\AgentModelDecisionConfig;
 
-final class ProgramToolLoopOrchestratorProfile implements IAutoSelectableAgentOrchestratorProfile {
+final class ProgramToolLoopOrchestratorProfile extends AbstractFixedSettingsDefinition implements IAutoSelectableAgentOrchestratorProfile {
 
 	public function __construct(private readonly ITranslation $translation) {}
 

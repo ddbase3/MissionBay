@@ -33,7 +33,7 @@ final class ConfiguredServiceResourceFailureTest extends TestCase {
 	public function testEmbeddingOperationsRejectMissingServiceId(): void {
 		$resolver = $this->createStub(IAgentConfigValueResolver::class);
 		$settings = $this->createStub(ISettingsStore::class);
-		$resource = new ConfiguredEmbeddingModelAgentResource($resolver, $settings, $this->runtime($settings, $resolver));
+		$resource = new ConfiguredEmbeddingModelAgentResource($resolver, $this->runtime($settings, $resolver));
 		$resource->setConfig([]);
 		$this->expectException(\RuntimeException::class);
 		$this->expectExceptionMessage('requires config key "service"');
@@ -43,7 +43,7 @@ final class ConfiguredServiceResourceFailureTest extends TestCase {
 	public function testVectorSearchRejectsMissingServiceIdBeforeBackendAccess(): void {
 		$resolver = $this->createStub(IAgentConfigValueResolver::class);
 		$settings = $this->createStub(ISettingsStore::class);
-		$resource = new ConfiguredVectorSearchAgentResource($resolver, $settings, $this->runtime($settings, $resolver));
+		$resource = new ConfiguredVectorSearchAgentResource($resolver, $this->runtime($settings, $resolver));
 		$resource->setConfig([]);
 		$this->expectException(\RuntimeException::class);
 		$this->expectExceptionMessage('requires config key "service"');
@@ -53,7 +53,7 @@ final class ConfiguredServiceResourceFailureTest extends TestCase {
 	public function testVectorStoreRejectsMissingServiceIdBeforeBackendAccess(): void {
 		$resolver = $this->createStub(IAgentConfigValueResolver::class);
 		$settings = $this->createStub(ISettingsStore::class);
-		$resource = new ConfiguredVectorStoreAgentResource($resolver, $settings, $this->runtime($settings, $resolver), $this->createStub(\Base3\MissionBay\Api\IRetrievalCollectionConfigRepository::class));
+		$resource = new ConfiguredVectorStoreAgentResource($resolver, $this->runtime($settings, $resolver), $this->createStub(\Base3\MissionBay\Api\IRetrievalCollectionConfigRepository::class));
 		$resource->setConfig([]);
 		$this->expectException(\RuntimeException::class);
 		$this->expectExceptionMessage('requires config key "service"');
@@ -65,7 +65,7 @@ final class ConfiguredServiceResourceFailureTest extends TestCase {
 		$settings = $this->createStub(ISettingsStore::class);
 		$adapter = $this->createMock(IConfiguredParserServiceResolver::class);
 		$adapter->expects($this->never())->method('resolve');
-		$resource = new ConfiguredParserServiceAgentResource($resolver, $settings, $adapter);
+		$resource = new ConfiguredParserServiceAgentResource($resolver, $adapter);
 		$resource->setConfig([]);
 		$this->expectException(\RuntimeException::class);
 		$this->expectExceptionMessage('requires config key "service"');
@@ -75,7 +75,7 @@ final class ConfiguredServiceResourceFailureTest extends TestCase {
 	public function testVectorSearchSchemaRequiresExplicitService(): void {
 		$resolver = $this->createStub(IAgentConfigValueResolver::class);
 		$settings = $this->createStub(ISettingsStore::class);
-		$resource = new ConfiguredVectorSearchAgentResource($resolver, $settings, $this->runtime($settings, $resolver));
+		$resource = new ConfiguredVectorSearchAgentResource($resolver, $this->runtime($settings, $resolver));
 		$this->assertSame(['service'], $resource->getSchema()['required']);
 		$this->assertSame('string', $resource->getSchema()['properties']['service']['type']);
 	}
@@ -89,7 +89,7 @@ final class ConfiguredServiceResourceFailureTest extends TestCase {
 			'bad' => ['serviceType' => 'llm', 'enabled' => true],
 			'off' => ['serviceType' => 'embedding', 'enabled' => false]
 		]);
-		$resource = new ConfiguredEmbeddingModelAgentResource($resolver, $settings, $this->runtime($settings, $resolver));
+		$resource = new ConfiguredEmbeddingModelAgentResource($resolver, $this->runtime($settings, $resolver));
 		$this->assertSame(['a', 'z'], $resource->getSchema()['properties']['service']['enum']);
 	}
 
@@ -97,11 +97,11 @@ final class ConfiguredServiceResourceFailureTest extends TestCase {
 		$resolver = $this->createStub(IAgentConfigValueResolver::class);
 		$settings = $this->createStub(ISettingsStore::class);
 		$settings->method('getGroup')->willReturn([]);
-		$resource = new ConfiguredVectorStoreAgentResource($resolver, $settings, $this->runtime($settings, $resolver), $this->createStub(\Base3\MissionBay\Api\IRetrievalCollectionConfigRepository::class));
+		$resource = new ConfiguredVectorStoreAgentResource($resolver, $this->runtime($settings, $resolver), $this->createStub(\Base3\MissionBay\Api\IRetrievalCollectionConfigRepository::class));
 		$this->assertArrayNotHasKey('enum', $resource->getSchema()['properties']['service']);
 	}
 
 	private function runtime(ISettingsStore $settings, IAgentConfigValueResolver $resolver): ConfiguredServiceRuntimeResolver {
-		return new ConfiguredServiceRuntimeResolver($settings, $this->createStub(IClassMap::class), $resolver);
+		return new ConfiguredServiceRuntimeResolver(\Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($settings, new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $this->createStub(IClassMap::class), $resolver, new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()));
 	}
 }

@@ -41,15 +41,15 @@ $store = new ResolverTestSettingsStore(['connection' => ['provider' => $connecti
 $map = new LlmConfigTestClassMap(new ServiceLocator());
 $model = new FinalResponseGuardChatModel([new AiChatResult('pong', [], new AiResultMetadata('chat', 'fixture', 'resolved-model')), new AiChatResult(' ', [], new AiResultMetadata('chat'))]);
 $map->model = $model;
-$map->tester = new ConfiguredServiceTestService(new ConfiguredServiceRuntimeResolver($store, $map, new AgentConfigValueResolver(new ConfigValueResolver($map))), new MaterializerNullLogger());
+$map->tester = new ConfiguredServiceTestService(new ConfiguredServiceRuntimeResolver(\Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($store, new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $map, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $map, new AgentConfigValueResolver(new ConfigValueResolver($map)), new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $map, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), new MaterializerNullLogger());
 $authorization = new AgentAdminHitlAuthorization();
 $authorization->decision = AuthorizationDecision::allow();
 $request = new AgentAdminHitlRequest();
 $configuration = new ArrayConfiguration(['language' => ['main' => 'en']]);
 $view = new MvcView(new SingleLang($configuration));
 $links = new StandardLinkTargetService();
-$display = new LlmConfigDisplay($view, $request, $links, $store, $map, $authorization, new AssetResolver(), new AgentAdminHitlTranslation());
-$embeddingDisplay = new EmbeddingConfigDisplay($view, $request, $links, $store, $map, $authorization, new AssetResolver(), new AgentAdminHitlTranslation());
+$display = new LlmConfigDisplay($view, $request, $links, \Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($store, new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $map, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $map, $authorization, new AssetResolver(), new AgentAdminHitlTranslation(), new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $map, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()));
+$embeddingDisplay = new EmbeddingConfigDisplay($view, $request, $links, \Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($store, new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $map, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $map, $authorization, new AssetResolver(), new AgentAdminHitlTranslation(), new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $map, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()));
 $call = static function(array $payload, string $method = 'POST', string $header = 'XMLHttpRequest', string $site = 'same-origin', bool $other = false) use ($request, $display, $embeddingDisplay): array {
 	$_GET = $method === 'GET' ? $payload : [];
 	$_POST = $method === 'POST' ? $payload : [];

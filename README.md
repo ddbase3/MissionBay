@@ -203,6 +203,8 @@ IAgentComponentFlowBuilder
 
 See [docs/component-presets.md](docs/component-presets.md).
 
+MissionBay includes the fixed, enabled and default-available `time_context` preset for date and time context, using the existing `timememoryagentresource`. It needs no stored record, configuration or automatic attachment. Existing context-profile references to that ID remain valid.
+
 ## Connections and configured services
 
 Provider connections live in the `connection` Settings Store group. Service presets reference a connection and a service driver. Provider / Connections uses the shared ModularGrid with infinite scrolling, a ModularDialog editor with the existing dynamic authentication schemas, and per-row edit and delete actions. Connection credentials are exercised through the existing service tests. See [administration](docs/administration.md) and [configured services](docs/configured-services.md).
@@ -580,3 +582,9 @@ not exported. Disabled memory and context profiles are now visible in their
 administration lists, but remain excluded from the runtime selectors. See
 [administration](docs/administration.md) for field contracts, privacy boundaries
 and regression tests.
+
+## Fixed settings composition
+
+Agents, component presets, orchestrators, provider connections and provider service records use the shared CoreFoundation definition-availability contract. MissionBay supplies default-available `openai_connection` and `mistral_connection` records; they contain no credentials and initially have `enabled=false`. Existing IDs and service references are unchanged. See [configured services](docs/configured-services.md) and [fixed agents](docs/fixed-agent-definitions.md).
+
+`IServiceConfigurationService` owns effective service records in the existing `service-<type>` groups. A connection can block an enabled service without changing its saved activation flag. Runtime selectors consider effective activation; administration retains both settings. See [configured services](docs/configured-services.md).

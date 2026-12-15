@@ -18,7 +18,6 @@
 namespace Base3\MissionBay\Resource\Parser\Configured;
 
 use Base3\MissionBay\Resource\AbstractConfiguredServiceAgentResource;
-use Base3\CoreFoundation\Settings\Api\ISettingsStore;
 use Base3\MissionBay\Api\IAgentConfigValueResolver;
 use Base3\MissionBay\Api\IAgentContentParser;
 use Base3\MissionBay\Api\IConfiguredParserServiceResolver;
@@ -38,11 +37,10 @@ final class ConfiguredParserServiceAgentResource extends AbstractConfiguredServi
 
 	public function __construct(
 		IAgentConfigValueResolver $resolver,
-		ISettingsStore $settingsStore,
 		private readonly IConfiguredParserServiceResolver $parserServiceResolver,
 		?string $id = null
 	) {
-		parent::__construct($resolver, $settingsStore, $id);
+		parent::__construct($resolver, $id);
 	}
 
 	public static function getName(): string {

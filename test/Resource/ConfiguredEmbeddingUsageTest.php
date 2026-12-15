@@ -85,8 +85,7 @@ final class ConfiguredEmbeddingUsageTest extends TestCase {
 		$settingsStore = $this->settingsStore();
 		$resource = new ConfiguredEmbeddingModelAgentResource(
 			$resolver,
-			$settingsStore,
-			new ConfiguredServiceRuntimeResolver($settingsStore, $classMap, $resolver),
+			new ConfiguredServiceRuntimeResolver(\Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($settingsStore, new \Base3\MissionBay\Service\ConnectionConfigurationService($settingsStore, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $classMap, $resolver, new \Base3\MissionBay\Service\ConnectionConfigurationService($settingsStore, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())),
 			'configured-embedding'
 		);
 		$resource->setConfig(['service' => 'embedding-main']);

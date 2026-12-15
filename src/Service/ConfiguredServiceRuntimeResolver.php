@@ -17,13 +17,14 @@
 
 namespace Base3\MissionBay\Service;
 
+use Base3\AssistantFoundation\Api\IConnectionConfigurationService;
 use Base3\AssistantFoundation\Api\IAiChatModel;
 use Base3\AssistantFoundation\Api\IAiEmbeddingModel;
 use Base3\AssistantFoundation\Api\IConfigurableVectorSearch;
 use Base3\AssistantFoundation\Api\IImageGenerationModel;
 use Base3\AssistantFoundation\Api\IServiceDriverDefinition;
 use Base3\CoreFoundation\Api\IClassMap;
-use Base3\CoreFoundation\Settings\Api\ISettingsStore;
+use Base3\AssistantFoundation\Api\IServiceConfigurationService;
 use Base3\MissionBay\Api\IAgentConfigValueResolver;
 use Base3\MissionBay\Api\IParserService;
 use Base3\MissionBay\Api\ISearchService;
@@ -44,9 +45,10 @@ final class ConfiguredServiceRuntimeResolver {
 	private const CONNECTION_SETTINGS_GROUP = 'connection';
 
 	public function __construct(
-		private readonly ISettingsStore $settingsStore,
+		private readonly IServiceConfigurationService $services,
 		private readonly IClassMap $classMap,
-		private readonly IAgentConfigValueResolver $configValueResolver
+		private readonly IAgentConfigValueResolver $configValueResolver,
+		private readonly IConnectionConfigurationService $connections
 	) {}
 
 	/**
@@ -57,7 +59,7 @@ final class ConfiguredServiceRuntimeResolver {
 	}
 
 	/**
-	 * Lists enabled services of the requested type using their configured names.
+	 * Lists services whose own and referenced connection activation flags are enabled.
 	 * Only identifiers and display names are returned, never provider options or credentials.
 	 *
 	 * @param string $settingsGroup Settings group that owns the service records.
@@ -65,7 +67,7 @@ final class ConfiguredServiceRuntimeResolver {
 	 * @return array<int,array{id:string,name:string}> Options sorted by technical ID.
 	 */
 	public function listServiceOptions(string $settingsGroup, string $serviceType): array {
-		$records = $this->settingsStore->getGroup($settingsGroup);
+		$records = $this->services->getServices($settingsGroup);
 		$result = [];
 
 		foreach($records as $id => $settings) {
@@ -74,7 +76,7 @@ final class ConfiguredServiceRuntimeResolver {
 			}
 
 			$config = ServiceConfig::fromSettings($id, $settings);
-			if(!$config->isEnabled() || $config->getServiceType() !== $serviceType) {
+			if(!$this->services->isEnabled($settings) || $config->getServiceType() !== $serviceType) {
 				continue;
 			}
 
@@ -96,7 +98,7 @@ final class ConfiguredServiceRuntimeResolver {
 			throw new RuntimeException('Configured service id is empty.');
 		}
 
-		$settings = $this->settingsStore->get($settingsGroup, $serviceId, []);
+		$settings = ($this->services->getService($settingsGroup, $serviceId) ?? []);
 		if($settings === []) {
 			throw new RuntimeException('Service config not found: ' . $settingsGroup . '/' . $serviceId);
 		}
@@ -145,7 +147,7 @@ final class ConfiguredServiceRuntimeResolver {
 			throw new RuntimeException('Connection id is empty.');
 		}
 
-		$settings = $this->settingsStore->get(self::CONNECTION_SETTINGS_GROUP, $connectionId, []);
+		$settings = $this->connections->getConnection($connectionId) ?? [];
 		if($settings === []) {
 			throw new RuntimeException('Connection config not found: ' . self::CONNECTION_SETTINGS_GROUP . '/' . $connectionId);
 		}

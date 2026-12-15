@@ -20,13 +20,13 @@ namespace Base3\MissionBay\Diagnostics;
 use Base3\CoreFoundation\Diagnostics\Api\IDiagnosticCheck;
 use Base3\CoreFoundation\Diagnostics\Dto\DiagnosticCheckResult;
 use Base3\Core\Diagnostics\Scope\PrivacyDiagnosticScope;
-use Base3\CoreFoundation\Settings\Api\ISettingsStore;
+use Base3\AssistantFoundation\Api\IConnectionConfigurationService;
 use Base3\MissionBay\Connection\ConnectionConfig;
 
 /** Read-only inspection of TLS URL schemes for enabled remote HTTP connections. */
 final class ExternalConnectionTransportDiagnosticCheck implements IDiagnosticCheck {
 
-	public function __construct(private readonly ISettingsStore $settingsStore) {}
+	public function __construct(private readonly IConnectionConfigurationService $connections) {}
 
 	public static function getName(): string {
 		return 'externalconnectiontransportdiagnosticcheck';
@@ -40,7 +40,7 @@ final class ExternalConnectionTransportDiagnosticCheck implements IDiagnosticChe
 		$checked = 0;
 		$insecure = 0;
 		$unverifiable = 0;
-		foreach($this->settingsStore->getGroup('connection') as $id => $settings) {
+		foreach($this->connections->getConnections() as $id => $settings) {
 			if(!is_string($id) || $id === '' || !is_array($settings)) {
 				continue;
 			}

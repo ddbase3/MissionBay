@@ -17,13 +17,14 @@
 
 namespace Base3\MissionBay\Display;
 
+use Base3\AssistantFoundation\Api\IConnectionConfigurationService;
 use Base3\CoreFoundation\Authorization\Api\IAuthorizationService;
 use Base3\CoreFoundation\Api\IAssetResolver;
 use Base3\CoreFoundation\Api\IClassMap;
 use Base3\CoreFoundation\Api\IMvcView;
 use Base3\CoreFoundation\Api\IRequest;
 use Base3\CoreFoundation\LinkTarget\Api\ILinkTargetService;
-use Base3\CoreFoundation\Settings\Api\ISettingsStore;
+use Base3\AssistantFoundation\Api\IServiceConfigurationService;
 use Base3\CoreFoundation\Translation\Api\ITranslation;
 use Base3\MissionBay\Api\IConfiguredParserServiceResolver;
 use Base3\MissionBay\Api\IParserServiceTestService;
@@ -38,15 +39,16 @@ final class ParserServiceConfigDisplay extends AbstractServiceConfigGridDisplay 
 		IMvcView $view,
 		IRequest $request,
 		ILinkTargetService $linkTargetService,
-		ISettingsStore $settingsStore,
+		IServiceConfigurationService $services,
 		IClassMap $classMap,
 		private readonly IConfiguredParserServiceResolver $parserServiceResolver,
 		private readonly IParserServiceTestService $parserServiceTestService,
 		IAuthorizationService $settingsAuthorization,
 		IAssetResolver $assetResolver,
-		ITranslation $translation
+		ITranslation $translation,
+		IConnectionConfigurationService $connections
 	) {
-		parent::__construct($view, $request, $linkTargetService, $settingsStore, $classMap, $settingsAuthorization, $assetResolver, $translation);
+		parent::__construct($view, $request, $linkTargetService, $services, $classMap, $settingsAuthorization, $assetResolver, $translation, $connections);
 	}
 
 	public static function getName(): string {

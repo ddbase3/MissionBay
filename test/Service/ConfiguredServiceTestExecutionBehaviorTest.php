@@ -566,7 +566,7 @@ final class ConfiguredServiceTestExecutionBehaviorTest extends TestCase {
 		$secret = $this->createStub(IAgentConfigValueResolver::class);
 		$secret->method('resolveValue')->willReturn('local-secret');
 		return new ConfiguredServiceTestService(
-			new ConfiguredServiceRuntimeResolver($settings, $map, $secret),
+			new ConfiguredServiceRuntimeResolver(\Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($settings, new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $map, $secret, new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())),
 			$logger ?? $this->createStub(ILogger::class)
 		);
 	}

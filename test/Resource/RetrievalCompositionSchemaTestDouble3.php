@@ -44,16 +44,17 @@ use PHPUnit\Framework\TestCase;
 
 final class RetrievalCompositionSchemaTestDouble3 implements ISettingsStore  {
 			private array $groups = [
+				'connection' => ['provider' => ['enabled' => true, 'baseUrl' => 'https://example.invalid']],
 				'service-llm' => [
-					'chat-main' => ['id' => 'chat-main', 'serviceType' => 'llm', 'enabled' => true],
-					'chat-disabled' => ['id' => 'chat-disabled', 'serviceType' => 'llm', 'enabled' => false],
-					'wrong-type' => ['id' => 'wrong-type', 'serviceType' => 'embedding', 'enabled' => true]
+					'chat-main' => ['id' => 'chat-main', 'connection' => 'provider', 'serviceType' => 'llm', 'enabled' => true],
+					'chat-disabled' => ['id' => 'chat-disabled', 'connection' => 'provider', 'serviceType' => 'llm', 'enabled' => false],
+					'wrong-type' => ['id' => 'wrong-type', 'connection' => 'provider', 'serviceType' => 'embedding', 'enabled' => true]
 				],
 				'service-embedding' => [
-					'embedding-main' => ['id' => 'embedding-main', 'serviceType' => 'embedding', 'enabled' => true]
+					'embedding-main' => ['id' => 'embedding-main', 'connection' => 'provider', 'serviceType' => 'embedding', 'enabled' => true]
 				],
 				'service-vectorstore' => [
-					'vector-main' => ['id' => 'vector-main', 'serviceType' => 'vectorstore', 'enabled' => true]
+					'vector-main' => ['id' => 'vector-main', 'connection' => 'provider', 'serviceType' => 'vectorstore', 'enabled' => true]
 				]
 			];
 

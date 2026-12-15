@@ -159,9 +159,10 @@ final class ConfiguredParserServiceResolverTest extends TestCase {
 
 		return new ConfiguredParserServiceResolver(
 			new ConfiguredServiceRuntimeResolver(
-				$settingsStore,
+				\Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($settingsStore, new \Base3\MissionBay\Service\ConnectionConfigurationService($settingsStore, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())),
 				new ResolverTestClassMap(),
-				new ResolverTestConfigValueResolver()
+				new ResolverTestConfigValueResolver(),
+				new \Base3\MissionBay\Service\ConnectionConfigurationService($settingsStore, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())
 			)
 		);
 	}

@@ -17,6 +17,7 @@
 
 namespace Base3\MissionBay\Service;
 
+use Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability;
 use Base3\CoreFoundation\Api\IClassMap;
 use Base3\CoreFoundation\Settings\Api\ISettingsStore;
 use Base3\MissionBay\Api\IAgentComponentPresetDefinition;
@@ -31,7 +32,8 @@ class AgentComponentPresetRepository implements IAgentComponentPresetRepository 
 
 	public function __construct(
 		private readonly ISettingsStore $settingsStore,
-		private readonly IClassMap $classMap
+		private readonly IClassMap $classMap,
+		private readonly FixedSettingsDefinitionAvailability $availability
 	) {}
 
 	public static function getName(): string {
@@ -46,6 +48,10 @@ class AgentComponentPresetRepository implements IAgentComponentPresetRepository 
 			$result[$id] = $this->customSettings($id, $preset);
 		}
 		foreach ($this->getDefinitions() as $id => $definition) {
+			if (!$this->availability->isAvailable($definition)) {
+				unset($result[$id]);
+				continue;
+			}
 			if (array_key_exists($id, $presets) && !is_array($presets[$id])) {
 				throw new LogicException('Invalid stored fixed component preset: ' . $id);
 			}
@@ -58,6 +64,7 @@ class AgentComponentPresetRepository implements IAgentComponentPresetRepository 
 	public function getPreset(string $id, array $default = []): array {
 		$definition = $this->getDefinitions()[$id] ?? null;
 		if ($definition !== null) {
+			if (!$this->availability->isAvailable($definition)) return $default;
 			return $this->effectiveSettings($definition, $this->settingsStore->get(self::GROUP, $id, []));
 		}
 		$preset = $this->settingsStore->get(self::GROUP, $id, $default);
@@ -79,7 +86,7 @@ class AgentComponentPresetRepository implements IAgentComponentPresetRepository 
 		}
 		$definition = $definitions[$id] ?? null;
 		if ($definition !== null) {
-			if (!$definition->isEditable() || $oldId === '') {
+			if (!$this->availability->isAvailable($definition) || !$definition->isEditable() || $oldId === '') {
 				throw new DomainException('Fixed component preset cannot be overwritten: ' . $id);
 			}
 			$this->effectiveSettings($definition, $this->settingsStore->get(self::GROUP, $id, []));

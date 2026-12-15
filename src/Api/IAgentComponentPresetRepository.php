@@ -27,7 +27,8 @@ interface IAgentComponentPresetRepository {
 
 	/**
 	 * Returns all effective component presets indexed by preset id, including fixed
-	 * definitions. Fixed entries carry authoritative fixed=true and editable flags;
+	 * definitions admitted by composition. Excluded fixed IDs and their stored overrides
+	 * are omitted. Fixed entries carry authoritative fixed=true and editable flags;
 	 * absent flags denote an operator-managed record. Duplicate definitions and
 	 * incompatible stored collisions are explicit errors.
 	 *
@@ -36,7 +37,7 @@ interface IAgentComponentPresetRepository {
 	public function getPresets(): array;
 
 	/**
-	 * Returns one effective component preset, or the supplied default when absent.
+	 * Returns one effective component preset, or the supplied default when absent or excluded by composition.
 	 * Fixed records use code-owned identity and type; only editable definitions
 	 * receive stored overrides of their default settings.
 	 *
@@ -47,16 +48,18 @@ interface IAgentComponentPresetRepository {
 	public function getPreset(string $id, array $default = []): array;
 
 	/**
-	 * Checks whether a preset exists in source or storage.
+	 * Checks identity reservation in source or storage, even if excluded.
+	 * Use getPreset() with an empty default for effective availability.
 	 *
 	 * @param string $id
+	 * @return bool Whether the identity exists or is reserved.
 	 */
 	public function hasPreset(string $id): bool;
 
 	/**
 	 * Stores one editable component preset, optionally renaming a custom record.
 	 * A fixed identity, type and label cannot change, read-only definitions
-	 * cannot be saved, and ownership metadata is never persisted.
+	 * cannot be saved, excluded fixed records cannot be changed, and ownership metadata is never persisted.
 	 * A rename checks both identities before writing and persists once.
 	 *
 	 * @param string $id

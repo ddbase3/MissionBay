@@ -65,13 +65,9 @@ final class ConfiguredServiceDisplayDefinitionCoverageTest extends TestCase {
 		$classMap = $this->createStub(IClassMap::class);
 		$authorization = $this->createStub(IAuthorizationService::class);
 		if ($class === ParserServiceConfigDisplay::class) {
-			return new ParserServiceConfigDisplay($view, $request, $links, $settings, $classMap,
-				$this->createStub(IConfiguredParserServiceResolver::class),
-				$this->createStub(IParserServiceTestService::class), $authorization,
-				$this->createStub(IAssetResolver::class), $this->createStub(ITranslation::class));
+			return new ParserServiceConfigDisplay($view, $request, $links, \Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($settings, new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $classMap, $this->createStub(IConfiguredParserServiceResolver::class), $this->createStub(IParserServiceTestService::class), $authorization, $this->createStub(IAssetResolver::class), $this->createStub(ITranslation::class), new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()));
 		}
-		return new $class($view, $request, $links, $settings, $classMap, $authorization,
-			$this->createStub(IAssetResolver::class), $this->createStub(ITranslation::class));
+		return new $class($view, $request, $links, \Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($settings, new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $classMap, $authorization, $this->createStub(IAssetResolver::class), $this->createStub(ITranslation::class), new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()));
 	}
 
 	private function value(AbstractServiceConfigDisplay $display, string $method, mixed ...$arguments): mixed {

@@ -49,7 +49,7 @@ final class ConfiguredServiceAgentResourceLifecycleTest extends TestCase {
 		$classMap->expects($this->never())->method('getClassByInterfaceName');
 		$classMap->expects($this->never())->method('instantiate');
 
-		$runtimeResolver = new ConfiguredServiceRuntimeResolver($settingsStore, $classMap, $resolver);
+		$runtimeResolver = new ConfiguredServiceRuntimeResolver(\Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($settingsStore, new \Base3\MissionBay\Service\ConnectionConfigurationService($settingsStore, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $classMap, $resolver, new \Base3\MissionBay\Service\ConnectionConfigurationService($settingsStore, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()));
 		$parserResolver = $this->createMock(IConfiguredParserServiceResolver::class);
 		$parserResolver->expects($this->never())->method('resolve');
 
@@ -58,13 +58,13 @@ final class ConfiguredServiceAgentResourceLifecycleTest extends TestCase {
 		$managedFileStorage = $this->createStub(IManagedFileStorageService::class);
 
 		$resources = [
-			new ConfiguredChatModelAgentResource($resolver, $settingsStore, $runtimeResolver, $stateStore, $managedFileStorage, new AiProviderFileReferenceStateRepository($stateStore), 'chat'),
-			new ConfiguredEmbeddingModelAgentResource($resolver, $settingsStore, $runtimeResolver, 'embedding'),
-			new ConfiguredImageModelAgentResource($resolver, $settingsStore, $runtimeResolver, 'image'),
-			new ConfiguredParserServiceAgentResource($resolver, $settingsStore, $parserResolver, 'parser'),
-			new ConfiguredSearchServiceAgentResource($resolver, $settingsStore, $runtimeResolver, 'search'),
-			new ConfiguredVectorSearchAgentResource($resolver, $settingsStore, $runtimeResolver, 'vector-search'),
-			new ConfiguredVectorStoreAgentResource($resolver, $settingsStore, $runtimeResolver, $this->createStub(\Base3\MissionBay\Api\IRetrievalCollectionConfigRepository::class), 'vector-store')
+			new ConfiguredChatModelAgentResource($resolver, $runtimeResolver, $stateStore, $managedFileStorage, new AiProviderFileReferenceStateRepository($stateStore), 'chat'),
+			new ConfiguredEmbeddingModelAgentResource($resolver, $runtimeResolver, 'embedding'),
+			new ConfiguredImageModelAgentResource($resolver, $runtimeResolver, 'image'),
+			new ConfiguredParserServiceAgentResource($resolver, $parserResolver, 'parser'),
+			new ConfiguredSearchServiceAgentResource($resolver, $runtimeResolver, 'search'),
+			new ConfiguredVectorSearchAgentResource($resolver, $runtimeResolver, 'vector-search'),
+			new ConfiguredVectorStoreAgentResource($resolver, $runtimeResolver, $this->createStub(\Base3\MissionBay\Api\IRetrievalCollectionConfigRepository::class), 'vector-store')
 		];
 
 		foreach($resources as $resource) {

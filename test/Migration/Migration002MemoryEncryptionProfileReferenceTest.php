@@ -25,7 +25,7 @@ final class Migration002MemoryEncryptionProfileReferenceTest extends TestCase {
 	public function testTransferIsIdempotentAndReversibleWithoutAlteringOtherRecords(): void {
 		$groups = $this->createMemoryEncryptionFixtureGroups();
 		$store = new ConversationSettingsStoreDouble($groups);
-		$repository = new AgentComponentPresetRepository($store, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]));
+		$repository = new AgentComponentPresetRepository($store, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability());
 		$migration = new Migration002MemoryEncryptionProfileReference($store, $repository);
 		$migration->up();
 		$migration->up();
@@ -59,7 +59,7 @@ final class Migration002MemoryEncryptionProfileReferenceTest extends TestCase {
 		foreach ($cases as $groups) {
 			$store = new ConversationSettingsStoreDouble($groups);
 			try {
-				(new Migration002MemoryEncryptionProfileReference($store, new AgentComponentPresetRepository($store, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]))))->up();
+				(new Migration002MemoryEncryptionProfileReference($store, new AgentComponentPresetRepository($store, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())))->up();
 				self::fail('Invalid legacy mapping must stop the migration.');
 			} catch (MigrationException) {
 				foreach ($groups as $group => $records) self::assertSame($records, $store->getGroup($group));
@@ -71,7 +71,7 @@ final class Migration002MemoryEncryptionProfileReferenceTest extends TestCase {
 		$groups = $this->createMemoryEncryptionFixtureGroups();
 		$groups['agent-component-preset']['a-b']['config']['encryptionprofile'] = 'profile-a';
 		$store = new ConversationSettingsStoreDouble($groups);
-		(new Migration002MemoryEncryptionProfileReference($store, new AgentComponentPresetRepository($store, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]))))->up();
+		(new Migration002MemoryEncryptionProfileReference($store, new AgentComponentPresetRepository($store, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())))->up();
 		self::assertSame($groups['agent-component-preset'], $store->getGroup('agent-component-preset'));
 		self::assertSame([], $store->getGroup('keyharbor_encryption_targets'));
 	}

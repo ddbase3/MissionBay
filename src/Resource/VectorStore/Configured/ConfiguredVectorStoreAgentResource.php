@@ -24,7 +24,6 @@ use Base3\AssistantFoundation\Dto\RetrievalIndexItem;
 use Base3\AssistantFoundation\Dto\RetrievalSearchRequest;
 use Base3\AssistantFoundation\Dto\RetrievalSearchResult;
 use Base3\CoreFoundation\Api\ISchemaProvider;
-use Base3\CoreFoundation\Settings\Api\ISettingsStore;
 use Base3\MissionBay\Api\IAgentConfigValueResolver;
 use Base3\MissionBay\Service\ConfiguredServiceRuntimeResolver;
 use Base3\MissionBay\Api\IVectorStoreService;
@@ -45,12 +44,11 @@ final class ConfiguredVectorStoreAgentResource extends AbstractConfiguredService
 
 	public function __construct(
 		IAgentConfigValueResolver $resolver,
-		ISettingsStore $settingsStore,
 		private readonly ConfiguredServiceRuntimeResolver $runtimeResolver,
 		private readonly IRetrievalCollectionConfigRepository $collectionRepository,
 		?string $id = null
 	) {
-		parent::__construct($resolver, $settingsStore, $id);
+		parent::__construct($resolver, $id);
 	}
 
 	public static function getName(): string {
@@ -63,6 +61,7 @@ final class ConfiguredVectorStoreAgentResource extends AbstractConfiguredService
 
 	public function getSchema(): array {
 		return $this->buildConfiguredServiceSchema(
+			$this->runtimeResolver,
 			self::VECTORSTORE_SETTINGS_GROUP,
 			self::SERVICE_TYPE,
 			'Configured vector-store service id from the service-vectorstore settings group.'

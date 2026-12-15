@@ -100,7 +100,7 @@ final class RetrievalCollectionConfigRepositoryTest extends TestCase {
 		$settings->method('remove')->willReturnCallback(static function(string $group, string $name) use (&$stored): void { unset($stored[$name]); });
 		$classMap = $this->createStub(\Base3\CoreFoundation\Api\IClassMap::class);
 		$classMap->method('getClassByInterfaceName')->willReturnCallback(static fn(string $interface, string $name): ?string => $name === self::DEFINITION ? \Base3\MissionBay\Retrieval\DefaultRetrievalCollectionDefinition::class : null);
-		$resolver = new \Base3\MissionBay\Service\ConfiguredServiceRuntimeResolver($settings, $classMap, $this->createStub(\Base3\MissionBay\Api\IAgentConfigValueResolver::class));
+		$resolver = new \Base3\MissionBay\Service\ConfiguredServiceRuntimeResolver($settings, $classMap, $this->createStub(\Base3\MissionBay\Api\IAgentConfigValueResolver::class), new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()));
 		return new RetrievalCollectionConfigRepository($settings, $resolver, $classMap);
 	}
 }

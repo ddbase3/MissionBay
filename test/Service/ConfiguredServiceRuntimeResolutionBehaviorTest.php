@@ -32,6 +32,7 @@ final class ConfiguredServiceRuntimeResolutionBehaviorTest extends TestCase {
 
 	public function testServiceListingIsSortedAndFiltersDisabledAndUnrelatedRecords(): void {
 		$settings = $this->createStub(ISettingsStore::class);
+		$settings->method('get')->willReturn(['enabled' => true, 'baseUrl' => 'https://example.invalid']);
 		$settings->method('getGroup')->willReturn([
 			'z-service' => $this->serviceSettings('llm'),
 			'a-service' => $this->serviceSettings('llm'),
@@ -45,6 +46,7 @@ final class ConfiguredServiceRuntimeResolutionBehaviorTest extends TestCase {
 
 	public function testServiceOptionsExposeOnlyEnabledIdsAndConfiguredNames(): void {
 		$settings = $this->createStub(ISettingsStore::class);
+		$settings->method('get')->willReturn(['enabled' => true, 'baseUrl' => 'https://example.invalid']);
 		$settings->method('getGroup')->willReturn([
 			'z-service' => array_merge($this->serviceSettings('embedding'), ['name' => 'Second model', 'options' => ['apiKey' => 'not for display']]),
 			'a-service' => array_merge($this->serviceSettings('embedding'), ['name' => 'First model']),
@@ -218,10 +220,12 @@ final class ConfiguredServiceRuntimeResolutionBehaviorTest extends TestCase {
 		?IClassMap $classMap = null,
 		?IAgentConfigValueResolver $secretResolver = null
 	): ConfiguredServiceRuntimeResolver {
+		$settingsStore ??= $this->createStub(ISettingsStore::class);
 		return new ConfiguredServiceRuntimeResolver(
-			$settingsStore ?? $this->createStub(ISettingsStore::class),
+			\Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($settingsStore, new \Base3\MissionBay\Service\ConnectionConfigurationService($settingsStore, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())),
 			$classMap ?? $this->createStub(IClassMap::class),
-			$secretResolver ?? $this->createStub(IAgentConfigValueResolver::class)
+			$secretResolver ?? $this->createStub(IAgentConfigValueResolver::class),
+			new \Base3\MissionBay\Service\ConnectionConfigurationService($settingsStore, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())
 		);
 	}
 }

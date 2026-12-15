@@ -72,7 +72,7 @@ service-stt
 service-tts
 ```
 
-A service record identifies the service type, connection, driver, provider/model information, enablement and driver-specific options.
+A service record identifies the service type, connection, driver, provider/model information, enablement and driver-specific options. `IServiceConfigurationService` owns the union of ordinary stored records and available fixed definitions in these existing groups. Its `isEnabled()` derives effective activation from the two existing flags without modifying either record. See [configured services](configured-services.md).
 
 ### `retrieval-collection`
 

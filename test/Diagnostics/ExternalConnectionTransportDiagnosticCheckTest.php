@@ -50,7 +50,7 @@ final class ExternalConnectionTransportDiagnosticCheckTest extends TestCase {
 	private function check(array $records): DiagnosticCheckResult {
 		$settings = $this->createMock(ISettingsStore::class);
 		$settings->expects($this->once())->method('getGroup')->with('connection')->willReturn($records);
-		return (new ExternalConnectionTransportDiagnosticCheck($settings))->run();
+		return (new ExternalConnectionTransportDiagnosticCheck(new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())))->run();
 	}
 
 }

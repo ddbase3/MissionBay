@@ -256,16 +256,16 @@ final class RetrievalCompositionSchemaTest extends TestCase {
 		$classMap = $this->createStub(IClassMap::class);
 		$resolver = $this->resolver();
 
-		$runtimeResolver = new ConfiguredServiceRuntimeResolver($settingsStore, $classMap, $resolver);
+		$runtimeResolver = new ConfiguredServiceRuntimeResolver(\Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($settingsStore, new \Base3\MissionBay\Service\ConnectionConfigurationService($settingsStore, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $classMap, $resolver, new \Base3\MissionBay\Service\ConnectionConfigurationService($settingsStore, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()));
 		$stateStore = $this->createStub(IStateStore::class);
 		$managedFileStorage = $this->createStub(IManagedFileStorageService::class);
 		$chat = new ConfiguredChatModelAgentResource(
-			$resolver, $settingsStore, $runtimeResolver,
+			$resolver, $runtimeResolver,
 			$stateStore, $managedFileStorage,
 			new AiProviderFileReferenceStateRepository($stateStore), 'chat'
 		);
-		$embedding = new ConfiguredEmbeddingModelAgentResource($resolver, $settingsStore, $runtimeResolver, 'embedding');
-		$vectorStore = new ConfiguredVectorStoreAgentResource($resolver, $settingsStore, $runtimeResolver, $this->createStub(\Base3\MissionBay\Api\IRetrievalCollectionConfigRepository::class), 'vector');
+		$embedding = new ConfiguredEmbeddingModelAgentResource($resolver, $runtimeResolver, 'embedding');
+		$vectorStore = new ConfiguredVectorStoreAgentResource($resolver, $runtimeResolver, $this->createStub(\Base3\MissionBay\Api\IRetrievalCollectionConfigRepository::class), 'vector');
 
 		$this->assertSame(['chat-main'], $chat->getSchema()['properties']['service']['enum']);
 		$this->assertSame(['embedding-main'], $embedding->getSchema()['properties']['service']['enum']);

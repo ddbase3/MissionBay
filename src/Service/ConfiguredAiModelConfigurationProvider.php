@@ -17,12 +17,13 @@
 
 namespace Base3\MissionBay\Service;
 
+use Base3\AssistantFoundation\Api\IConnectionConfigurationService;
 use Base3\AssistantFoundation\Api\IAiChatModel;
 use Base3\AssistantFoundation\Api\IAiModelConfigurationProvider;
 use Base3\AssistantFoundation\Api\IServiceDriverDefinition;
 use Base3\AssistantFoundation\Dto\AiModelConfiguration;
 use Base3\CoreFoundation\Api\IClassMap;
-use Base3\CoreFoundation\Settings\Api\ISettingsStore;
+use Base3\AssistantFoundation\Api\IServiceConfigurationService;
 use Base3\MissionBay\Api\IAgentConfigValueResolver;
 use Base3\MissionBay\Connection\ConnectionConfig;
 use Base3\MissionBay\Transport\ChatCompletionEndpointResolver;
@@ -34,12 +35,12 @@ use RuntimeException;
 final class ConfiguredAiModelConfigurationProvider implements IAiModelConfigurationProvider {
 
 	private const LLM_SETTINGS_GROUP = 'service-llm';
-	private const CONNECTION_SETTINGS_GROUP = 'connection';
 
 	public function __construct(
-		private readonly ISettingsStore $settingsStore,
+		private readonly IServiceConfigurationService $services,
 		private readonly IAgentConfigValueResolver $configValueResolver,
-		private readonly IClassMap $classMap
+		private readonly IClassMap $classMap,
+		private readonly IConnectionConfigurationService $connections
 	) {}
 
 	public static function getName(): string {
@@ -47,7 +48,7 @@ final class ConfiguredAiModelConfigurationProvider implements IAiModelConfigurat
 	}
 
 	public function getOptions(): array {
-		$group = $this->settingsStore->getGroup(self::LLM_SETTINGS_GROUP);
+		$group = $this->services->getServices(self::LLM_SETTINGS_GROUP);
 		if (!is_array($group)) {
 			return [];
 		}
@@ -68,7 +69,7 @@ final class ConfiguredAiModelConfigurationProvider implements IAiModelConfigurat
 				'label' => $config->getName(),
 				'driver' => $config->getDriver(),
 				'model' => $config->getModel(),
-				'enabled' => $config->isEnabled()
+				'enabled' => $this->services->isEnabled($settings)
 			];
 		}
 
@@ -105,7 +106,7 @@ final class ConfiguredAiModelConfigurationProvider implements IAiModelConfigurat
 			throw new RuntimeException('Missing configured LLM id.');
 		}
 
-		$settings = $this->settingsStore->get(self::LLM_SETTINGS_GROUP, $id, []);
+		$settings = ($this->services->getService(self::LLM_SETTINGS_GROUP, $id) ?? []);
 		if (!is_array($settings) || $settings === []) {
 			throw new RuntimeException('Configured LLM not found: ' . $id);
 		}
@@ -125,7 +126,7 @@ final class ConfiguredAiModelConfigurationProvider implements IAiModelConfigurat
 		}
 
 		$connectionId = $service->getConnectionId();
-		$connectionSettings = $this->settingsStore->get(self::CONNECTION_SETTINGS_GROUP, $connectionId, []);
+		$connectionSettings = $this->connections->getConnection($connectionId) ?? [];
 		if (!is_array($connectionSettings) || $connectionSettings === []) {
 			throw new RuntimeException('Configured LLM connection not found: ' . $connectionId);
 		}

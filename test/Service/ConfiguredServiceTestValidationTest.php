@@ -96,7 +96,7 @@ final class ConfiguredServiceTestValidationTest extends TestCase {
 	private function tester(?ILogger $logger = null): ConfiguredServiceTestService {
 		$settings = $this->createStub(ISettingsStore::class);
 		$resolver = $this->createStub(IAgentConfigValueResolver::class);
-		$runtime = new ConfiguredServiceRuntimeResolver($settings, $this->createStub(IClassMap::class), $resolver);
+		$runtime = new ConfiguredServiceRuntimeResolver(\Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($settings, new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $this->createStub(IClassMap::class), $resolver, new \Base3\MissionBay\Service\ConnectionConfigurationService($settings, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()));
 		return new ConfiguredServiceTestService($runtime, $logger ?? $this->createStub(ILogger::class));
 	}
 }

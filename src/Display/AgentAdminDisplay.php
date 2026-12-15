@@ -447,7 +447,7 @@ final class AgentAdminDisplay implements IDisplay {
 		$id = substr($hex, 0, 8) . '-' . substr($hex, 8, 4) . '-'
 			. substr($hex, 12, 4) . '-' . substr($hex, 16, 4) . '-' . substr($hex, 20);
 
-		if ($this->agentConfigurations->hasAgent($id)) {
+		if ($this->agentConfigurations->isFixed($id) || $this->agentConfigurations->hasAgent($id)) {
 			return $this->buildErrorResponse($this->translation->translate('Administration', 'missionbay_admin', 'agent_create_collision'), 'create');
 		}
 

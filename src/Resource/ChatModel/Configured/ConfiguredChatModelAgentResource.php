@@ -23,7 +23,6 @@ use Base3\AssistantFoundation\Api\IAiChatModel;
 use Base3\AssistantFoundation\Api\IAiFileCapableChatModel;
 use Base3\AssistantFoundation\Dto\AiChatResult;
 use Base3\CoreFoundation\Api\ISchemaProvider;
-use Base3\CoreFoundation\Settings\Api\ISettingsStore;
 use Base3\CoreFoundation\State\Api\IStateStore;
 use Base3\MissionBay\Api\IAgentConfigValueResolver;
 use Base3\MissionBay\Api\IAgentResource;
@@ -51,14 +50,13 @@ class ConfiguredChatModelAgentResource extends AbstractConfiguredServiceAgentRes
 
 	public function __construct(
 		IAgentConfigValueResolver $resolver,
-		ISettingsStore $settingsStore,
 		private readonly ConfiguredServiceRuntimeResolver $runtimeResolver,
 		private readonly IStateStore $stateStore,
 		private readonly IManagedFileStorageService $managedFileStorage,
 		private readonly AiProviderFileReferenceStateRepository $fileReferenceState,
 		?string $id = null
 	) {
-		parent::__construct($resolver, $settingsStore, $id);
+		parent::__construct($resolver, $id);
 	}
 
 	public static function getName(): string {
@@ -71,6 +69,7 @@ class ConfiguredChatModelAgentResource extends AbstractConfiguredServiceAgentRes
 
 	public function getSchema(): array {
 		return $this->buildConfiguredServiceSchema(
+			$this->runtimeResolver,
 			self::LLM_SETTINGS_GROUP,
 			self::SERVICE_TYPE,
 			'Configured LLM service id from the service-llm settings group.'

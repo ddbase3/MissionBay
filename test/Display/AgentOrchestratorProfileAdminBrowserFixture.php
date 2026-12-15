@@ -54,7 +54,7 @@ $container->set(IModuleRegistry::class, $registry, IContainer::SHARED);
 $container->set(ITranslation::class, $translation, IContainer::SHARED);
 $classMap = new PluginClassMap($container);
 $store = new JsonSettingsStore($configuration);
-$repository = new AgentOrchestratorProfileRepository($store, $classMap);
+$repository = new AgentOrchestratorProfileRepository($store, $classMap, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability());
 $request = new AgentAdminHitlRequest();
 $authorization = new AgentAdminHitlAuthorization();
 $authorization->decision = ($input['deny'] ?? false) ? AuthorizationDecision::deny() : AuthorizationDecision::allow();
@@ -62,10 +62,10 @@ $view = new MvcView($lang);
 $assets = new AssetResolver();
 $links = new StandardLinkTargetService();
 $display = new AgentOrchestratorProfileAdminDisplay($request, $view, $assets, $links, $repository, $authorization, $classMap, $translation);
-$llm = new LlmConfigDisplay($view, $request, $links, $store, $classMap, $authorization, $assets, $translation);
+$llm = new LlmConfigDisplay($view, $request, $links, \Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($store, new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $classMap, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()), $classMap), $classMap, $authorization, $assets, $translation, new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $classMap, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()));
 
 // The agent identity and list are real. Isolate unrelated runtime/provider and execution dependencies.
-$agentConfigurations = new AgentConfigurationService($store, $classMap);
+$agentConfigurations = new AgentConfigurationService($store, $classMap, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability());
 $isolatedRuntimeMap = new LlmConfigTestClassMap($container);
 $execution = new AgentAdminHitlExecution();
 $suspensions = new AgentAdminHitlSuspensionRepository();
@@ -74,7 +74,7 @@ $agentDisplay = new AgentAdminDisplay($request, $view, $assets, $agentConfigurat
 	new AgentAdminHitlUsermanager(), $suspensions,
 	new ScheduledAgentRunnerJob($agentConfigurations, $isolatedRuntimeMap, $configuration, $execution, $suspensions, new NoStateStore()));
 
-$presetRepository = new \Base3\MissionBay\Service\AgentComponentPresetRepository($store, $classMap);
+$presetRepository = new \Base3\MissionBay\Service\AgentComponentPresetRepository($store, $classMap, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability());
 $resourceFactory = new \Base3\MissionBay\Agent\AgentResourceFactory($classMap);
 $toolProfiles = new \Base3\MissionBay\Profile\AgentToolProfileResolver($store, $presetRepository);
 $memoryProfiles = new \Base3\MissionBay\Profile\AgentMemoryProfileResolver($store, $presetRepository, $resourceFactory);

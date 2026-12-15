@@ -17,6 +17,7 @@
 
 namespace Base3\MissionBay\Orchestrator\Profile;
 
+use Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability;
 use Base3\AssistantFoundation\Api\IAgentOrchestratorProfile;
 use Base3\AssistantFoundation\Api\IAutoSelectableAgentOrchestratorProfile;
 use Base3\AssistantFoundation\Dto\AgentCapabilitySelectionConfig;
@@ -36,12 +37,19 @@ final class AgentOrchestratorProfileRepository {
 
 	public function __construct(
 		private readonly ISettingsStore $settingsStore,
-		private readonly IClassMap $classMap
+		private readonly IClassMap $classMap,
+		private readonly FixedSettingsDefinitionAvailability $availability
 	) {}
 
 	/** @return array<string,AgentOrchestratorProfile> */
 	public function getProfiles(): array {
-		$profiles = $this->getBuiltinProfiles();
+		$definitions = $this->getBuiltinDefinitions();
+		$profiles = [];
+		foreach ($definitions as $id => $definition) {
+			if ($this->availability->isAvailable($definition)) {
+				$profiles[$id] = $this->fromArray($id, $definition->getSettings(), true);
+			}
+		}
 		$stored = $this->settingsStore->getGroup(self::SETTINGS_GROUP);
 
 		if (is_array($stored)) {
@@ -49,7 +57,7 @@ final class AgentOrchestratorProfileRepository {
 				if ($id === self::AUTO_PROFILE_ID) {
 					throw new \RuntimeException('Stored orchestrator profile uses the reserved id: auto');
 				}
-				if (!is_string($id) || !is_array($settings) || isset($profiles[$id])) {
+				if (!is_string($id) || !is_array($settings) || isset($definitions[$id])) {
 					continue;
 				}
 				$profiles[$id] = $this->fromArray($id, $settings, false);
@@ -109,7 +117,7 @@ final class AgentOrchestratorProfileRepository {
 		}
 		$candidates = [];
 		foreach ($this->getBuiltinDefinitions() as $id => $definition) {
-			if (!$definition instanceof IAutoSelectableAgentOrchestratorProfile) {
+			if (!$this->availability->isAvailable($definition) || !$definition instanceof IAutoSelectableAgentOrchestratorProfile) {
 				continue;
 			}
 			$profile = $this->fromArray($id, $definition->getSettings(), true);
@@ -134,7 +142,7 @@ final class AgentOrchestratorProfileRepository {
 
 	public function isBuiltin(string $id): bool {
 		$id = self::normalizeId($id);
-		return isset($this->getBuiltinProfiles()[$id]);
+		return isset($this->getBuiltinDefinitions()[$id]);
 	}
 
 	/** @param array<string,mixed> $settings */
@@ -186,14 +194,6 @@ final class AgentOrchestratorProfileRepository {
 		return $options;
 	}
 
-	/** @return array<string,AgentOrchestratorProfile> */
-	private function getBuiltinProfiles(): array {
-		$profiles = [];
-		foreach ($this->getBuiltinDefinitions() as $id => $definition) {
-			$profiles[$id] = $this->fromArray($id, $definition->getSettings(), true);
-		}
-		return $profiles;
-	}
 
 	/** @return array<string,IAgentOrchestratorProfile> */
 	private function getBuiltinDefinitions(): array {

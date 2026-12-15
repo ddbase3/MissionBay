@@ -51,7 +51,7 @@ The administration UI therefore uses checkboxes instead of drag-and-drop orderin
 
 The repository discovers read-only definitions implementing `Base3\AssistantFoundation\Api\IAgentOrchestratorProfile` through `IClassMap`. Each definition supplies the lowercase class name, stable configuration ID, static runtime ID `missionbay`, and runtime-specific settings. Other runtimes are ignored; invalid or duplicate IDs within MissionBay are errors. The existing `fromArray()` validation and canonical stage order remain authoritative.
 
-MissionBay exposes five native profiles: `direct-call`, `native-tool-loop`, `large-catalog-native`, `program-tool-loop` and `agent-selected-native`. Optional MissionBayLab exposes five controlled profiles. Stored custom profiles remain in `agent-orchestrator-profile`; discovered definitions take precedence over stored records with the same ID, as before.
+MissionBay exposes five native profiles: `direct-call`, `native-tool-loop`, `large-catalog-native`, `program-tool-loop` and `agent-selected-native`. Optional MissionBayLab exposes five controlled profiles. Stored custom profiles remain in `agent-orchestrator-profile`; discovered definitions reserve their IDs even when excluded by composition. The shared definition base defaults to available. Project overrides use the exact class-map name; excluded profiles are omitted from lists and automatic candidates, direct resolution fails and reserved IDs cannot be written or deleted. Stored records are not changed.
 
 | Profile | Owner | Intended use |
 |---|---|---|

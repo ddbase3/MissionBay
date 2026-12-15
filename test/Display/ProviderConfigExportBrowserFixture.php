@@ -58,16 +58,17 @@ $view = new MvcView($lang);
 $links = new StandardLinkTargetService();
 $assets = new AssetResolver();
 $values = new ConfigValueResolver($classMap);
-$runtime = new ConfiguredServiceRuntimeResolver($store, $classMap, new AgentConfigValueResolver($values));
+$connections = new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $classMap, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability());
+$runtime = new ConfiguredServiceRuntimeResolver(\Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($store, $connections, $classMap), $classMap, new AgentConfigValueResolver($values), $connections);
 $classes = [
 	'llms' => LlmConfigDisplay::class, 'embedding' => EmbeddingConfigDisplay::class, 'image' => ImageConfigDisplay::class,
 	'search' => SearchConfigDisplay::class, 'stt' => SpeechToTextConfigDisplay::class, 'tts' => TextToSpeechConfigDisplay::class,
 	'vectorstore' => VectorStoreConfigDisplay::class, 'vectorsearch' => VectorSearchConfigDisplay::class
 ];
 $displays = [];
-foreach($classes as $key => $class) $displays[$key] = new $class($view, $request, $links, $store, $classMap, $authorization, $assets, $translation);
-$displays['parser'] = new ParserServiceConfigDisplay($view, $request, $links, $store, $classMap, new ConfiguredParserServiceResolver($runtime), new ParserServiceTestService(new MaterializerNullLogger()), $authorization, $assets, $translation);
-$displays['connections'] = new ConnectionConfigDisplay($view, $request, $links, $store, $assets, $classMap, $translation, $values, $authorization);
+foreach($classes as $key => $class) $displays[$key] = new $class($view, $request, $links, \Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($store, $connections, $classMap), $classMap, $authorization, $assets, $translation, $connections);
+$displays['parser'] = new ParserServiceConfigDisplay($view, $request, $links, \Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($store, $connections, $classMap), $classMap, new ConfiguredParserServiceResolver($runtime), new ParserServiceTestService(new MaterializerNullLogger()), $authorization, $assets, $translation, $connections);
+$displays['connections'] = new ConnectionConfigDisplay($view, $request, $links, $connections, $assets, $classMap, $translation, $values, $authorization);
 if($operation === 'names') {
 	echo json_encode(array_map(static fn($display) => $display::getName(), $displays), JSON_THROW_ON_ERROR);
 	return;

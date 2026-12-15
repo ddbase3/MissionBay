@@ -17,9 +17,10 @@
 
 namespace Base3\MissionBay\Test\Orchestrator;
 
+use Base3\CoreFoundation\Settings\Base\AbstractFixedSettingsDefinition;
 use Base3\AssistantFoundation\Api\IAgentOrchestratorProfile;
 
-final class OtherRuntimeProfileDefinition implements IAgentOrchestratorProfile {
+final class OtherRuntimeProfileDefinition extends AbstractFixedSettingsDefinition implements IAgentOrchestratorProfile {
 
 	public static function getName(): string { return 'otherruntimeprofiledefinition'; }
 	public static function getRuntimeId(): string { return 'other-runtime'; }

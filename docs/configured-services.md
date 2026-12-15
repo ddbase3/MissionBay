@@ -44,9 +44,42 @@ An invalid driver or missing connection is a configuration error. It should not 
 
 ## Connections
 
-Connections are stored under `connection`. They separate provider connectivity and secret material from per-service model choices.
+Connections are owned by `IConnectionConfigurationService` (MissionBay `ConnectionConfigurationService`). Operator-created records and editable overrides are stored under `connection`; available fixed definitions require no stored record. They separate provider connectivity and secret material from per-service model choices.
 
 A single connection can therefore support multiple service presets when the provider exposes several capabilities.
+
+## Fixed connection definitions and application composition
+
+| Provider | Fixed ID | Definition `getName()` | Default availability | Operational default |
+| --- | --- | --- | --- | --- |
+| OpenAI | `openai_connection` | `openaiconnectiondefinition` | true | disabled |
+| Mistral | `mistral_connection` | `mistralconnectiondefinition` | true | disabled |
+
+Both use the HTTP driver, bearer authentication, a 60-second timeout and global scope, with no supplied secret. Configure credentials in the existing editor before enabling. Existing custom records (including `openai` and `base3-qdrant`) remain untouched and can coexist. Repoint each dependent service deliberately before deleting an old custom connection; no reference migration is performed.
+
+A plugin supplies an `IConnectionDefinition` by extending `AbstractFixedSettingsDefinition`. Optional providers may return false from `isAvailableByDefault()`. Project composition can contribute only the desired differences by name:
+
+```php
+use Base3\CoreFoundation\Api\IContainer;
+
+$this->container->set('fixedSettingsDefinitionOverrides', [
+	'mistralconnectiondefinition' => false
+], IContainer::PARAMETER | IContainer::NOOVERWRITE);
+```
+
+The final project can replace this map by setting the same parameter with `IContainer::PARAMETER`, without `NOOVERWRITE`. The container replaces the entire parameter; it does not merge entries. A missing name uses the definition default, and unknown names are permitted. Do not pre-register an empty map in Core or a reusable provider plugin. The shared helper must be resolved only after plugin initialization. Fixed identities remain reserved when excluded. Existing provider service records are retained, but resolution of an excluded connection fails rather than falling back to another provider. Ordinary service configuration and existing authorization are unchanged; service definitions use the same composition parameter. No settings are written during discovery. Removing a definition's class entirely is not equivalent to excluding it; remaining overrides then follow ordinary stored-record handling.
+
+Verification: `php plugin/Base3XrmWebsite/test/Agent/FixedSettingsCompositionSmoke.php` and `python plugin/MissionBay/test/Display/ProviderConfigExportBrowserTest.py` from the application root.
+
+## Fixed provider service definitions
+
+Plugins can supply `IServiceDefinition` classes extending `AbstractFixedSettingsDefinition`. The declared service type selects the existing `service-<type>` settings group. `IServiceConfigurationService` (MissionBay `ServiceConfigurationService`) owns reads, saves and deletion for all these groups. The same availability helper and ordinary container parameter control inclusion by definition name. Fixed identities (ID, name and type) are immutable, and excluded IDs remain reserved. Editable settings use shallow top-level replacement; reads never seed records. Existing custom IDs and references are not rewritten. Administration, exports, runtime resolution, AI model options, resource schemas, speech selectors and file cleanup consume the authoritative effective catalog.
+
+The XRM project supplies `base3qdrantconnectiondefinition` (`base3_qdrant_connection`, HTTP API-key, `X-API-Key`, 60 seconds, global, no secret, disabled) and `base3qdrantvectorstoredefinition` (`base3_qdrant_vectorstore`, driver `qdrant-vectorstore`, model `qdrant`, connection `base3_qdrant_connection`, enabled). Both are available by default. Their exact defaults belong to Base3XrmWebsite, not the reusable MissionBay module. No overrides are necessary. The existing ordinary `base3-qdrant` and `qdrant_default` records remain unchanged.
+
+A configured service is effectively active when its own `enabled` flag is true and the referenced connection exists in the effective catalog and is enabled. The existing runtime resolver rejects disabled/missing connections before driver invocation. `IServiceConfigurationService::isEnabled()` supplies the same activation predicate for selectors; it neither checks remote health nor resolves credentials. A fixed service can be enabled while its connection is disabled, with the existing connection-off status shown in administration. Turning a connection off does not alter dependent flags; turning it on restores eligibility of services whose own flags remain enabled. Services intentionally disabled remain disabled. No status is written during reads, no cascade save occurs, and no alternate provider is selected. An explicit authorized draft test still uses the existing test path with an active connection, not normal runtime selection.
+
+Run `php plugin/Base3XrmWebsite/test/Agent/QdrantFixedSettingsSmoke.php` for default, dependency disable/enable, direct runtime rejection, composition exclusion, identity reservation and preservation checks. The provider browser/backend test verifies the fixed rows and their existing editor and export paths.
 
 ## Administration selection, clipboard and file export
 

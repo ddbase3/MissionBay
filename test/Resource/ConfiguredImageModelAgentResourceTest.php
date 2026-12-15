@@ -103,8 +103,7 @@ final class ConfiguredImageModelAgentResourceTest extends TestCase {
 
 		$resource = new ConfiguredImageModelAgentResource(
 			$resolver,
-			$settingsStore,
-			new ConfiguredServiceRuntimeResolver($settingsStore, $classMap, $resolver),
+			new ConfiguredServiceRuntimeResolver(\Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($settingsStore, new \Base3\MissionBay\Service\ConnectionConfigurationService($settingsStore, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $classMap, $resolver, new \Base3\MissionBay\Service\ConnectionConfigurationService($settingsStore, new \Base3\MissionBay\Test\Display\Fixture\ConnectionConfigTestClassMap([]), new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())),
 			'course-image'
 		);
 		$resource->setConfig([

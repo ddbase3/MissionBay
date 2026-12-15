@@ -288,6 +288,8 @@ An explicit parser test sends the existing synthetic sample to the selected pars
 
 ## 6. Component-preset secrets
 
+The fixed `time_context` preset contains no secret or user-specific settings. It makes the existing time context contributor available without a stored preset record. Only explicit attachment through the existing agent composition causes the contributor to generate the current server date, time, timezone offset and weekday for the agent context; this may be included in the existing model request. The definition adds no automatic execution, new recipient, persistent data collection or retention policy.
+
 Some component presets contain their own secret-bearing configuration, particularly remote MCP client presets and direct provider resources.
 
 The component-preset administration uses configured-secret markers for recognized secret fields so an existing literal secret can be preserved without returning it to the browser in normal preset JSON.
@@ -1649,3 +1651,11 @@ are available to the existing authorized administration display; the runtime
 selection contract is unchanged. Review output before sharing or committing it.
 Local files and clipboard content remain outside server retention/deletion
 control. No new browser storage is introduced.
+
+## Fixed settings composition and provider connections
+
+The application composition controls whether plugin-owned agents, component presets, orchestrator profiles and connections belong to the effective catalogs. Exclusion prevents effective lookup and normal administration but does not erase stored settings, credentials, files, conversation history or audit records. Re-inclusion restores saved editable settings. No new persistent data store, synchronization, external recipient or secret-resolution path is introduced. OpenAI and Mistral connection definitions contain public service endpoints only, no credentials; both start disabled and defining or listing them sends no provider request. Subsequent authorized configuration and use follow the existing connection credential and provider processing paths. Existing ordinary connection records and references are not migrated or deleted. Deployments must deliberately review configured external recipients and retention before enabling a provider.
+
+## Fixed provider service settings and connection activation
+
+The existing provider groups now include available class-defined service settings without materializing copies. Exclusion protects fixed identities and preserves any stored overrides. The same settings backend, access controls, safe export projections and credential resolution remain in use. Effective activation reads both existing flags; it performs no network request and does not change or persist activation state. The XRM-specific Qdrant endpoint is supplied by its project module, with no included key. No new storage, provider recipient, background process, health check, automatic connection activation or external data deletion is introduced.

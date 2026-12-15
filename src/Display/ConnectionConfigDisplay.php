@@ -26,7 +26,7 @@ use Base3\CoreFoundation\Api\IMvcView;
 use Base3\CoreFoundation\Api\IRequest;
 use Base3\CoreFoundation\ConfigValue\Api\IConfigValueResolver;
 use Base3\CoreFoundation\LinkTarget\Api\ILinkTargetService;
-use Base3\CoreFoundation\Settings\Api\ISettingsStore;
+use Base3\AssistantFoundation\Api\IConnectionConfigurationService;
 use Base3\CoreFoundation\Translation\Api\ITranslation;
 use Base3\MissionBay\Connection\ConnectionConfig;
 use Base3\MissionBay\Service\ConfigurationRecordExport;
@@ -44,7 +44,7 @@ final class ConnectionConfigDisplay implements IDisplay {
 		private readonly IMvcView $view,
 		private readonly IRequest $request,
 		private readonly ILinkTargetService $linkTargetService,
-		private readonly ISettingsStore $settingsStore,
+		private readonly IConnectionConfigurationService $connections,
 		private readonly IAssetResolver $assetResolver,
 		private readonly IClassMap $classMap,
 		private readonly ITranslation $translation,
@@ -180,6 +180,7 @@ final class ConnectionConfigDisplay implements IDisplay {
 				if(isset($filters[$field]) && $filters[$field] !== '' && (string)$row[$field] !== (string)$filters[$field]) return false;
 			}
 			if(isset($filters['enabled']) && $filters['enabled'] !== '' && $row['enabled'] !== $this->normalizeBool($filters['enabled'])) return false;
+			if(isset($filters['fixed']) && $filters['fixed'] !== '' && $row['fixed'] !== $this->normalizeBool($filters['fixed'])) return false;
 			if($search === '') return true;
 			foreach($searchKeys as $key) {
 				if(stripos((string)$row[$key], $search) !== false) return true;
@@ -187,10 +188,10 @@ final class ConnectionConfigDisplay implements IDisplay {
 			return false;
 		}));
 		$sortKey = (string)($payload['sort'] ?? 'name');
-		if(!in_array($sortKey, [...$searchKeys, 'enabled'], true)) $sortKey = 'name';
+		if(!in_array($sortKey, [...$searchKeys, 'enabled', 'fixed'], true)) $sortKey = 'name';
 		$direction = ($payload['direction'] ?? 'asc') === 'desc' ? -1 : 1;
 		usort($rows, static function(array $a, array $b) use ($sortKey, $direction): int {
-			$cmp = in_array($sortKey, ['timeoutSeconds', 'enabled'], true)
+			$cmp = in_array($sortKey, ['timeoutSeconds', 'enabled', 'fixed'], true)
 				? ((int)$a[$sortKey] <=> (int)$b[$sortKey])
 				: strcasecmp((string)$a[$sortKey], (string)$b[$sortKey]);
 			return $direction * ($cmp ?: strcmp((string)$a['id'], (string)$b['id']));
@@ -252,7 +253,7 @@ final class ConnectionConfigDisplay implements IDisplay {
 	 * @return array<int,array<string,mixed>>
 	 */
 	private function listConnections(array $drivers): array {
-		$group = $this->settingsStore->getGroup(self::SETTINGS_GROUP);
+		$group = $this->connections->getConnections();
 		$rows = [];
 
 		foreach($group as $id => $settings) {
@@ -262,6 +263,8 @@ final class ConnectionConfigDisplay implements IDisplay {
 
 			$config = ConnectionConfig::fromSettings($id, $settings);
 			$row = $config->toDisplayArray();
+			$row['fixed'] = ($settings['fixed'] ?? false) === true;
+			$row['editable'] = !$row['fixed'] || ($settings['editable'] ?? false) === true;
 
 			$row['driverLabel'] = (string)($drivers[$config->getDriver()]['label'] ?? $config->getDriver());
 			$row['driverType'] = (string)($drivers[$config->getDriver()]['type'] ?? $row['type']);
@@ -342,10 +345,6 @@ final class ConnectionConfigDisplay implements IDisplay {
 			throw new InvalidArgumentException('connection_id_name_driver_and_type_are_required');
 		}
 
-		if(isset($payload['creating']) && $this->normalizeBool($payload['creating']) === $this->settingsStore->has(self::SETTINGS_GROUP, $id)) {
-			throw new InvalidArgumentException('connection_id_conflict');
-		}
-
 		$driverDefinition = $this->listDriverDefinitionsByDriver()[$driver] ?? null;
 
 		if(is_array($driverDefinition)) {
@@ -385,10 +384,12 @@ final class ConnectionConfigDisplay implements IDisplay {
 			$authHeaderName
 		);
 
-		$this->settingsStore->set(self::SETTINGS_GROUP, $id, $config->toSettings());
-		$this->settingsStore->save();
-
-		return $config->toDisplayArray();
+		$this->connections->saveConnection($id, $config->toSettings(), isset($payload['creating']) ? $this->normalizeBool($payload['creating']) : null);
+		$settings = $this->connections->getConnection($id);
+		$row = ConnectionConfig::fromSettings($id, $settings)->toDisplayArray();
+		$row['fixed'] = ($settings['fixed'] ?? false) === true;
+		$row['editable'] = !$row['fixed'] || ($settings['editable'] ?? false) === true;
+		return $row;
 	}
 
 	private function removeConnection(array $payload): string {
@@ -398,8 +399,7 @@ final class ConnectionConfigDisplay implements IDisplay {
 			throw new InvalidArgumentException('connection_id_name_driver_and_type_are_required');
 		}
 
-		$this->settingsStore->remove(self::SETTINGS_GROUP, $id);
-		$this->settingsStore->save();
+		$this->connections->deleteConnection($id);
 
 		return $id;
 	}
@@ -509,7 +509,7 @@ final class ConnectionConfigDisplay implements IDisplay {
 	 * @return array<string,mixed>
 	 */
 	private function readExistingAuthSecretConfig(string $id, ?string $mode = null): array {
-		$settings = $this->settingsStore->get(self::SETTINGS_GROUP, $id, []);
+		$settings = $this->connections->getConnection($id) ?? [];
 
 		if($settings === [] || !is_array($settings)) {
 			throw new InvalidArgumentException('connection_keep_secret_unavailable');
@@ -628,7 +628,7 @@ final class ConnectionConfigDisplay implements IDisplay {
 		return $this->text(in_array($key, [
 			'connection_id_name_driver_and_type_are_required', 'base_url_is_required_for_http_connections',
 			'options_must_be_a_json_object', 'secret_payload_must_be_a_json_object', 'connection_secret_required',
-			'connection_keep_secret_unavailable', 'connection_timeout_invalid', 'connection_id_conflict'
+			'connection_keep_secret_unavailable', 'connection_timeout_invalid', 'connection_id_conflict', 'configuration_fixed_readonly'
 		], true) ? $key : 'the_request_failed_please_try_again');
 	}
 

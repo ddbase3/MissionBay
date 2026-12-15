@@ -21,7 +21,6 @@ use Base3\MissionBay\Resource\AbstractConfiguredServiceAgentResource;
 use Base3\AssistantFoundation\Api\IAiEmbeddingModel;
 use Base3\AssistantFoundation\Dto\AiEmbeddingResult;
 use Base3\CoreFoundation\Api\ISchemaProvider;
-use Base3\CoreFoundation\Settings\Api\ISettingsStore;
 use Base3\MissionBay\Api\IAgentConfigValueResolver;
 use Base3\MissionBay\Service\ConfiguredServiceRuntimeResolver;
 use RuntimeException;
@@ -42,11 +41,10 @@ class ConfiguredEmbeddingModelAgentResource extends AbstractConfiguredServiceAge
 
 	public function __construct(
 		IAgentConfigValueResolver $resolver,
-		ISettingsStore $settingsStore,
 		private readonly ConfiguredServiceRuntimeResolver $runtimeResolver,
 		?string $id = null
 	) {
-		parent::__construct($resolver, $settingsStore, $id);
+		parent::__construct($resolver, $id);
 	}
 
 	public static function getName(): string {
@@ -60,6 +58,7 @@ class ConfiguredEmbeddingModelAgentResource extends AbstractConfiguredServiceAge
 
 	public function getSchema(): array {
 		return $this->buildConfiguredServiceSchema(
+			$this->runtimeResolver,
 			self::EMBEDDING_SETTINGS_GROUP,
 			self::SERVICE_TYPE,
 			'Configured embedding service id from the service-embedding settings group.'

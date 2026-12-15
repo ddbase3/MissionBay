@@ -322,8 +322,8 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 
 		$settings = $this->presetRepository->getPreset($id, []);
 
-		if(!is_array($settings)) {
-			$settings = [];
+		if($settings === []) {
+			return $this->buildErrorResponse('Preset not found: ' . $id, 'record');
 		}
 
 		$row = $this->normalizeRow($id, $settings);
@@ -1383,7 +1383,7 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 
 		$settings = $this->presetRepository->getPreset($targetId, []);
 
-		if(!is_array($settings) || !$this->toBool($settings['enabled'] ?? true)) {
+		if($settings === [] || !$this->toBool($settings['enabled'] ?? true)) {
 			throw new \InvalidArgumentException('Dock target preset is disabled or invalid: ' . $targetId);
 		}
 

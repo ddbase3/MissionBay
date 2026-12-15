@@ -46,14 +46,14 @@ $mistralStt = new SpeechConfigTestSttDriver('mistral-stt');
 $openaiTts = new SpeechConfigTestTtsDriver('openai-tts');
 $mistralTts = new SpeechConfigTestTtsDriver('mistral-tts');
 $map->drivers = [OpenAiSpeechToTextDriver::class => $openaiStt, MistralSpeechToTextDriver::class => $mistralStt, OpenAiTextToSpeechDriver::class => $openaiTts, MistralTextToSpeechDriver::class => $mistralTts];
-$map->tester = new ConfiguredServiceTestService(new ConfiguredServiceRuntimeResolver($store, $map, new AgentConfigValueResolver(new ConfigValueResolver($map))), new MaterializerNullLogger());
+$map->tester = new ConfiguredServiceTestService(new ConfiguredServiceRuntimeResolver(\Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($store, new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $map, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $map, new AgentConfigValueResolver(new ConfigValueResolver($map)), new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $map, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), new MaterializerNullLogger());
 $authorization = new AgentAdminHitlAuthorization();
 $authorization->decision = AuthorizationDecision::allow();
 $request = new AgentAdminHitlRequest();
 $view = new MvcView(new SingleLang(new ArrayConfiguration(['language' => ['main' => 'en']])));
 $displays = [
-	'stt' => new SpeechToTextConfigDisplay($view, $request, new StandardLinkTargetService(), $store, $map, $authorization, new AssetResolver(), new AgentAdminHitlTranslation()),
-	'tts' => new TextToSpeechConfigDisplay($view, $request, new StandardLinkTargetService(), $store, $map, $authorization, new AssetResolver(), new AgentAdminHitlTranslation())
+	'stt' => new SpeechToTextConfigDisplay($view, $request, new StandardLinkTargetService(), \Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($store, new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $map, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $map, $authorization, new AssetResolver(), new AgentAdminHitlTranslation(), new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $map, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())),
+	'tts' => new TextToSpeechConfigDisplay($view, $request, new StandardLinkTargetService(), \Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($store, new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $map, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability())), $map, $authorization, new AssetResolver(), new AgentAdminHitlTranslation(), new \Base3\MissionBay\Service\ConnectionConfigurationService($store, $map, new \Base3\CoreFoundation\Settings\FixedSettingsDefinitionAvailability()))
 ];
 $call = static function (string $type, array $payload, string $method = 'POST', string $header = 'XMLHttpRequest', string $site = 'same-origin') use ($request, $displays): array {
 	$_GET = $method === 'GET' ? $payload : [];

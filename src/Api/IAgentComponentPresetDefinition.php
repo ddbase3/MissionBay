@@ -2,14 +2,14 @@
 
 namespace Base3\MissionBay\Api;
 
-use Base3\CoreFoundation\Api\IBase;
+use Base3\CoreFoundation\Settings\Api\IFixedSettingsDefinition;
 
 /**
  * A permanent component preset discovered through IClassMap. Definitions own
  * their identity and defaults; they do not write settings or attach resources
  * to agents. Use the existing preset repository for all effective records.
  */
-interface IAgentComponentPresetDefinition extends IBase {
+interface IAgentComponentPresetDefinition extends IFixedSettingsDefinition {
 
 	/** @return string Stable unique preset ID (lowercase a-z, 0-9, dot, underscore, hyphen). */
 	public function getId(): string;

@@ -94,7 +94,7 @@ final class ConfiguredParserServiceDelegationTest extends TestCase {
 	private function resource(IConfiguredParserServiceResolver $adapter): ConfiguredParserServiceAgentResource {
 		$resolver = $this->createStub(IAgentConfigValueResolver::class);
 		$resolver->method('resolveValue')->willReturnCallback(static fn(mixed $value): mixed => $value);
-		$resource = new ConfiguredParserServiceAgentResource($resolver, $this->createStub(ISettingsStore::class), $adapter, 'configured-parser');
+		$resource = new ConfiguredParserServiceAgentResource($resolver, $adapter, 'configured-parser');
 		$resource->setConfig(['service' => 'parser']);
 		return $resource;
 	}
