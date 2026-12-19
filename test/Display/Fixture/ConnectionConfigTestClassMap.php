@@ -12,6 +12,10 @@ final class ConnectionConfigTestClassMap implements IClassMap {
 	public function instantiate(string $class) { return null; }
 	public function instantiateWith(string $class, array $arguments = []) { return null; }
 	public function generate($regenerate = false): void {}
+	public function getInterfaces(): array { throw new \LogicException('Interface discovery is not part of this fixture'); }
+
+	public function getClassesByInterface(string $interface): array { throw new \LogicException('Implementation discovery is not part of this fixture'); }
+
 	public function getApps() { return []; }
 	public function &getInstances(array $criteria = []) { $result = []; return $result; }
 	public function &getInstancesByInterface($interface) { $result = $this->instances[$interface] ?? []; return $result; }
