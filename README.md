@@ -592,3 +592,5 @@ Agents, component presets, orchestrators, provider connections and provider serv
 ### Mistral image responses
 
 The image model accepts structured image_url chunks and successful generate_image tool results in chat.multi_completion. Each JSON tool response must reference a preceding image call in the same choice and provide an HTTPS URL. Identical URLs are returned once. Assistant Markdown is ignored. The request, service configuration and usage event remain unchanged.
+
+Calendar recurrence policies supplied by Core are discovered through the existing resolver. The timing editor displays their translated schema labels and accepts typed weekday/month lists using the shared SchemaForm checkbox list. Closed typed schemas are validated through the existing Foundation schema validator before saving; existing non-closed policy configuration handling remains unchanged.

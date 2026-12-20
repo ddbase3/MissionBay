@@ -1485,55 +1485,18 @@ final class AgentAdminDisplay implements IDisplay {
 	 * @return array<int,array<string,mixed>>
 	 */
 	private function listPolicyOptions(): array {
-		if($this->policyOptions !== null) {
-			return $this->policyOptions;
-		}
-
-		$rows = [];
-
+		if ($this->policyOptions !== null) return $this->policyOptions;
 		try {
-			$policies = $this->classMap->getInstancesByInterface(IJobExecutionPolicy::class);
-		}
-		catch(Throwable) {
-			$this->policyOptions = [];
-			return [];
-		}
-
-		foreach($policies as $policy) {
-			if(!$policy instanceof IJobExecutionPolicy) {
-				continue;
+			$rows = array_values((new \Base3\CoreFoundation\Worker\Policy\JobExecutionPolicyResolver($this->classMap))->options());
+			foreach ($rows as &$row) {
+				if (empty($row['schema']['title'])) $row['label'] = $this->policyLabelFromClass($row['class'], $row['id']);
 			}
-
-			$class = $policy::class;
-			$id = $this->normalizeTechnicalKey((string)$class::getName());
-
-			if($id === '') {
-				continue;
-			}
-
-			$schema = $policy->getSchema();
-
-			if(!is_array($schema)) {
-				$schema = [];
-			}
-
-			$rows[$id] = [
-				'id' => $id,
-				'label' => $this->policyLabelFromClass($class, $id),
-				'class' => $class,
-				'schema' => $schema
-			];
+			unset($row);
+			usort($rows, static fn(array $a, array $b): int => strcasecmp($a['label'],$b['label']));
+			return $this->policyOptions = $rows;
+		} catch (\Throwable $e) {
+			return $this->policyOptions = [];
 		}
-
-		$rows = array_values($rows);
-
-		usort($rows, static function(array $a, array $b): int {
-			return strcasecmp((string)($a['label'] ?? ''), (string)($b['label'] ?? ''));
-		});
-
-		$this->policyOptions = $rows;
-
-		return $rows;
 	}
 
 	private function policyLabelFromClass(string $class, string $fallback): string {
@@ -1663,6 +1626,14 @@ final class AgentAdminDisplay implements IDisplay {
 		}
 
 		$schema = $this->getPolicySchema($policyId);
+		// Closed typed schemas use the existing typed JSON transport without coercion.
+		if (($schema['additionalProperties'] ?? true) === false) {
+			if (!(new \Base3\CoreFoundation\Util\Schema\JsonSchemaValidator())->validate((object)$raw, $schema)['valid']) {
+				$errors[] = $this->translation->translate('Administration', 'missionbay_admin', 'invalid_timing_configuration');
+				return [];
+			}
+			return $raw;
+		}
 		$properties = $this->getPolicySchemaProperties($schema);
 		$required = $this->getPolicySchemaRequired($schema);
 		$result = [];
@@ -1711,7 +1682,7 @@ final class AgentAdminDisplay implements IDisplay {
 			}
 
 			if($type === 'object' || $type === 'array') {
-				$decoded = $this->decodePolicyJsonField((string)$value, $key, $errors);
+				$decoded = is_array($value) ? $value : $this->decodePolicyJsonField((string)$value, $key, $errors);
 
 				if($decoded !== null) {
 					$result[$key] = $decoded;

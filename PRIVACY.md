@@ -1663,3 +1663,9 @@ The existing provider groups now include available class-defined service setting
 ### Mistral generated images
 
 The image model passes signed image URLs from successful Mistral tool responses to the existing image consumer. Treat these links as temporary access credentials. Avoid sharing raw responses or logging query strings. The parser adds no storage or external requests. Provider expiry and downstream retention still apply.
+
+## Mailing integration
+
+Timing policy discovery and schema input primitives are shared with other consumers. Existing agent configuration and secret handling remain in their current owners.
+
+Calendar policy configuration uses the existing authorized agent configuration operation and settings storage; weekday/month selections and completion timestamps are ordinary operational scheduling data. The shared checkbox list changes only the presentation and submits the same typed configuration values. There is no change to agent identity, execution authority, retention, recipients or external transfers.

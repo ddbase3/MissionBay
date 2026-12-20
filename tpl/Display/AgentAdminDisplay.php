@@ -18,6 +18,7 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 ?>
 <link rel="stylesheet" href="<?php echo $e($modularGridCssUrl); ?>" />
 <link rel="stylesheet" href="<?php echo $e($modularDialogCssUrl); ?>" />
+<link rel="stylesheet" href="<?php echo $e($resolve('plugin/ClientStack/assets/schemaform/styles/schemaform.css')); ?>" />
 
 <style>
 	.agent-admin-shell {
@@ -483,7 +484,9 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 	);
 
 	const ENDPOINT_URL = <?php echo json_encode($serviceUrl, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
-	const MODULARGRID_URL = <?php echo json_encode($modularGridJsUrl, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
+	let sharedSchemaForm;
+const SCHEMA_FORM_URL = <?php echo json_encode($resolve('plugin/ClientStack/assets/schemaform/index.js'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
+const MODULARGRID_URL = <?php echo json_encode($modularGridJsUrl, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
 	const MODULAR_DIALOG_URL = <?php echo json_encode($modularDialogJsUrl, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
 	const DEFAULT_ORCHESTRATOR_PROFILE = <?php echo json_encode(\Base3\MissionBay\Orchestrator\Profile\AgentOrchestratorProfileRepository::DEFAULT_PROFILE_ID); ?>;
 	const DEFAULT_RECORD = <?php echo json_encode($defaultRecord, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
@@ -985,19 +988,16 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 		const enumValues = Array.isArray(property && property.enum) ? property.enum : [];
 		let control;
 
+		if (sharedSchemaForm.isEnumList(property)) {
+			control = sharedSchemaForm.createInput(property, value, {name: 'policy_data[' + key + '][]'});
+
+			return markAdminPolicyControl(control, key, type);
+		}
+
 		if (enumValues.length > 0) {
-			control = document.createElement('select');
+			control = sharedSchemaForm.createInput(property, value);
 			control.name = 'policy_data[' + key + ']';
 			control.className = 'form-control';
-
-			enumValues.forEach((item) => {
-				const option = document.createElement('option');
-				option.value = String(item);
-				option.textContent = String(item);
-				control.appendChild(option);
-			});
-
-			control.value = value === null || value === undefined ? '' : String(value);
 
 			return markAdminPolicyControl(control, key, type);
 		}
@@ -1032,15 +1032,9 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 			return markAdminPolicyControl(control, key, type);
 		}
 
-		control = document.createElement('input');
-		control.type = (type === 'integer' || type === 'number') ? 'number' : 'text';
+		control = sharedSchemaForm.createInput({...property, type}, value);
 		control.name = 'policy_data[' + key + ']';
 		control.className = 'form-control';
-		control.value = value === null || value === undefined ? '' : String(value);
-
-		if (type === 'number') {
-			control.step = 'any';
-		}
 
 		return markAdminPolicyControl(control, key, type);
 	}
@@ -1072,15 +1066,31 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 		keys.forEach((key) => {
 			const property = properties[key] || {};
 			const row = createElement('base3-agent-policy-field' + (required.indexOf(key) !== -1 ? ' base3-agent-policy-field-required' : ''));
-			const label = createElement('base3-agent-policy-label', key);
+			const label = document.createElement(sharedSchemaForm.isEnumList(property) ? 'span' : 'label');
+			label.className = 'base3-agent-policy-label';
+			label.textContent = property.title || key;
 			const controlCell = createElement('base3-agent-policy-control');
 			const value = Object.prototype.hasOwnProperty.call(data, key) ? data[key] : getPolicySchemaDefault(property);
 			const description = String(property.description || '');
 
-			controlCell.appendChild(createAdminPolicyControl(key, property, value));
+			const control = createAdminPolicyControl(key, property, value);
+			if (sharedSchemaForm.isEnumListControl(control)) {
+				control.id = form.id + '_policy_' + key;
+				label.id = control.id + '_label';
+				control.setAttribute('aria-labelledby', label.id);
+			} else if (control.matches('input,select,textarea')) {
+				control.id = form.id + '_policy_' + key;
+				label.htmlFor = control.id;
+			}
+			controlCell.appendChild(control);
 
 			if (description !== '') {
-				controlCell.appendChild(createElement('base3-agent-help', description));
+				const hint = createElement('base3-agent-help', description);
+				if (control.id) {
+					hint.id = control.id + '_hint';
+					control.setAttribute('aria-describedby', hint.id);
+				}
+				controlCell.appendChild(hint);
 			}
 
 			row.appendChild(label);
@@ -1099,12 +1109,14 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 		}
 
 		if (type === 'integer') {
-			return control.value === '' ? null : parseInt(control.value, 10);
+			return control.value === '' ? null : Number(control.value);
 		}
 
 		if (type === 'number') {
 			return control.value === '' ? null : Number(control.value);
 		}
+
+		if (type === 'array' && sharedSchemaForm.isEnumListControl(control)) return sharedSchemaForm.readEnumList(control);
 
 		if (type === 'object' || type === 'array') {
 			try {
@@ -1902,6 +1914,14 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 		const modeField = form.elements.namedItem('mode');
 		const fieldsRoot = getAgentFieldsRoot(form);
 
+		if (fieldsRoot) {
+			for (const control of fieldsRoot.querySelectorAll('[data-base3-agent-policy-key]')) {
+				if (sharedSchemaForm.isEnumListControl(control) && !sharedSchemaForm.validateEnumList(control)) {
+					throw new Error(mbText('invalid_timing_configuration', ''));
+				}
+			}
+		}
+
 		if (fieldsRoot && typeof fieldsRoot.__base3AgentPrepareSubmit === 'function') {
 			try {
 				fieldsRoot.__base3AgentPrepareSubmit();
@@ -2664,6 +2684,7 @@ $mbTextEsc = static fn(string $key, string $fallback): string => htmlspecialchar
 				throw new Error('Missing Agent Admin endpoint URL.');
 			}
 
+			sharedSchemaForm = await import(new URL(SCHEMA_FORM_URL, document.baseURI).href);
 			const modularGridModule = await importFirst(MODULARGRID_URL, 'ModularGrid');
 			if (lifetime.signal.aborted || !root.isConnected) return;
 			const modularDialogModule = await importFirst(MODULAR_DIALOG_URL, 'ModularDialog');

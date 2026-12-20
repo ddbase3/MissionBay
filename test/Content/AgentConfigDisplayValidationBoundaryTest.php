@@ -29,7 +29,7 @@ use ReflectionMethod;
 
 final class AgentConfigDisplayValidationBoundaryTest extends TestCase {
 
-	private function display(array $requestValues = [], array $storedSettings = []): AgentConfigDisplay {
+	private function display(array $requestValues = [], array $storedSettings = [], array $policies = []): AgentConfigDisplay {
 		$request = $this->createStub(IRequest::class);
 		$request->method('request')->willReturnCallback(static fn(string $name, mixed $default = null): mixed => $requestValues[$name] ?? $default);
 		$settings = $this->createStub(ISettingsStore::class);
@@ -44,8 +44,10 @@ final class AgentConfigDisplayValidationBoundaryTest extends TestCase {
 		$service->method('settingsToViewValues')->willReturn([]);
 		$service->method('getPostedViewValues')->willReturn([]);
 		$classMap = $this->createStub(IClassMap::class);
-		$classMap->method('getInstancesByInterface')->willReturn([]);
-		return new AgentConfigDisplay($view, $request, $settings, $links, $classMap, $service);
+		$classMap->method('getInstancesByInterface')->willReturn($policies);
+		$translation = $this->createStub(\Base3\CoreFoundation\Translation\Api\ITranslation::class);
+		$translation->method('translate')->willReturnCallback(static fn($set,$section,$key) => $key);
+		return new AgentConfigDisplay($view, $request, $settings, $links, $classMap, $service, $translation);
 	}
 
 	private function invoke(AgentConfigDisplay $display, string $method, array $args = []): mixed {
@@ -227,5 +229,23 @@ final class AgentConfigDisplayValidationBoundaryTest extends TestCase {
 		$errors = [];
 		$this->invoke($this->display(['policy_data_json' => '{broken']), 'normalizePostedPolicyData', ['', &$errors]);
 		$this->assertStringContainsString('must be valid JSON', implode('; ', $errors));
+	}
+
+	public function testCalendarPolicyAcceptsTypedArraysAndDeniesInvalidValues(): void {
+		$translation = $this->createStub(\Base3\CoreFoundation\Translation\Api\ITranslation::class);
+		$translation->method('translate')->willReturnCallback(static fn($set,$section,$key) => $key);
+		$policy = new \Base3\Core\Worker\Policy\Timing\MonthlyJobPolicy(
+			$this->createStub(\Base3\CoreFoundation\State\Api\IStateStore::class), $translation);
+		$values = ['months'=>[1,4,7,10], 'day'=>1, 'time'=>'10:00'];
+		$errors = [];
+		$display = $this->display(['policy_data_json'=>json_encode($values, JSON_THROW_ON_ERROR)], [], [$policy]);
+		self::assertSame($values, $this->invoke($display, 'normalizePostedPolicyData', ['monthlyjobpolicy', &$errors]));
+		self::assertSame([], $errors);
+		foreach ([['months'=>[1,1]], ['months'=>[2], 'day'=>31], ['day'=>1.5], ['time'=>'25:05']] as $invalid) {
+			$errors = [];
+			$display = $this->display(['policy_data_json'=>json_encode(array_replace($values,$invalid), JSON_THROW_ON_ERROR)], [], [$policy]);
+			self::assertSame([], $this->invoke($display, 'normalizePostedPolicyData', ['monthlyjobpolicy', &$errors]));
+			self::assertContains('invalid_timing_configuration', $errors);
+		}
 	}
 }

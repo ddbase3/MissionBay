@@ -542,6 +542,8 @@ const ENDPOINT_URL = <?php echo json_encode($serviceUrl, JSON_UNESCAPED_UNICODE 
 const EXPORT_URL = <?php echo json_encode($this->_['export_url'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES); ?>;
 const EXPORT_OPTIONS = <?php echo json_encode($this->_['export_options'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
 const CAN_COPY_PRESETS = EXPORT_OPTIONS.exporters.some(item => item.name === 'jsonreportexporter');
+let sharedSchemaForm;
+const SCHEMA_FORM_URL = <?php echo json_encode($resolve('plugin/ClientStack/assets/schemaform/index.js'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
 const MODULARGRID_URL = <?php echo json_encode($modularGridJsUrl, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
 const MODULARDIALOG_URL = <?php echo json_encode($modularDialogJsUrl, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
 const RESOURCE_OPTIONS = <?php echo json_encode($resourceOptions, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
@@ -986,22 +988,9 @@ function createConfigControl(key, schema, value, mode, required = false, secretC
 			control.appendChild(unavailable);
 		}
 		control.value = current;
-	} else if (type === 'boolean') {
-		control = document.createElement('input');
-		control.type = 'checkbox';
-		control.checked = !!value;
-	} else if (type === 'integer' || type === 'number') {
-		control = document.createElement('input');
-		control.type = 'number';
-		control.step = type === 'integer' ? '1' : 'any';
-		control.className = 'agent-component-preset-step5-input';
-		control.value = value === null || value === undefined ? '' : String(value);
-		if (schema && schema.minimum !== undefined) {
-			control.min = String(schema.minimum);
-		}
-		if (schema && schema.maximum !== undefined) {
-			control.max = String(schema.maximum);
-		}
+	} else if (type === 'boolean' || type === 'integer' || type === 'number') {
+		control = sharedSchemaForm.createInput({...schema, type}, type === 'boolean' ? !!value : value);
+		if (type !== 'boolean') control.className = 'agent-component-preset-step5-input';
 	} else if (type === 'string' && isSensitive) {
 		control = document.createElement('input');
 		control.type = 'password';
@@ -1019,10 +1008,8 @@ function createConfigControl(key, schema, value, mode, required = false, secretC
 			? (value === null || value === undefined ? '' : String(value))
 			: stringifyJson(value === undefined ? getSchemaDefault(schema) : value);
 	} else {
-		control = document.createElement('input');
-		control.type = 'text';
+		control = sharedSchemaForm.createInput({...schema,type},value);
 		control.className = 'agent-component-preset-step5-input';
-		control.value = value === null || value === undefined ? '' : String(value);
 	}
 
 	control.setAttribute('aria-label', String(schema.title || key));
@@ -2695,6 +2682,7 @@ function destroy() {
 	window.addEventListener('pagehide', destroy, { once: true });
 	setStartupStatus(mbText('loading_modulargrid_module', 'Loading ModularGrid module.'));
 	try {
+		sharedSchemaForm = await import(new URL(SCHEMA_FORM_URL, document.baseURI).href);
 		const modularGridModule = await importFirst(MODULARGRID_URL, 'ModularGrid');
 		if (destroyed || !root.isConnected) { destroy(); return; }
 		setStartupStatus(mbText('initializing_preset_grid', 'Initializing preset grid.'));

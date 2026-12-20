@@ -355,22 +355,7 @@ final class ScheduledAgentRunnerJob implements IJob {
 			return $this->policiesById;
 		}
 
-		$rows = [];
-		$policies = $this->classMap->getInstancesByInterface(IJobExecutionPolicy::class);
-
-		foreach ($policies as $policy) {
-			if (!$policy instanceof IJobExecutionPolicy) {
-				continue;
-			}
-
-			$id = $this->normalizeTechnicalKey((string)$policy::getName());
-
-			if ($id === '') {
-				continue;
-			}
-
-			$rows[$id] = $policy;
-		}
+		$rows = (new \Base3\CoreFoundation\Worker\Policy\JobExecutionPolicyResolver($this->classMap))->instances();
 
 		$this->policiesById = $rows;
 

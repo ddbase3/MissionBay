@@ -2,7 +2,7 @@
 	"manifestVersion": 1,
 	"name": "MissionBay",
 	"namespace": "Base3\\MissionBay",
-	"version": "5.0.1",
+	"version": "5.0.4",
 	"description": "Configurable AI services, agent execution, AgentFlow processing, tools, retrieval, MCP integration, parsing and speech for BASE3.",
 	"license": "GPL-3.0-or-later",
 	"maintainers": [
@@ -14,15 +14,15 @@
 	],
 	"repository": "https://github.com/ddbase3/MissionBay",
 	"dependencies": {
-		"Core": ">=5.0.0",
-		"CoreFoundation": ">=5.0.0",
+		"Core": ">=5.1.5",
+		"CoreFoundation": ">=5.1.4",
 		"AssistantFoundation": ">=5.0.0",
 		"AssistantRuntime": ">=5.0.0",
-		"ClientStack": ">=5.0.0",
+		"ClientStack": ">=5.0.5",
 		"CredentialFoundation": ">=5.0.0",
 		"MediaFoundation": ">=5.0.0",
 		"ResourceFoundation": ">=5.0.0",
-		"UiFoundation": ">=5.0.0",
+		"UiFoundation": ">=5.0.1",
 		"PhpStack": ">=5.1.0"
 	}
 }
