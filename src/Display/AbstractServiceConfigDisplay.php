@@ -604,12 +604,15 @@ abstract class AbstractServiceConfigDisplay implements IDisplay {
 	}
 
 	protected function buildEndpointBase(): string {
+		// Resolve the fixed GET list action through the host link service.
+		// IRequest gives the existing POST actions precedence over GET.
 		return $this->linkTargetService->getLink(
 			[
 				'name' => static::getName()
 			],
 			[
-				'out' => 'json'
+				'out' => 'json',
+				'action' => 'list'
 			]
 		);
 	}

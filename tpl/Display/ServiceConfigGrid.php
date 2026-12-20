@@ -515,7 +515,8 @@ $json = static function ($value): string {
 			url: endpoint, method: 'GET', headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }, fetchOptions: { credentials: 'same-origin', cache: 'no-store', signal: lifetime.signal },
 			mapRequest(request) {
 				const filters = grid.getState().filters || {};
-				return { action: 'list', page: request.page, pageSize: request.pageSize, search: request.search, sort: request.sortKey, direction: request.sortDirection, 'filters[driver]': filters.driver, 'filters[connection]': filters.connection, 'filters[status]': filters.status };
+				// The fixed list action comes from ILinkTargetService, not the dynamic query.
+				return { page: request.page, pageSize: request.pageSize, search: request.search, sort: request.sortKey, direction: request.sortDirection, 'filters[driver]': filters.driver, 'filters[connection]': filters.connection, 'filters[status]': filters.status };
 			},
 			mapResponse(response) {
 				if (response?.status !== 'ok' || !Array.isArray(response.data?.[ui.listKey]) || !Array.isArray(response.data.drivers) || !Array.isArray(response.data.connections) || !Number.isInteger(response.data.total)) throw new Error(response?.message || text(ui.loadFailed));
