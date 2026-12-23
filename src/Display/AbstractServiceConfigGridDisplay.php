@@ -42,7 +42,7 @@ abstract class AbstractServiceConfigGridDisplay extends AbstractServiceConfigDis
 		IClassMap $classMap,
 		IAuthorizationService $settingsAuthorization,
 		private readonly IAssetResolver $assetResolver,
-		private readonly ITranslation $translation,
+		protected readonly ITranslation $translation,
 		IConnectionConfigurationService $connections
 	) {
 		parent::__construct($view, $request, $linkTargetService, $services, $classMap, $settingsAuthorization, $connections);

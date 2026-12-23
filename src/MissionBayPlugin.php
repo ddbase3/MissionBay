@@ -174,6 +174,8 @@ use Base3\MissionBay\Service\AgentConfigFormService;
 use Base3\MissionBay\Service\AgentConfigurationService;
 use Base3\MissionBay\Service\ConfiguredAiModelConfigurationProvider;
 use Base3\MissionBay\Service\ConfiguredServiceRuntimeResolver;
+use Base3\MissionBay\Api\IWorkspaceHttpTransport;
+use Base3\MissionBay\Workspace\WorkspaceHttpTransport;
 use Base3\MissionBay\Speech\ConfiguredRealtimeSpeechToTextSessionService;
 use Base3\MissionBay\Speech\ConfiguredTextToSpeechService;
 use Base3\MissionBay\Tool\Profile\MissionBayAgentToolProfileProvider;
@@ -264,6 +266,7 @@ class MissionBayPlugin implements IPlugin, ICheck {
 				$c->get(FixedSettingsDefinitionAvailability::class),
 				$c->get(IConnectionConfigurationService::class)
 			), IContainer::SHARED | IContainer::NOOVERWRITE)
+			->set(IWorkspaceHttpTransport::class, fn() => new WorkspaceHttpTransport(), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(ConfiguredServiceRuntimeResolver::class, fn($c) => new ConfiguredServiceRuntimeResolver(
 				$c->get(IServiceConfigurationService::class),
 				$c->get(IClassMap::class),
@@ -399,17 +402,26 @@ class MissionBayPlugin implements IPlugin, ICheck {
 				$c->get(AgentMemoryProfileResolver::class),
 				$c->get(AgentContextProfileResolver::class)
 			), IContainer::SHARED | IContainer::NOOVERWRITE)
+			->set(\Base3\MissionBay\Service\ConversationWorkspaceLifecycle::class, fn($c) => new \Base3\MissionBay\Service\ConversationWorkspaceLifecycle(
+				$c->get(ConfiguredServiceRuntimeResolver::class),
+				$c->get(\Base3\CoreFoundation\Authorization\Api\IAuthorizationService::class),
+				$c->get(\Base3\CoreFoundation\Usermanager\Api\IUsermanager::class),
+				$c->get(\Base3\CoreFoundation\Configuration\Api\IConfiguration::class),
+				$c->get(IStateStore::class)
+			), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(AgentExecutionService::class, fn($c) => new AgentExecutionService(
 				$c->get(IAgentContextFactory::class),
 				$c->get(IAgentFlowFactory::class),
 				$c->get(IAgentFlowCompiler::class),
-				$c->get(AgentActionResumeService::class)
+				$c->get(AgentActionResumeService::class),
+				$c->get(AgentConversationService::class)
 			), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(AgentConversationService::class, fn($c) => new AgentConversationService(
 				$c->get(AgentMemoryProfileResolver::class),
 				$c->get(IAgentComponentPresetMaterializer::class),
 				$c->get(IStateStore::class),
-				$c->get(AgentActionFingerprint::class)
+				$c->get(AgentActionFingerprint::class),
+				$c->get(\Base3\MissionBay\Service\ConversationWorkspaceLifecycle::class)
 			), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(AgentTextTaskService::class, fn($c) => new AgentTextTaskService(
 				$c->get(IAgentFlowCompiler::class),
@@ -458,7 +470,8 @@ class MissionBayPlugin implements IPlugin, ICheck {
 				$c->get(AgentMemoryProfileResolver::class),
 				$c->get(AgentContextProfileResolver::class),
 				$c->get(IAgentFlowCompiler::class),
-				$c->get(IAgentComponentPresetRepository::class)
+				$c->get(IAgentComponentPresetRepository::class),
+				$c->get(ConfiguredServiceRuntimeResolver::class)
 			), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(DefaultRetrievalCollectionDefinition::class, fn($c) => new DefaultRetrievalCollectionDefinition(
 				$c->get(IRetrievalCollectionConfigRepository::class)

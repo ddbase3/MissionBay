@@ -29,6 +29,7 @@ use Base3\MissionBay\Api\ISpeechToTextDriver;
 use Base3\MissionBay\Api\ISearchService;
 use Base3\MissionBay\Api\ITextToSpeechDriver;
 use Base3\MissionBay\Api\IVectorStoreService;
+use Base3\MissionBay\Api\IWorkspaceService;
 use RuntimeException;
 
 /**
@@ -74,6 +75,7 @@ final class ConfiguredServiceTestService implements IAiServiceTester {
 				'image' => $this->testImage($serviceId, $settings),
 				'search' => $this->testSearch($serviceId, $settings),
 				'vectorstore' => $this->testVectorStore($serviceId, $settings),
+				'workspace' => $this->testWorkspace($serviceId, $settings),
 				'stt' => $this->testSpeechToText($serviceId, $settings),
 				'tts' => $this->testTextToSpeech($serviceId, $settings),
 				default => throw new RuntimeException('No configured service test is available for service type: ' . $serviceType),
@@ -271,6 +273,30 @@ final class ConfiguredServiceTestService implements IAiServiceTester {
 				'citationCount' => count($result->getCitations()),
 				'preview' => $this->limitText($answer !== '' ? $answer : 'Search result returned without answer text.')
 			], $result->getMetadata())
+		];
+	}
+
+	/**
+	 * Authenticated read-only compatibility probe. A provider may not grant a connection
+	 * administrative erasure/export privileges. Never create or delete personal user data
+	 * as a side effect of testing draft Settings.
+	 * @param array<string,mixed> $settings
+	 */
+	private function testWorkspace(string $serviceId, array $settings): array {
+		$service = $this->runtimeResolver->resolveSettings($serviceId, $settings, 'workspace', 'workspace_service', IWorkspaceService::class);
+		if (!$service instanceof IWorkspaceService) {
+			throw new RuntimeException('Workspace driver could not be initialized.');
+		}
+		$info = $service->getInfo();
+		$instanceId = $info['provider_instance_id'];
+		$environments = $service->listEnvironments($instanceId, null, 1);
+		if ($environments['items'] === []) {
+			throw new RuntimeException('No allowed workspace runtime environment.');
+		}
+		$service->getUsage($instanceId);
+		return [
+			'message' => 'workspace_test_succeeded',
+			'details' => ['providerInstanceId' => $instanceId, 'apiVersion' => $info['api_version']]
 		];
 	}
 

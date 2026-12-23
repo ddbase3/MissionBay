@@ -66,7 +66,8 @@ class AgentConfigFormService implements IAgentRuntimeConfigFormService {
 		private readonly AgentMemoryProfileResolver $memoryProfileResolver,
 		private readonly AgentContextProfileResolver $contextProfileResolver,
 		private readonly IAgentFlowCompiler $flowCompiler,
-		private readonly IAgentComponentPresetRepository $presetRepository
+		private readonly IAgentComponentPresetRepository $presetRepository,
+		private readonly ConfiguredServiceRuntimeResolver $workspaceResolver
 	) {}
 
 	public static function getName(): string {
@@ -87,6 +88,7 @@ class AgentConfigFormService implements IAgentRuntimeConfigFormService {
 			'orchestrator_profile' => AgentOrchestratorProfileRepository::DEFAULT_PROFILE_ID,
 			'tool_profiles' => [],
 			'memory_profile' => '',
+			'workspace_service' => '',
 			'context_profile' => '',
 			'expert_overrides_enabled' => false,
 			'system_prompt' => '',
@@ -178,6 +180,7 @@ class AgentConfigFormService implements IAgentRuntimeConfigFormService {
 			'orchestrator_profile' => $orchestratorProfile,
 			'tool_profiles' => $toolProfiles,
 			'memory_profile' => $memoryProfile,
+			'workspace_service' => $this->normalizeTechnicalKey((string)$this->request->request('workspace_service', '')),
 			'context_profile' => $contextProfile,
 			'expert_overrides_enabled' => $this->toBool($this->request->request('expert_overrides_enabled', false)),
 			'system_prompt' => $this->normalizeTextBlock((string)$this->request->request('system_prompt')),
@@ -185,6 +188,9 @@ class AgentConfigFormService implements IAgentRuntimeConfigFormService {
 			'capability_sources' => $this->normalizeCapabilitySources($this->request->request('capability_sources', [])),
 			'capability_selection' => $this->normalizeCapabilitySelection($this->request->request('capability_selection', []), $errors)
 		]);
+		if ($settings['workspace_service'] !== '' && !in_array($settings['workspace_service'], array_column($this->workspaceOptions(), 'id'), true)) {
+			$errors[] = $this->getTranslations()['workspace_service_unavailable'];
+		}
 		if ($errors === [] && $orchestratorProfile === AgentOrchestratorProfileRepository::AUTO_PROFILE_ID) {
 			try {
 				$this->flowCompiler->compile($settings);
@@ -213,6 +219,7 @@ class AgentConfigFormService implements IAgentRuntimeConfigFormService {
 			'orchestrator_profile' => AgentOrchestratorProfileRepository::resolveProfileId((string)$this->request->request('orchestrator_profile', AgentOrchestratorProfileRepository::DEFAULT_PROFILE_ID)),
 			'tool_profiles' => $this->normalizeTechnicalKeyList($this->request->request('tool_profiles', [])),
 			'memory_profile' => $this->normalizeTechnicalKey((string)$this->request->request('memory_profile', '')),
+			'workspace_service' => $this->normalizeTechnicalKey((string)$this->request->request('workspace_service', '')),
 			'context_profile' => $this->normalizeTechnicalKey((string)$this->request->request('context_profile', '')),
 			'expert_overrides_enabled' => $this->toBool($this->request->request('expert_overrides_enabled', false)),
 			'system_prompt' => $this->normalizeTextBlock((string)$this->request->request('system_prompt')),
@@ -241,6 +248,7 @@ class AgentConfigFormService implements IAgentRuntimeConfigFormService {
 			'orchestrator_profile' => AgentOrchestratorProfileRepository::resolveProfileId((string)($settings['orchestrator_profile'] ?? '')),
 			'tool_profiles' => $this->normalizeTechnicalKeyList($settings['tool_profiles'] ?? $defaults['tool_profiles']),
 			'memory_profile' => $memoryProfile,
+			'workspace_service' => $this->normalizeTechnicalKey((string)($settings['workspace_service'] ?? '')),
 			'context_profile' => $contextProfile,
 			'expert_overrides_enabled' => $this->toBool($settings['expert_overrides_enabled'] ?? $defaults['expert_overrides_enabled']),
 			'system_prompt' => $this->normalizeTextBlock((string)($settings['system_prompt'] ?? $defaults['system_prompt'])),
@@ -258,6 +266,7 @@ class AgentConfigFormService implements IAgentRuntimeConfigFormService {
 			'orchestrator_profile' => $settings['orchestrator_profile'],
 			'tool_profiles' => $settings['tool_profiles'],
 			'memory_profile' => $settings['memory_profile'],
+			'workspace_service' => $settings['workspace_service'],
 			'context_profile' => $settings['context_profile'],
 			'expert_overrides_enabled' => $settings['expert_overrides_enabled'],
 			'system_prompt' => $settings['system_prompt'],
@@ -274,6 +283,11 @@ class AgentConfigFormService implements IAgentRuntimeConfigFormService {
 			'provider' => 'MissionBay',
 			'model' => (string)$settings['chatmodel']
 		];
+	}
+
+	/** @return list<array{id:string,name:string}> Enabled configured workspace services. */
+	public function workspaceOptions(): array {
+		return $this->workspaceResolver->listServiceOptions('service-workspace', 'workspace');
 	}
 
 	public function getTemplate(): string {
@@ -296,6 +310,7 @@ class AgentConfigFormService implements IAgentRuntimeConfigFormService {
 			'orchestrator_profile_options' => $this->orchestratorProfileRepository->getOptions(),
 			'tool_profile_options' => $this->toolProfileResolver->getOptions(),
 			'memory_profile_options' => $this->memoryProfileResolver->getOptions(),
+			'workspace_service_options' => $this->workspaceOptions(),
 			'context_profile_options' => $this->contextProfileResolver->getOptions(),
 			'agent_component_presets' => $this->filterPresetOptionsWithoutCapability($componentPresets, 'chatmodel'),
 			'capability_component_options' => $this->listCapabilityComponentOptions(),

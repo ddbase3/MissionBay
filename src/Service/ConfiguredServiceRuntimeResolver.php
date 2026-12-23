@@ -29,6 +29,7 @@ use Base3\MissionBay\Api\IAgentConfigValueResolver;
 use Base3\MissionBay\Api\IParserService;
 use Base3\MissionBay\Api\ISearchService;
 use Base3\MissionBay\Api\IVectorStoreService;
+use Base3\MissionBay\Api\IWorkspaceService;
 use Base3\MissionBay\Connection\ConnectionConfig;
 use RuntimeException;
 
@@ -222,6 +223,9 @@ final class ConfiguredServiceRuntimeResolver {
 			$serviceType,
 			$implementationInterface
 		);
+		if ($serviceType === 'workspace' && !in_array($connectionConfig->getType(), $driverDefinition->getSupportedConnectionTypes(), true)) {
+			throw new RuntimeException('Workspace connection type is not supported by the selected driver.');
+		}
 		$service = $this->instantiateDriver($driverDefinition, $implementationInterface);
 		$options = $this->buildRuntimeOptions($serviceConfig, $connectionConfig, $serviceAlias, $driverDefinition);
 		$options = array_merge($options, $optionOverrides);
@@ -416,6 +420,12 @@ final class ConfiguredServiceRuntimeResolver {
 				$this->mapOptionalArray($runtimeOptions, $serviceOptions, 'blockedDomains', 'blocked_domains');
 				break;
 
+			case 'workspace':
+				$this->mapOptionalNumber($runtimeOptions, $serviceOptions, 'timeoutSeconds', 'timeout_seconds', 'int');
+				$this->mapOptionalNumber($runtimeOptions, $serviceOptions, 'connectTimeoutSeconds', 'connect_timeout_seconds', 'int');
+				$this->mapOptionalNumber($runtimeOptions, $serviceOptions, 'maxTransferBytes', 'max_transfer_bytes', 'int');
+				break;
+
 			case 'vectorstore':
 				$this->mapOptionalBool($runtimeOptions, $serviceOptions, 'createPayloadIndexes', 'create_payload_indexes');
 				$this->mapOptionalNumber($runtimeOptions, $serviceOptions, 'timeoutSeconds', 'timeout_seconds', 'int');
@@ -530,6 +540,11 @@ final class ConfiguredServiceRuntimeResolver {
 			return;
 		}
 
+		if($implementationInterface === IWorkspaceService::class && $service instanceof IWorkspaceService) {
+			$service->setOptions($runtimeOptions);
+			return;
+		}
+
 		if($implementationInterface === IParserService::class && $service instanceof IParserService) {
 			$service->setOptions($runtimeOptions);
 			return;
@@ -591,6 +606,7 @@ final class ConfiguredServiceRuntimeResolver {
 					'connect_timeout_seconds' => true
 				];
 
+			case 'workspace':
 			case 'search':
 			case 'vectorstore':
 			case 'parser':

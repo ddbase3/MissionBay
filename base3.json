@@ -3,7 +3,7 @@
 	"name": "MissionBay",
 	"namespace": "Base3\\MissionBay",
 	"version": "5.0.5",
-	"description": "Configurable AI services, agent execution, AgentFlow processing, tools, retrieval, MCP integration, parsing and speech for BASE3.",
+	"description": "Configurable AI services, agent execution, AgentFlow processing, tools, retrieval, MCP integration, parsing, speech and remote workspaces for BASE3.",
 	"license": "GPL-3.0-or-later",
 	"maintainers": [
 		{

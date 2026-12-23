@@ -73,6 +73,7 @@ The Agent Admin grid uses persisted settings and the existing runtime registry o
 | `searchconfigdisplay` | `service-search` |
 | `vectorsearchconfigdisplay` | `service-vectorsearch` |
 | `vectorstoreconfigdisplay` | `service-vectorstore` |
+| `workspaceconfigdisplay` | `service-workspace` |
 | `parserserviceconfigdisplay` | `service-parser` |
 | `speechtotextconfigdisplay` | `service-stt` |
 | `texttospeechconfigdisplay` | `service-tts` |
@@ -147,7 +148,7 @@ Vector search (`service-vectorsearch`) retains its connection, driver, name, ena
 
 The existing list and save response keys (`parsers` / `parser`, `vectorstores` / `vectorstore`, `vectorsearches` / `vectorsearch`) and settings groups are retained. Calls without `page` retain the full-list response. Grid list requests filter and sort before slicing. Connection endpoint and authentication remain owned by Connections. Save, remove and supported tests use the same protected AJAX POST contract as the other service grids, in addition to the existing feature authorization. Direct callers must use POST with `X-Requested-With: XMLHttpRequest`; cross-site and same-site (different origin) fetches are rejected by the existing request boundary.
 
-Across all nine service grids, the fixed GET `list` action is encoded by the injected `ILinkTargetService`. `ServiceConfigGrid.php` appends only the dynamic list query parameters. This keeps the WordPress dispatch action intact without changing the existing list contract, POST mutation precedence, same-origin gate, feature decision or connection grid. The same list URL works with the standalone and ILIAS link adapters.
+Across all ten service grids, the fixed GET `list` action is encoded by the injected `ILinkTargetService`. `ServiceConfigGrid.php` appends only the dynamic list query parameters. This keeps the WordPress dispatch action intact without changing the existing list contract, POST mutation precedence, same-origin gate, feature decision or connection grid. The same list URL works with the standalone and ILIAS link adapters.
 
 Regression commands from the application root: `php plugin/MissionBay/test/Display/ParserVectorConfigSmoke.php` and `python plugin/MissionBay/test/Display/ParserVectorConfigGridTest.py`. The smoke exercises the actual configured parser and vector-store test paths with simulated provider responses. The browser test uses the actual templates and ClientStack assets with simulated endpoint responses. Vector-search coverage includes both no registered drivers and a test-only driver definition exercising the existing configuration extension point. These tests do not establish live provider or embedded-host behavior.
 
@@ -224,3 +225,22 @@ uses the actual six display endpoints, profile resolvers, ClassMap, SettingsStor
 report exporters and TabControl/ClientStack components. Host authorization and
 clipboard/network transport are fixture boundaries. The existing provider and
 agent administration regression tests remain applicable to the shared contribution.
+
+
+### Provider / Workspaces
+
+Workspace services reuse the standard provider grid, editor, selection/export,
+connection/driver/status filters, pagination, feature authorization and
+same-origin POST mutations. Select a configured HTTPS Bearer HTTP connection
+and the BASE3 AgentSandbox driver, and enter a technical service identifier,
+name and optional transfer/time limits. The selected driver's internal model
+default is not a conversation identifier. Delete removes only the configuration
+record, not user data on the remote server. The Test action is read-only and
+checks the draft's authenticated compatibility. The existing provider and
+connection activation checks are authoritative on use.
+
+The owning feature is `workspaceconfigsettingstab`; its display is
+`workspaceconfigdisplay`. All 12 MissionBay languages have the matching
+settings, administration and resource labels. There is no new navigation,
+grid or authorization implementation. See [configured services](configured-services.md)
+and [AgentSandbox](agentsandbox/Integration-und-Vertragsregeln.md).

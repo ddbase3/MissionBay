@@ -49,7 +49,8 @@ final class AgentExecutionServiceInputTest extends TestCase {
 		});
 		$factory = $this->createStub(IAgentFlowFactory::class);
 		$factory->method('createFromArray')->willReturn($flow);
-		$service = new AgentExecutionService($contextFactory, $factory, $compiler, new \Base3\MissionBay\Orchestrator\Service\AgentActionResumeService(new \Base3\MissionBay\Orchestrator\AgentActionFingerprint(), $repo));
+		$service = new AgentExecutionService($contextFactory, $factory, $compiler, new \Base3\MissionBay\Orchestrator\Service\AgentActionResumeService(new \Base3\MissionBay\Orchestrator\AgentActionFingerprint(), $repo),
+			ConversationWorkspaceTestFixture::conversations(fn(string $type) => $this->createStub($type)));
 		$execution = new AgentExecutionRequest(['chatmodel' => 'model', 'orchestrator_profile' => 'auto'], ['resume' => $resume->toArray()]);
 		$service->execute($execution);
 		$this->assertSame('auto', $execution->getAgentConfiguration()['orchestrator_profile']);
@@ -144,8 +145,10 @@ final class AgentExecutionServiceInputTest extends TestCase {
 		return new AgentExecutionService($contextFactory, $flowFactory, $compiler, new \Base3\MissionBay\Orchestrator\Service\AgentActionResumeService(
 			new \Base3\MissionBay\Orchestrator\AgentActionFingerprint(),
 			$this->createStub(\Base3\AssistantFoundation\Api\IAgentSuspensionRepository::class)
-		));
+		), ConversationWorkspaceTestFixture::conversations(fn(string $type) => $this->createStub($type)));
 	}
 }
 
 require_once dirname(__DIR__) . '/Orchestrator/ApprovalMemoryStateStore.php';
+
+require_once __DIR__ . '/ConversationWorkspaceTestFixture.php';

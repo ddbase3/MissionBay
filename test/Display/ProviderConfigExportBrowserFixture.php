@@ -29,6 +29,7 @@ use Base3\MissionBay\Display\SpeechToTextConfigDisplay;
 use Base3\MissionBay\Display\TextToSpeechConfigDisplay;
 use Base3\MissionBay\Display\VectorSearchConfigDisplay;
 use Base3\MissionBay\Display\VectorStoreConfigDisplay;
+use Base3\MissionBay\Display\WorkspaceConfigDisplay;
 use Base3\MissionBay\ParserService\ConfiguredParserServiceResolver;
 use Base3\MissionBay\ParserService\ParserServiceTestService;
 use Base3\MissionBay\Service\ConfiguredServiceRuntimeResolver;
@@ -63,7 +64,7 @@ $runtime = new ConfiguredServiceRuntimeResolver(\Base3\MissionBay\Test\Display\F
 $classes = [
 	'llms' => LlmConfigDisplay::class, 'embedding' => EmbeddingConfigDisplay::class, 'image' => ImageConfigDisplay::class,
 	'search' => SearchConfigDisplay::class, 'stt' => SpeechToTextConfigDisplay::class, 'tts' => TextToSpeechConfigDisplay::class,
-	'vectorstore' => VectorStoreConfigDisplay::class, 'vectorsearch' => VectorSearchConfigDisplay::class
+	'vectorstore' => VectorStoreConfigDisplay::class, 'workspace' => WorkspaceConfigDisplay::class, 'vectorsearch' => VectorSearchConfigDisplay::class
 ];
 $displays = [];
 foreach($classes as $key => $class) $displays[$key] = new $class($view, $request, $links, \Base3\MissionBay\Test\Display\Fixture\ServiceConfigurationFixture::create($store, $connections, $classMap), $classMap, $authorization, $assets, $translation, $connections);

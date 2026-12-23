@@ -21,6 +21,8 @@ use Base3\AssistantFoundation\Api\IAgentEventSink;
 use Base3\AssistantFoundation\Api\IAgentRuntimeService;
 use Base3\AssistantFoundation\Dto\AgentExecutionRequest;
 use Base3\AssistantFoundation\Dto\AgentExecutionResult;
+use Base3\AssistantFoundation\Dto\AgentConversationRequest;
+use Base3\MissionBay\Dto\WorkspaceBinding;
 use Base3\AssistantFoundation\Dto\AgentResume;
 use Base3\AssistantFoundation\Dto\AgentSuspensionScope;
 use Base3\MissionBay\Orchestrator\Profile\AgentOrchestratorProfileRepository;
@@ -46,7 +48,8 @@ final class AgentExecutionService implements IAgentRuntimeService {
 		private readonly IAgentContextFactory $contextFactory,
 		private readonly IAgentFlowFactory $flowFactory,
 		private readonly IAgentFlowCompiler $flowCompiler,
-		private readonly AgentActionResumeService $actionResumeService
+		private readonly AgentActionResumeService $actionResumeService,
+		private readonly AgentConversationService $conversationService
 	) {}
 
 	public static function getName(): string {
@@ -105,6 +108,19 @@ final class AgentExecutionService implements IAgentRuntimeService {
 				$compilation->getFlow(),
 				$inputs
 			);
+			if (($agentConfiguration['workspace_service'] ?? '') !== '') {
+				$binding = $contextVars[WorkspaceBinding::CONTEXT_KEY] ?? null;
+				if ($binding instanceof WorkspaceBinding) {
+					if ($binding->workspace->sandbox->serviceId !== $agentConfiguration['workspace_service']) {
+						throw new \RuntimeException('Host workspace does not match configured provider.');
+					}
+				} else {
+					$conversationRequest = new AgentConversationRequest($agentConfiguration, $contextVars);
+					$contextVars[WorkspaceBinding::CONTEXT_KEY] = ($inputs[self::CANONICAL_MODE_INPUT] ?? '') === 'scheduled_agent'
+						? $this->conversationService->bindScheduledWorkspace($conversationRequest)
+						: $this->conversationService->bindWorkspace($conversationRequest, (string)($contextVars['conversation_id'] ?? ''));
+				}
+			}
 			[$flow, $context] = $this->createFlow($effectiveFlow, $contextVars, $eventSink);
 			if ($preparedResume !== null) {
 				$context->setVar(AgentToolLoopContextKeys::RESUME, $preparedResume);

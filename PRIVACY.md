@@ -186,6 +186,7 @@ service-image
 service-search
 service-vectorsearch
 service-vectorstore
+service-workspace
 service-parser
 service-stt
 service-tts
@@ -272,7 +273,7 @@ A deliberately initiated embedding test uses the existing service tester and run
 
 Speech-to-text and Text-to-speech use the same shared service-grid presentation, masked connection metadata and protected request contract as Language models and Embedding services. Loaded list blocks, search/filter state, editor drafts and test results remain in active browser memory; closing the editor clears its draft and result. No browser persistence, additional settings store, recipient or background test is introduced. Search terms transmitted as GET parameters may appear in host logs; administrators should not enter secrets into searches. Save, test and remove use the non-simple same-origin POST contract in addition to existing feature authorization.
 
-All nine provider service lists resolve their fixed GET action at link generation through the existing host link service. This preserves the host transport and the existing access checks. Search and filter values still travel as GET parameters, and the same host access logs and retention policies apply. No new recipients, persistence, tracking, data category or credential disclosure is introduced.
+All ten provider service lists resolve their fixed GET action at link generation through the existing host link service. This preserves the host transport and the existing access checks. Search and filter values still travel as GET parameters, and the same host access logs and retention policies apply. No new recipients, persistence, tracking, data category or credential disclosure is introduced.
 
 An explicit STT test uses the existing configured service tester and resolved connection credentials to create a short-lived provider session. Provider-side session initialization may process configured speech options such as language lists, required words or prompts. The administration test does not capture or send microphone audio. It returns session metadata but not the client token. An explicit TTS test sends the fixed text `ping` and the existing configured voice/options to the selected provider through the existing transport and reports the MIME type and byte count, not the generated audio. Neither test persists the draft. Provider diagnostic messages may contain sensitive information; existing provider processing, logging and retention remain deployment-specific. Deleting a service preset removes the existing SettingsStore record, not provider-side sessions, credentials or logs. No change to the runtime speech streaming or recording paths is made.
 
@@ -1671,3 +1672,50 @@ The image model passes signed image URLs from successful Mistral tool responses 
 Timing policy discovery and schema input primitives are shared with other consumers. Existing agent configuration and secret handling remain in their current owners.
 
 Calendar policy configuration uses the existing authorized agent configuration operation and settings storage; weekday/month selections and completion timestamps are ordinary operational scheduling data. The shared checkbox list changes only the presentation and submits the same typed configuration values. There is no change to agent identity, execution authority, retention, recipients or external transfers.
+
+
+## Personal remote workspaces
+
+Provider configuration and secrets belong to the existing `connection` and
+`service-workspace` settings. Workspace processing transfers opaque host owner
+references, workspace identities, uploaded files, commands, stdin, logs,
+artifacts and skills to the selected HTTPS provider. Data can include personal
+or sensitive content. The deployment operator must identify its actual recipient,
+location, purpose, legal basis, applicable processor terms and retention; none
+is inferred from the interface. TLS verification is mandatory. Remote tokens
+are not exposed to browser/model or execution containers.
+
+The existing persistent StateStore retains hashed host/user/channel/conversation
+or scheduled-agent keys, provider/sandbox/workspace IDs, pending allocation keys,
+retry deadlines and locks. No message content, login token or file content is
+stored in those records. The same personal sandbox is used across a native
+user's conversations; autonomous scheduled jobs have a separate sandbox. The
+current actor and allowed feature are checked before binding and on operations.
+Memory-only configurations do not allocate files. Session-only chats do not
+persist user or assistant turns in conversation memory; browser rendering,
+existing temporary session drafts and ordinary agent audit processing still apply.
+
+Explicit conversation or session-workspace deletion confirms the remote cleanup
+before removing the local reference. Sessions have their existing one-hour
+lifetime and request a workspace TTL bounded by their remaining lifetime. Logout
+or session expiry withdraws access, not an immediate remote erasure guarantee.
+Active scheduled runs renew their original workspace lifetime near expiry, within provider limits. Inactive agents do not renew. An expired scheduled or ordinary workspace may leave a local technical reference.
+Remote expiry, log/artifact retention, quota enforcement and backups are owned by
+AgentSandbox; inspect its PRIVACY and operational documentation. Personal skill
+releases have a separate lifetime and are not deleted by workspace deletion.
+Provisioning failures can require operator reconciliation before removing an
+abandoned lock or record. No bulk deletion hook for memory, account erasure or
+complete personal data export is implemented here; remote capabilities are
+reserved but not supported by the deployed server. Operators must consider all
+host and remote data owners, including backup retention and privacy requests.
+No general compliance claim is made. See the [API contract](docs/agentsandbox/Integration-und-Vertragsregeln.md).
+
+The published-artifact and artifact-list tool results include a host-scoped
+download URL when the current trusted chatbot execution supplies a link
+callback. The reference may be processed by the configured model and stored
+in existing tool audit records and configured conversation memory. It contains
+the host conversation/configuration identity, artifact ID and ETag, not API
+secrets, remote provider addresses or file bytes. A new authorization decision
+is mandatory on each download. Existing retention and deletion controls apply;
+headless executions do not receive a host URL. No new storage or recipients
+are introduced by this change.

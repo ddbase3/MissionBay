@@ -38,6 +38,7 @@ An invalid driver or missing connection is a configuration error. It should not 
 | `service-search` | MissionBay `ISearchService` |
 | `service-vectorsearch` | `IVectorSearch` / configurable search resource |
 | `service-vectorstore` | `IRetrievalIndex`, `IRetrievalIndexInspector` |
+| `service-workspace` | `Base3\MissionBay\Api\IWorkspaceService` |
 | `service-parser` | `IFileParserService` / MissionBay parser service |
 | `service-stt` | `ISpeechToTextService` |
 | `service-tts` | `ITextToSpeechService` |
@@ -206,3 +207,42 @@ A provider extension normally adds:
 4. schemas/options needed by the generic service configuration UI
 
 Do not modify `ConfiguredServiceRuntimeResolver` with provider-specific switch branches when a service-driver definition can express the selection.
+
+
+### Workspaces
+
+The `workspace` service type uses `service-workspace`, the existing
+`IServiceDriverDefinition` discovery and `ConfiguredServiceRuntimeResolver`.
+The first driver is `agentsandbox-http`; its service implementation's
+`getName()` is `base3workspaceservice`. Endpoint and Bearer secret belong
+to the existing HTTP connection, never to the workspace service or preset.
+Service options are `timeoutSeconds`, `connectTimeoutSeconds` and
+`maxTransferBytes`. The internal model value is `agentsandbox-v1`.
+Service and connection activation are checked at every tool invocation.
+The provider instance identity pins each personal sandbox and each workspace;
+a connection endpoint change cannot reinterpret an existing reference.
+
+Example service record (the connection ID must already exist):
+
+```json
+{
+	"id": "agentsandbox_default",
+	"name": "BASE3 AgentSandbox",
+	"serviceType": "workspace",
+	"connection": "sandbox_connection",
+	"driver": "agentsandbox-http",
+	"model": "agentsandbox-v1",
+	"enabled": true,
+	"options": {
+		"timeoutSeconds": 60,
+		"connectTimeoutSeconds": 10,
+		"maxTransferBytes": 2147483648
+	}
+}
+```
+
+Configure one or more workspace tools through component presets with
+`{"service":"agentsandbox_default"}`. The actual sandbox/workspace binding
+is supplied by the already authorized host, never in the preset. The
+read-only test action does not provision or delete a user sandbox.
+See [AgentSandbox API and integration rules](agentsandbox/Integration-und-Vertragsregeln.md).

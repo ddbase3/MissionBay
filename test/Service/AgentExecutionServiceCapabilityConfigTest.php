@@ -247,7 +247,7 @@ final class AgentExecutionServiceCapabilityConfigTest extends TestCase {
 		return new AgentExecutionService($contextFactory, $flowFactory, $compiler, new \Base3\MissionBay\Orchestrator\Service\AgentActionResumeService(
 			new \Base3\MissionBay\Orchestrator\AgentActionFingerprint(),
 			$this->createStub(\Base3\AssistantFoundation\Api\IAgentSuspensionRepository::class)
-		));
+		), ConversationWorkspaceTestFixture::conversations(fn(string $type) => $this->createStub($type)));
 	}
 
 	/** @return array<string,mixed> */
@@ -311,3 +311,5 @@ final class AgentExecutionServiceCapabilityConfigTest extends TestCase {
 require_once __DIR__ . '/AgentExecutionServiceCapabilityConfigTestDouble1.php';
 
 require_once dirname(__DIR__) . '/Orchestrator/AgentOrchestratorProfileRepositoryTestDouble1.php';
+
+require_once __DIR__ . '/ConversationWorkspaceTestFixture.php';

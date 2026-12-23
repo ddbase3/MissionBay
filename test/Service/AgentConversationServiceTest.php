@@ -58,11 +58,13 @@ final class AgentConversationServiceTest extends TestCase {
 			]
 		]);
 		$factory = new ConversationResourceFactoryDouble($memory);
+		$state = new \Base3\MissionBay\Test\Orchestrator\ApprovalMemoryStateStore();
 		$service = new AgentConversationService(
 			new AgentMemoryProfileResolver($store, $repository, $factory),
 			new ConversationPresetMaterializerDouble($memory),
-			new \Base3\MissionBay\Test\Orchestrator\ApprovalMemoryStateStore(),
-			new \Base3\MissionBay\Orchestrator\AgentActionFingerprint()
+			$state,
+			new \Base3\MissionBay\Orchestrator\AgentActionFingerprint(),
+			ConversationWorkspaceTestFixture::lifecycle(fn(string $type) => $this->createStub($type), $state)
 		);
 		$request = new AgentConversationRequest(
 			['memory_profile' => 'main'],
@@ -103,3 +105,5 @@ require_once __DIR__ . '/ConversationConfigValueResolverDouble.php';
 require_once __DIR__ . '/ConversationSettingsStoreDouble.php';
 require_once __DIR__ . '/ConversationPresetRepositoryDouble.php';
 require_once __DIR__ . '/ConversationResourceFactoryDouble.php';
+
+require_once __DIR__ . '/ConversationWorkspaceTestFixture.php';

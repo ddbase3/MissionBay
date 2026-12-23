@@ -8,6 +8,7 @@ $chatModelPresets = is_array($agentConfigForm['chatmodel_preset_options'] ?? nul
 $orchestratorProfiles = is_array($agentConfigForm['orchestrator_profile_options'] ?? null) ? $agentConfigForm['orchestrator_profile_options'] : [];
 $toolProfiles = is_array($agentConfigForm['tool_profile_options'] ?? null) ? $agentConfigForm['tool_profile_options'] : [];
 $memoryProfiles = is_array($agentConfigForm['memory_profile_options'] ?? null) ? $agentConfigForm['memory_profile_options'] : [];
+$workspaceServices = is_array($agentConfigForm['workspace_service_options'] ?? null) ? $agentConfigForm['workspace_service_options'] : [];
 $contextProfiles = is_array($agentConfigForm['context_profile_options'] ?? null) ? $agentConfigForm['context_profile_options'] : [];
 $agentComponentPresets = is_array($agentConfigForm['agent_component_presets'] ?? null) ? $agentConfigForm['agent_component_presets'] : [];
 $agentComponents = is_array($values['agent_components'] ?? null) ? $values['agent_components'] : [];
@@ -275,15 +276,34 @@ import { FileManager, HttpFileManagerAdapter } from <?php echo json_encode($reso
 			</div>
 		</fieldset>
 		<div class="base3-agent-config-row">
-			<label class="base3-agent-config-label" for="<?php echo $e($formId); ?>_memory_profile"><?php echo $e($t('memory_profile_label', 'Memory profile')); ?></label>
+			<label class="base3-agent-config-label" for="<?php echo $e($formId); ?>_memory_profile"><?php echo $e($translations['memory_profile_label']); ?></label>
 			<div>
-				<select id="<?php echo $e($formId); ?>_memory_profile" name="memory_profile">
-					<option value=""<?php echo $selected($values['memory_profile']??'',''); ?>><?php echo $e($t('no_memory_profile', 'No conversation-memory profile')); ?></option>
+				<select id="<?php echo $e($formId); ?>_memory_profile" name="memory_profile" aria-describedby="<?php echo $e($formId); ?>_memory_profile_help">
+					<option value=""<?php echo $selected($values['memory_profile']??'',''); ?>><?php echo $e($translations['no_memory_profile']); ?></option>
 <?php foreach($memoryProfiles as $profile): $id=(string)($profile['id']??''); if($id==='') continue; ?>
 					<option value="<?php echo $e($id); ?>"<?php echo $selected($values['memory_profile']??'',$id); ?>><?php echo $e(($profile['label']??$id) . ' (' . (int)($profile['preset_count']??$profile['memory_count']??0) . ')'); ?></option>
 <?php endforeach; ?>
 				</select>
-				<p class="base3-agent-config-help"><?php echo $e($t('memory_profile_help', 'Selects configured conversation-memory presets. Their namespace, history limit and other preset values are used unchanged.')); ?></p>
+				<p class="base3-agent-config-help" id="<?php echo $e($formId); ?>_memory_profile_help"><?php echo $e($translations['memory_profile_help']); ?></p>
+			</div>
+		</div>
+		<div class="base3-agent-config-row">
+			<label class="base3-agent-config-label" for="<?php echo $e($formId); ?>_workspace_service"><?php echo $e($translations['workspace_service_label']); ?></label>
+			<div>
+				<select id="<?php echo $e($formId); ?>_workspace_service" name="workspace_service" aria-describedby="<?php echo $e($formId); ?>_workspace_service_help">
+					<option value=""<?php echo $selected($values['workspace_service'] ?? '', ''); ?>><?php echo $e($translations['no_workspace_service']); ?></option>
+<?php foreach ($workspaceServices as $service): $id = $service['id']; ?>
+					<option value="<?php echo $e($id); ?>"<?php echo $selected($values['workspace_service'] ?? '', $id); ?>><?php echo $e(trim($service['name']) !== '' ? $service['name'] : $id); ?></option>
+<?php endforeach; ?>
+<?php $currentWorkspace = (string)($values['workspace_service'] ?? '');
+if ($currentWorkspace !== '' && !in_array($currentWorkspace, array_column($workspaceServices, 'id'), true)): ?>
+					<option value="<?php echo $e($currentWorkspace); ?>" selected="selected"><?php echo $e(sprintf($translations['workspace_service_unavailable_option'], $currentWorkspace)); ?></option>
+<?php endif; ?>
+				</select>
+				<p class="base3-agent-config-help" id="<?php echo $e($formId); ?>_workspace_service_help"><?php echo $e($translations['workspace_service_help']); ?></p>
+<?php if ($workspaceServices === []): ?>
+				<p class="base3-agent-config-help"><?php echo $e($translations['workspace_service_none_configured']); ?></p>
+<?php endif; ?>
 			</div>
 		</div>
 		<div class="base3-agent-config-row">
@@ -409,7 +429,7 @@ import { FileManager, HttpFileManagerAdapter } from <?php echo json_encode($reso
 	function outerFieldValue(names){var scope=root.closest('form')||root.closest('[data-base3-chatbot-config-root]')||root.closest('[data-base3-agent-config-display-root]')||root.closest('[data-base3-agent-fields]')||root;for(var i=0;i<names.length;i++){var f=scope.querySelector('[name="'+names[i]+'"]');if(f&&String(f.value||'')!=='')return String(f.value)}return'';}
 	function selectedCapabilitySources(){var result={};['tools','providers','modules','resourceProviders','promptProviders'].forEach(function(key){result[key]=selectedValues('capability_sources['+key+'][]')});result.strict=boolField('capability_sources[strict]');return result;}
 	function lines(name){return String(fieldValue(name)||'').split('\n').map(function(value){return value.trim()}).filter(function(value){return value!==''});}
-	function currentAgentConfig(){sync();return{chatmodel:fieldValue('chatmodel'),system_prompt:fieldValue('system_prompt'),orchestrator_profile:fieldValue('orchestrator_profile')||defaultOrchestratorProfile,tool_profiles:selectedValues('tool_profiles[]'),memory_profile:fieldValue('memory_profile'),context_profile:fieldValue('context_profile'),expert_overrides_enabled:boolField('expert_overrides_enabled'),agent_components:buildComponents(),capability_sources:selectedCapabilitySources(),capability_selection:{enabled:boolField('capability_selection[enabled]'),strategy:fieldValue('capability_selection[strategy]')||'hybrid',max_tools:Number(fieldValue('capability_selection[max_tools]')||16),select_all_threshold:Number(fieldValue('capability_selection[select_all_threshold]')||16),include_tools:lines('capability_selection[include_tools]'),exclude_tools:lines('capability_selection[exclude_tools]'),include_tags:lines('capability_selection[include_tags]'),exclude_tags:lines('capability_selection[exclude_tags]'),include_categories:lines('capability_selection[include_categories]'),exclude_categories:lines('capability_selection[exclude_categories]'),always_available:lines('capability_selection[always_available]'),sticky:boolField('capability_selection[sticky]')}};}
+	function currentAgentConfig(){sync();return{chatmodel:fieldValue('chatmodel'),system_prompt:fieldValue('system_prompt'),orchestrator_profile:fieldValue('orchestrator_profile')||defaultOrchestratorProfile,tool_profiles:selectedValues('tool_profiles[]'),memory_profile:fieldValue('memory_profile'),workspace_service:fieldValue('workspace_service'),context_profile:fieldValue('context_profile'),expert_overrides_enabled:boolField('expert_overrides_enabled'),agent_components:buildComponents(),capability_sources:selectedCapabilitySources(),capability_selection:{enabled:boolField('capability_selection[enabled]'),strategy:fieldValue('capability_selection[strategy]')||'hybrid',max_tools:Number(fieldValue('capability_selection[max_tools]')||16),select_all_threshold:Number(fieldValue('capability_selection[select_all_threshold]')||16),include_tools:lines('capability_selection[include_tools]'),exclude_tools:lines('capability_selection[exclude_tools]'),include_tags:lines('capability_selection[include_tags]'),exclude_tags:lines('capability_selection[exclude_tags]'),include_categories:lines('capability_selection[include_categories]'),exclude_categories:lines('capability_selection[exclude_categories]'),always_available:lines('capability_selection[always_available]'),sticky:boolField('capability_selection[sticky]')}};}
 	function resolveToolProfiles(ids){return(ids||[]).map(function(id){var profile=clone(catalogRecord('tool_profiles',id))||{id:id,missing:true};var tools=Array.isArray(profile.tools)?profile.tools:[];profile.component_presets=tools.map(function(presetId){return{preset_id:presetId,preset:clone(catalogRecord('component_presets',presetId))}});return profile});}
 	function resolvePresetProfile(group,id,field){if(!id)return null;var profile=clone(catalogRecord(group,id))||{id:id,missing:true};var ids=Array.isArray(profile[field])?profile[field]:(Array.isArray(profile.presets)?profile.presets:[]);profile.component_presets=ids.map(function(presetId){return{preset_id:presetId,preset:clone(catalogRecord('component_presets',String(presetId||'')))}});return profile;}
 	function resolveMemoryProfile(id){return resolvePresetProfile('memory_profiles',id,'memories');}
@@ -422,7 +442,7 @@ import { FileManager, HttpFileManagerAdapter } from <?php echo json_encode($reso
 	var exportButton=root.querySelector('[data-agent-config-export]');var exportStatus=root.querySelector('[data-agent-config-export-status]');if(exportButton)exportButton.addEventListener('click',async function(){try{var payload=buildExport();await copyText(JSON.stringify(payload,null,2));var warningCount=payload.diagnostics&&Array.isArray(payload.diagnostics.warnings)?payload.diagnostics.warnings.length:0;if(exportStatus){exportStatus.dataset.state=warningCount>0?'warning':'ok';exportStatus.textContent=warningCount>0?i18n.exportCopiedWarnings.replace('%d',String(warningCount)):i18n.exportCopied}}catch(error){if(exportStatus){exportStatus.dataset.state='error';exportStatus.textContent=i18n.exportFailedPrefix+' '+String(error&&error.message?error.message:error)}}});
 	function setValue(name,value){var fields=root.querySelectorAll('[name="'+name.replace(/"/g,'\\"')+'"]');fields.forEach(function(f){if(f.type==='checkbox'){f.checked=!!value}else{f.value=value==null?'':String(value)}})}
 	function setMulti(name,values){values=Array.isArray(values)?values.map(String):[];var escaped=name.replace(/"/g,'\\"');var select=root.querySelector('select[multiple][name="'+escaped+'"]');if(select){Array.prototype.forEach.call(select.options,function(o){o.selected=values.indexOf(String(o.value))!==-1})}root.querySelectorAll('input[type="checkbox"][name="'+escaped+'"]').forEach(function(field){field.checked=values.indexOf(String(field.value))!==-1})}
-	root.__base3AgentRuntimeConfigUpdateValues=function(v){if(!v||typeof v!=='object')return;setValue('chatmodel',v.chatmodel||'');setValue('system_prompt',v.system_prompt||'');setOrchestratorProfile(v.orchestrator_profile);setMulti('tool_profiles[]',v.tool_profiles||[]);setValue('memory_profile',v.memory_profile||'');setValue('context_profile',v.context_profile||'');setValue('expert_overrides_enabled',!!v.expert_overrides_enabled);renderComponents(v.agent_components||[]);var src=v.capability_sources||{};['tools','providers','modules','resourceProviders','promptProviders'].forEach(function(k){setMulti('capability_sources['+k+'][]',src[k]||[])});var sel=v.capability_selection||{};setValue('capability_selection[strategy]',sel.strategy||'hybrid');setValue('capability_selection[max_tools]',sel.max_tools==null?16:sel.max_tools);setValue('capability_selection[select_all_threshold]',sel.select_all_threshold==null?16:sel.select_all_threshold);['include_tools','exclude_tools','include_tags','exclude_tags','include_categories','exclude_categories','always_available'].forEach(function(k){setValue('capability_selection['+k+']',Array.isArray(sel[k])?sel[k].join('\n'):'')});updateSummary();sync()};
+	root.__base3AgentRuntimeConfigUpdateValues=function(v){if(!v||typeof v!=='object')return;setValue('chatmodel',v.chatmodel||'');setValue('system_prompt',v.system_prompt||'');setOrchestratorProfile(v.orchestrator_profile);setMulti('tool_profiles[]',v.tool_profiles||[]);setValue('memory_profile',v.memory_profile||'');setValue('workspace_service',v.workspace_service||'');setValue('context_profile',v.context_profile||'');setValue('expert_overrides_enabled',!!v.expert_overrides_enabled);renderComponents(v.agent_components||[]);var src=v.capability_sources||{};['tools','providers','modules','resourceProviders','promptProviders'].forEach(function(k){setMulti('capability_sources['+k+'][]',src[k]||[])});var sel=v.capability_selection||{};setValue('capability_selection[strategy]',sel.strategy||'hybrid');setValue('capability_selection[max_tools]',sel.max_tools==null?16:sel.max_tools);setValue('capability_selection[select_all_threshold]',sel.select_all_threshold==null?16:sel.select_all_threshold);['include_tools','exclude_tools','include_tags','exclude_tags','include_categories','exclude_categories','always_available'].forEach(function(k){setValue('capability_selection['+k+']',Array.isArray(sel[k])?sel[k].join('\n'):'')});updateSummary();sync()};
 	root.__base3AgentRuntimeConfigPrepareSubmit=function(){sync();return true};
 })();
 </script>

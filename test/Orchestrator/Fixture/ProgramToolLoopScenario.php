@@ -73,9 +73,9 @@ final class ProgramToolLoopScenario {
 		$orchestrator = new AgentToolOrchestrator(null, null, [new AgentModelDecisionStage(), new AgentActionPolicyStage(new StaticAgentActionPolicyResolver($policies), $fingerprint, $review, new AgentToolContractValidationService(), new AgentCapabilitySelectionGuardService(), policyIds: $ids), new AgentToolExecutionStage($events, $review), new AgentToolObservationStage()], $resume);
 		return [$tool, $orchestrator, $resume, $events];
 	}
-	private static function runTurn($orchestrator, $tool, $model, $prepared = null, ?AgentBudget $budget = null, ?AgentCapabilitySelectionConfig $selection = null, string $profileId = 'program-tool-loop') {
+	private static function runTurn($orchestrator, $tool, $model, $prepared = null, ?AgentBudget $budget = null, ?AgentCapabilitySelectionConfig $selection = null, string $profileId = 'program-tool-loop', ?AgentContext $context = null) {
 		$defs = $tool->getToolDefinitions();
-		$context = new AgentContext();
+		$context ??= new AgentContext();
 		$context->setVar(\Base3\MissionBay\Orchestrator\Stage\AgentToolLoopContextKeys::ORCHESTRATOR_PROFILE, $profileId);
 		return $orchestrator->run($model, [['role' => 'user', 'content' => 'Read and update all records.']], $defs, [$tool], $context, maxLoops: 32, budget: $budget, resume: $prepared, capabilityCatalog: (new AgentCapabilityCatalogBuilder())->build([$tool], $defs), capabilitySelectionConfig: $selection ?? new AgentCapabilitySelectionConfig(), modelDecisionConfig: AgentModelDecisionConfig::nativeCapability(true));
 	}
@@ -337,6 +337,16 @@ final class ProgramToolLoopScenario {
 		foreach (['OLD_HISTORY', 'UNMATCHED_HISTORY', 'HIDDEN_ARGUMENT', 'HIDDEN_RAW_OUTPUT', 'HIDDEN_INTERNAL_OUTPUT'] as $secret) {
 			self::check(!str_contains($guardMessages[1]['content'], $secret), 'Guard disclosed data outside the existing observation: ' . $secret);
 		}
+	}
+
+	/** Run an actual tool through the existing program orchestration fixture. */
+	public static function runToolProgram(\Base3\MissionBay\Api\IAgentTool $tool, AgentContext $context, string $source): array {
+		[, $orchestrator] = self::harness(false);
+		$run = self::runTurn($orchestrator, $tool, self::startModel($source),
+			selection: new AgentCapabilitySelectionConfig(maxTools: 64, selectAllThreshold: 64),
+			context: $context);
+		self::check($run->isCompleted(), 'Tool program did not complete: ' . $run->getFailureCode() . ' ' . $run->getFailureMessage());
+		return self::result($run);
 	}
 
 	public static function run(): void {

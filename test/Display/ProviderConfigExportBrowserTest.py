@@ -19,8 +19,10 @@ CATALOGS = ROOT / 'plugin/MissionBay/lang/Administration'
 TYPES = {'llms': ('llm', 'openai-chat'), 'embedding': ('embedding', 'openai-embedding'),
 	'image': ('image', 'openai-image'), 'search': ('search', 'openai-websearch'), 'stt': ('stt', 'openai-stt'),
 	'tts': ('tts', 'openai-tts'), 'vectorstore': ('vectorstore', 'qdrant-vectorstore'),
-	'vectorsearch': ('vectorsearch', 'unavailable-fixture-driver'), 'parser': ('parser', 'qualitus-docling-parser')}
+	'workspace': ('workspace', 'agentsandbox-http'), 'vectorsearch': ('vectorsearch', 'unavailable-fixture-driver'), 'parser': ('parser', 'qualitus-docling-parser')}
 TABS = [*TYPES, 'connections']
+if os.environ.get('PROVIDER_TABS'):
+	TABS = os.environ['PROVIDER_TABS'].split(',')
 SECRET = 'never-export-this-secret-1723'
 
 
@@ -159,7 +161,10 @@ def run_round(browser,index,lang,width,dev,reverse,initial_ajax,count,data,cache
 	def fragment(op,payload):
 		html=php(op,lang,data,cache,payload)
 		html=re.sub(r'<link\b[^>]*>','',html)
-		for name in ['modulargrid','modulardialog']: html=re.sub(r'assets/ClientStack/'+name+r'/index\.js\?t=[a-f0-9]+',urls['@fixture/'+name+'/index.js'],html)
+		for name in ['modulargrid','modulardialog']:
+			# AssetResolver emits host/script-directory prefixes as part of the full URL.
+			# Replace the entire quoted URL, not a trailing substring.
+			html=re.sub(r"""(?<=["'])[^"'\s]*assets/ClientStack/"""+name+r'/index\.js\?t=[a-f0-9]+',lambda _:urls['@fixture/'+name+'/index.js'],html)
 		return html.replace('"?name=','"https://fixture.invalid/?name=')
 	def fetch(source,url,method,body):
 		url=urlparse(url)
@@ -171,7 +176,8 @@ def run_round(browser,index,lang,width,dev,reverse,initial_ajax,count,data,cache
 		if query.get('out')==['export']:
 			payload=json.loads(body); op='export'
 		elif method=='POST':
-			payload=json.loads(body);op='json'
+			# Existing service editor mutations use form encoding; Connections uses JSON.
+			payload=json.loads(body) if tab=='connections' else {k:v[-1] for k,v in parse_qs(body or '',keep_blank_values=True).items()};op='json'
 		else:
 			# AjaxAdapter form payload carries PHP-style filters[...].
 			params={k:v[-1] for k,v in parse_qs(body or '',keep_blank_values=True).items()}
@@ -208,6 +214,36 @@ def run_round(browser,index,lang,width,dev,reverse,initial_ajax,count,data,cache
 				raise
 			rows=root.locator('tbody tr.mg-row')
 			expect(rows).to_have_count(min(row_count,50))
+			if tab=='workspace' and index==1 and count>0:
+				root.get_by_role('button',name=text['new_workspace'],exact=True).click()
+				form=page.locator('.workspace-config-form')
+				field=lambda name:form.locator(f'[name="{name}"]')
+				expect(form).to_be_visible()
+				field('id').fill('workspace-browser-created')
+				field('name').fill('Browser workspace')
+				field('connection').select_option('row-000')
+				field('driver').select_option('agentsandbox-http')
+				expect(field('model')).to_have_value('agentsandbox-v1')
+				expect(field('maxTransferBytes')).to_have_value('2147483648')
+				field('maxTransferBytes').fill('4096')
+				page.locator('[data-md-button=save]').click()
+				expect(form).not_to_be_visible()
+				added=rows.filter(has_text='workspace-browser-created')
+				expect(added).to_have_count(1)
+				added.locator('.mg-row-actions-trigger').click()
+				page.locator('.mg-row-action-button:visible').filter(has_text=text['edit']).click()
+				expect(field('id')).not_to_be_editable()
+				expect(field('maxTransferBytes')).to_have_value('4096')
+				field('name').fill('Browser workspace changed')
+				page.locator('[data-md-button=save]').click()
+				expect(form).not_to_be_visible()
+				expect(added).to_contain_text('Browser workspace changed')
+				added.locator('.mg-row-actions-trigger').click()
+				page.locator('.mg-row-action-button:visible').filter(has_text=text['delete_workspace']).click()
+				page.locator('[data-md-button=delete]').click()
+				expect(added).to_have_count(0)
+				expect(rows).to_have_count(min(row_count,50))
+				print('Workspace browser create/edit/delete PASS',flush=True)
 			assert root.locator('.mg-layout-root > .mg-zone').evaluate_all('(zones)=>zones.map(z=>z.dataset.zone)')==['toolbar','filters','footerInfo']
 			check_vertical_grid_spacing(root)
 			frame=root.locator('.mg-bulk-actions')
