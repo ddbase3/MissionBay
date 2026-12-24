@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -68,7 +68,9 @@ final class AgentFinalResponseGuardService {
 		}
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	private function buildMessages(AgentAssistantTurnResult $turnResult, AgentExecutionLedger $ledger, string $draft): array {
 		return [
 			[
@@ -174,7 +176,9 @@ final class AgentFinalResponseGuardService {
 		return $observations;
 	}
 
-	/** @param array<int,mixed> $toolCalls @return ?array{verdict:string,has_unsupported_mutation_claim:bool,replacement:string} */
+	/**
+	 * @param array<int,mixed> $toolCalls @return ?array{verdict:string,has_unsupported_mutation_claim:bool,replacement:string}
+	 */
 	private function readVerdict(array $toolCalls): ?array {
 		foreach ($toolCalls as $toolCall) {
 			if (!$toolCall instanceof AiToolCall || $toolCall->getName() !== self::VERDICT_TOOL_NAME) {
@@ -199,7 +203,9 @@ final class AgentFinalResponseGuardService {
 		return null;
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function getVerdictToolDefinition(): array {
 		return [
 			'type' => 'function',

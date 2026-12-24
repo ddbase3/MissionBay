@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -111,7 +111,9 @@ final class ParserServiceConfigDisplay extends AbstractServiceConfigGridDisplay 
 		return 'Missing internal parser engine.';
 	}
 
-	/** Preserves the parser-specific test result contract through the shared request boundary. */
+	/**
+	 * Preserves the parser-specific test result contract through the shared request boundary.
+	 */
 	protected function testService(): array {
 		$config = $this->buildServiceConfigFromRequest();
 		$service = $this->parserServiceResolver->resolveSettings(

@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -52,52 +52,80 @@ final class McpClientAgentResource extends AbstractAgentResource implements
 
 	private bool $configApplied = false;
 
-	/** @var array<string,mixed> */
+	/**
+	 * @var array<string,mixed>
+	 */
 	private array $resolvedClientConfig = [];
 	private string $label = '';
 	private bool $includeServerInstructions = true;
 	private int $contextPriority = 35;
 
-	/** @var array<int,string> */
+	/**
+	 * @var array<int,string>
+	 */
 	private array $toolAllowlist = [];
 
-	/** @var array<int,string> */
+	/**
+	 * @var array<int,string>
+	 */
 	private array $toolDenylist = [];
 
-	/** @var array<int,string> */
+	/**
+	 * @var array<int,string>
+	 */
 	private array $contextResources = [];
 
-	/** @var array<int,mixed> */
+	/**
+	 * @var array<int,mixed>
+	 */
 	private array $contextPrompts = [];
 
 	private ?IMcpClient $client = null;
 	private ?McpClientConfig $clientConfig = null;
 
-	/** @var array<int,array<string,mixed>>|null */
+	/**
+	 * @var array<int,array<string,mixed>>|null
+	 */
 	private ?array $toolDefinitions = null;
 
-	/** @var array<string,bool> */
+	/**
+	 * @var array<string,bool>
+	 */
 	private array $toolNames = [];
 
-	/** @var array<string,array<string,mixed>> */
+	/**
+	 * @var array<string,array<string,mixed>>
+	 */
 	private array $outputSchemas = [];
 
-	/** @var array<string,array{remote_name:string,label:string,risk:string,hints:array<string,bool>,missing:array<int,string>,contradictory:bool}> */
+	/**
+	 * @var array<string,array{remote_name:string,label:string,risk:string,hints:array<string,bool>,missing:array<int,string>,contradictory:bool}>
+	 */
 	private array $confirmationDefinitions = [];
 
-	/** @var array<int,array<string,mixed>>|null */
+	/**
+	 * @var array<int,array<string,mixed>>|null
+	 */
 	private ?array $resourceDefinitions = null;
 
-	/** @var array<string,bool> */
+	/**
+	 * @var array<string,bool>
+	 */
 	private array $resourceUris = [];
 
-	/** @var array<int,string> */
+	/**
+	 * @var array<int,string>
+	 */
 	private array $resourceTemplates = [];
 
-	/** @var array<int,array<string,mixed>>|null */
+	/**
+	 * @var array<int,array<string,mixed>>|null
+	 */
 	private ?array $promptDefinitions = null;
 
-	/** @var array<string,bool> */
+	/**
+	 * @var array<string,bool>
+	 */
 	private array $promptNames = [];
 
 	public function __construct(
@@ -119,7 +147,9 @@ final class McpClientAgentResource extends AbstractAgentResource implements
 		return 'Connects one remote Streamable HTTP MCP server and exposes its tools, resources, prompts, and selected context.';
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	public function getSchema(): array {
 		return [
 			'$schema' => 'https://json-schema.org/draft-2020-12/schema',
@@ -300,7 +330,9 @@ final class McpClientAgentResource extends AbstractAgentResource implements
 		$this->contextPriority = max(0, min(1000, $this->resolveInt($config['context_priority'] ?? 35, 35)));
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	public function getToolDefinitions(): array {
 		if(!$this->configApplied) {
 			return [];
@@ -426,7 +458,9 @@ final class McpClientAgentResource extends AbstractAgentResource implements
 		];
 	}
 
-	/** @return array<string,array<string,mixed>> */
+	/**
+	 * @return array<string,array<string,mixed>>
+	 */
 	public function getOutputSchemas(): array {
 		if($this->toolDefinitions === null) {
 			$this->getToolDefinitions();
@@ -435,7 +469,9 @@ final class McpClientAgentResource extends AbstractAgentResource implements
 		return $this->outputSchemas;
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	public function getResourceDefinitions(IAgentContext $context): array {
 		if(!$this->configApplied) {
 			return [];
@@ -494,7 +530,9 @@ final class McpClientAgentResource extends AbstractAgentResource implements
 		return $this->getClient()->readResource($uri);
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	public function getPromptDefinitions(IAgentContext $context): array {
 		if(!$this->configApplied) {
 			return [];
@@ -697,7 +735,9 @@ final class McpClientAgentResource extends AbstractAgentResource implements
 		return $default;
 	}
 
-	/** @return array<int,mixed> */
+	/**
+	 * @return array<int,mixed>
+	 */
 	private function resolveList(mixed $value): array {
 		if(!is_array($value) || array_key_exists('mode', $value)) {
 			$value = $this->resolver->resolveValue($value);
@@ -710,7 +750,9 @@ final class McpClientAgentResource extends AbstractAgentResource implements
 		return is_array($value) ? array_values($value) : [];
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	private function resolveStringList(mixed $value): array {
 		$result = [];
 		foreach($this->resolveList($value) as $item) {
@@ -726,7 +768,9 @@ final class McpClientAgentResource extends AbstractAgentResource implements
 		return array_keys($result);
 	}
 
-	/** @return array<string,string> */
+	/**
+	 * @return array<string,string>
+	 */
 	private function resolveHeaderMap(mixed $value): array {
 		if(!is_array($value) || array_key_exists('mode', $value)) {
 			$value = $this->resolver->resolveValue($value);
@@ -762,7 +806,9 @@ final class McpClientAgentResource extends AbstractAgentResource implements
 		return $this->toolAllowlist === [] || $this->matchesAny($remoteName, $this->toolAllowlist);
 	}
 
-	/** @param array<int,string> $patterns */
+	/**
+	 * @param array<int,string> $patterns
+	 */
 	private function matchesAny(string $value, array $patterns): bool {
 		foreach($patterns as $pattern) {
 			if(function_exists('fnmatch') && fnmatch($pattern, $value, FNM_NOESCAPE)) {
@@ -793,7 +839,9 @@ final class McpClientAgentResource extends AbstractAgentResource implements
 		return false;
 	}
 
-	/** @return array<int,array{name:string,arguments:array<string,mixed>}> */
+	/**
+	 * @return array<int,array{name:string,arguments:array<string,mixed>}>
+	 */
 	private function normalizeContextPromptEntries(IAgentContext $context): array {
 		$result = [];
 

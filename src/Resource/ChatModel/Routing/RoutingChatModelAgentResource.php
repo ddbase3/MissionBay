@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -70,19 +70,27 @@ class RoutingChatModelAgentResource extends AbstractAgentResource implements IAi
 	 */
 	protected array $targetPolicy = [];
 
-	/** @var IAiChatModel[] */
+	/**
+	 * @var IAiChatModel[]
+	 */
 	protected array $targets = [];
 
-	/** @var array<int, string> index -> targetId */
+	/**
+	 * @var array<int, string> index -> targetId
+	 */
 	protected array $targetIds = [];
 
 	protected ?ILogger $logger = null;
 	protected ?IAgentContext $context = null;
 
-	/** @var array<int, int> */
+	/**
+	 * @var array<int, int>
+	 */
 	protected array $failures = [];
 
-	/** @var array<int, int> */
+	/**
+	 * @var array<int, int>
+	 */
 	protected array $cooldownUntil = [];
 
 	public function __construct(IAgentConfigValueResolver $resolver, ?string $id = null) {

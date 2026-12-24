@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -30,7 +30,9 @@ use Base3\MissionBay\Event\MissionBayAgentActionAuditEvent;
 use Base3\MissionBay\Orchestrator\AgentActionFingerprint;
 use Base3\MissionBay\Orchestrator\Stage\AgentToolLoopContextKeys;
 
-/** Captures and validates mutation preconditions without becoming a pipeline stage. */
+/**
+ * Captures and validates mutation preconditions without becoming a pipeline stage.
+ */
 final class AgentMutationCommitGuardService {
 
 	public const TOOL_CALL_METADATA_SNAPSHOT = 'mutation_commit_snapshot';
@@ -227,7 +229,9 @@ final class AgentMutationCommitGuardService {
 		return $decision;
 	}
 
-	/** @param array<string,mixed> $metadata */
+	/**
+	 * @param array<string,mixed> $metadata
+	 */
 	public function recordCommitResult(
 		AiToolCall $call,
 		IAgentContext $context,
@@ -282,7 +286,9 @@ final class AgentMutationCommitGuardService {
 		return $decision;
 	}
 
-	/** @return ?array<string,mixed> */
+	/**
+	 * @return ?array<string,mixed>
+	 */
 	private function findToolDefinition(string $toolName, IAgentContext $context): ?array {
 		$definitions = $context->getVar(AgentToolLoopContextKeys::TOOL_DEFINITIONS);
 		if (!is_array($definitions)) {
@@ -322,12 +328,16 @@ final class AgentMutationCommitGuardService {
 		return null;
 	}
 
-	/** @param ?array<string,mixed> $definition */
+	/**
+	 * @param ?array<string,mixed> $definition
+	 */
 	private function isMutationDefinition(?array $definition): bool {
 		return is_array($definition) && $this->toolDefinitionSemantics->isMutationDefinition($definition);
 	}
 
-	/** @param ?array<string,mixed> $definition */
+	/**
+	 * @param ?array<string,mixed> $definition
+	 */
 	private function isCommitGuardRequired(?array $definition): bool {
 		return is_array($definition) && $this->toolDefinitionSemantics->isCommitGuardRequired($definition);
 	}

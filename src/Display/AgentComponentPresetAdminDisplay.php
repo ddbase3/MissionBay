@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -134,7 +134,9 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 		return $this->view->loadTemplate();
 	}
 
-	/** Export the effective, redacted preset projection using the shared configuration serializer. */
+	/**
+	 * Export the effective, redacted preset projection using the shared configuration serializer.
+	 */
 	private function handleExport(bool $final): string {
 		return (new ConfigurationRecordExport($this->classMap, $this->translation))->render(
 			$this->request->getJsonBody(), self::EXPORT_FIELDS, 'preset_id', 'component-presets',
@@ -559,7 +561,9 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function presetMeta(array $settings): array {
 		$meta = is_array($settings['meta'] ?? null) ? $settings['meta'] : [];
 		unset($meta['category'], $meta['status'], $meta['risk'], $meta['version']);
@@ -1174,7 +1178,9 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 		return $config;
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function loadStoredConfig(string $type, string $oldId, string $id): array {
 		foreach([$oldId, $id] as $candidateId) {
 			$candidateId = $this->normalizeTechnicalKey($candidateId);
@@ -1345,7 +1351,9 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 		}
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	private function normalizeDockTargets(mixed $value): array {
 		if(is_string($value)) {
 			$value = [$value];
@@ -1398,7 +1406,9 @@ final class AgentComponentPresetAdminDisplay implements IDisplay {
 		}
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	private function getSecretConfigKeys(string $type): array {
 		$options = $this->listResourceOptionsById();
 		$schema = is_array($options[$type]['schema'] ?? null) ? $options[$type]['schema'] : [];

@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -23,7 +23,9 @@ use Base3\CoreFoundation\Diagnostics\Dto\DiagnosticCheckResult;
 use Base3\Core\Diagnostics\Scope\PrivacyDiagnosticScope;
 use Base3\CoreFoundation\Usermanager\Api\IUsermanager;
 
-/** System-wide, non-disclosing check of persisted conversations against native user lookup. */
+/**
+ * System-wide, non-disclosing check of persisted conversations against native user lookup.
+ */
 final class ConversationMissingUserDiagnosticCheck implements IDiagnosticCheck {
 
 	public function __construct(

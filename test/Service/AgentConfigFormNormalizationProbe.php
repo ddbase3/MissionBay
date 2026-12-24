@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -19,7 +19,9 @@ namespace Base3\MissionBay\Test\Service;
 
 use Base3\MissionBay\Service\AgentConfigFormService;
 
-/** Exposes the existing pure normalization methods without loading UI services. */
+/**
+ * Exposes the existing pure normalization methods without loading UI services.
+ */
 final class AgentConfigFormNormalizationProbe extends AgentConfigFormService {
 
 	public function __construct() {}

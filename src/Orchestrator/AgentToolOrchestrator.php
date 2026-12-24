@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -669,7 +669,9 @@ class AgentToolOrchestrator {
 		);
 	}
 
-	/** @return array<int,AgentToolResult> */
+	/**
+	 * @return array<int,AgentToolResult>
+	 */
 	private function collectToolResults(mixed ...$sources): array {
 		$results = [];
 		$indexes = [];
@@ -795,7 +797,9 @@ class AgentToolOrchestrator {
 		$context->setVar(AgentToolLoopContextKeys::FAILURE_DETAIL, []);
 	}
 
-	/** @param array<int,mixed> $selectedToolNames */
+	/**
+	 * @param array<int,mixed> $selectedToolNames
+	 */
 	private function restoreSelectedToolDefinitions(IAgentContext $context, array $selectedToolNames): void {
 		$catalog = $context->getVar(AgentToolLoopContextKeys::CAPABILITY_CATALOG);
 		$definitions = [];
@@ -819,7 +823,9 @@ class AgentToolOrchestrator {
 		);
 	}
 
-	/** @return array<int,AiToolCall> */
+	/**
+	 * @return array<int,AiToolCall>
+	 */
 	private function restoreToolCalls(mixed $values): array {
 		$result = [];
 		foreach (is_array($values) ? $values : [] as $value) {
@@ -830,7 +836,9 @@ class AgentToolOrchestrator {
 		return $result;
 	}
 
-	/** @return array<int,AgentAction> */
+	/**
+	 * @return array<int,AgentAction>
+	 */
 	private function restoreActions(mixed $values): array {
 		$result = [];
 		foreach (is_array($values) ? $values : [] as $value) {
@@ -841,7 +849,9 @@ class AgentToolOrchestrator {
 		return $result;
 	}
 
-	/** @return array<int,AgentActionDecision> */
+	/**
+	 * @return array<int,AgentActionDecision>
+	 */
 	private function restoreActionDecisions(mixed $values): array {
 		$result = [];
 		foreach (is_array($values) ? $values : [] as $value) {
@@ -852,7 +862,9 @@ class AgentToolOrchestrator {
 		return $result;
 	}
 
-	/** @return array<int,AgentToolResult> */
+	/**
+	 * @return array<int,AgentToolResult>
+	 */
 	private function restoreToolResults(mixed $values): array {
 		$result = [];
 		foreach (is_array($values) ? $values : [] as $value) {
@@ -863,7 +875,9 @@ class AgentToolOrchestrator {
 		return $result;
 	}
 
-	/** @param array<int,array<string,mixed>> $toolDefinitions */
+	/**
+	 * @param array<int,array<string,mixed>> $toolDefinitions
+	 */
 	private function createFallbackCatalog(array $toolDefinitions): AgentCapabilityCatalog {
 		$capabilities = [];
 		foreach ($toolDefinitions as $definition) {

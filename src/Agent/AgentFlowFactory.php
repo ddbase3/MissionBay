@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -25,31 +25,31 @@ use Base3\AssistantFoundation\Api\IAgentContext;
 
 class AgentFlowFactory implements IAgentFlowFactory {
 
-        public function __construct(
-                private readonly IClassMap $classmap,
-                private readonly IAgentNodeFactory $agentnodefactory
+		public function __construct(
+				private readonly IClassMap $classmap,
+				private readonly IAgentNodeFactory $agentnodefactory
 	) {}
 
-        private function instantiateFlow(string $type, ?IAgentContext $context): IAgentFlow {
-                $flow = $this->classmap->getInstanceByInterfaceName(IAgentFlow::class, $type);
+		private function instantiateFlow(string $type, ?IAgentContext $context): IAgentFlow {
+				$flow = $this->classmap->getInstanceByInterfaceName(IAgentFlow::class, $type);
 
-                if (!$flow instanceof IAgentFlow) {
-                        throw new \RuntimeException("Flow type '$type' could not be instantiated or is invalid");
-                }
+				if (!$flow instanceof IAgentFlow) {
+						throw new \RuntimeException("Flow type '$type' could not be instantiated or is invalid");
+				}
 
-                if ($context) {
-                        $flow->setContext($context);
-                }
+				if ($context) {
+						$flow->setContext($context);
+				}
 
-                return $flow;
-        }
+				return $flow;
+		}
 
-        public function createFromArray(string $type, array $data, IAgentContext $context): IAgentFlow {
-                return $this->instantiateFlow($type, $context)->fromArray($data);
-        }
+		public function createFromArray(string $type, array $data, IAgentContext $context): IAgentFlow {
+				return $this->instantiateFlow($type, $context)->fromArray($data);
+		}
 
-        public function createEmpty(string $type, ?IAgentContext $context = null): IAgentFlow {
-                return $this->instantiateFlow($type, $context);
-        }
+		public function createEmpty(string $type, ?IAgentContext $context = null): IAgentFlow {
+				return $this->instantiateFlow($type, $context);
+		}
 }
 

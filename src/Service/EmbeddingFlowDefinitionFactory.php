@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -158,7 +158,9 @@ final class EmbeddingFlowDefinitionFactory implements IEmbeddingFlowDefinitionFa
 		return $this->findSource($sourceSystem, null);
 	}
 
-	/** Source identity and schema matching use the same discovery boundary. */
+	/**
+	 * Source identity and schema matching use the same discovery boundary.
+	 */
 	private function findSource(?string $sourceSystem, ?string $definition): IEmbeddingSourceDefinition {
 		$source = null;
 		$identity = $sourceSystem ?? $definition;

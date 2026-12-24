@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -19,7 +19,9 @@ namespace Base3\MissionBay\Dto\Assistant;
 
 use Base3\AssistantFoundation\Dto\AgentInteractionResponse;
 
-/** Internal result of interpreting one natural-language answer to pending agent interactions. */
+/**
+ * Internal result of interpreting one natural-language answer to pending agent interactions.
+ */
 final class AgentInteractionResolution {
 
 	public const STATUS_RESOLVED = 'resolved';
@@ -48,12 +50,16 @@ final class AgentInteractionResolution {
 		}
 	}
 
-	/** @param array<string,mixed> $metadata */
+	/**
+	 * @param array<string,mixed> $metadata
+	 */
 	public static function resolved(array $responses, string $reason = '', array $metadata = []): self {
 		return new self(self::STATUS_RESOLVED, $responses, $reason, $metadata);
 	}
 
-	/** @param array<string,mixed> $metadata */
+	/**
+	 * @param array<string,mixed> $metadata
+	 */
 	public static function unclear(string $reason, array $metadata = []): self {
 		return new self(self::STATUS_UNCLEAR, [], $reason, $metadata);
 	}
@@ -61,13 +67,19 @@ final class AgentInteractionResolution {
 	public function getStatus(): string { return $this->status; }
 	public function isResolved(): bool { return $this->status === self::STATUS_RESOLVED; }
 	public function isUnclear(): bool { return $this->status === self::STATUS_UNCLEAR; }
-	/** @return array<int,AgentInteractionResponse> */
+	/**
+	 * @return array<int,AgentInteractionResponse>
+	 */
 	public function getResponses(): array { return $this->responses; }
 	public function getReason(): string { return $this->reason; }
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	public function getMetadata(): array { return $this->metadata; }
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	public function toArray(): array {
 		return [
 			'status' => $this->status,

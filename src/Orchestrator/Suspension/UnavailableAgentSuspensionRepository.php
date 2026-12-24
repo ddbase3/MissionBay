@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -24,7 +24,9 @@ use Base3\AssistantFoundation\Dto\AgentSuspensionResolution;
 use Base3\AssistantFoundation\Dto\AgentSuspensionState;
 use Base3\AssistantFoundation\Exception\AgentSuspensionRepositoryException;
 
-/** Fails closed when a project has not configured persistent runtime state. */
+/**
+ * Fails closed when a project has not configured persistent runtime state.
+ */
 final class UnavailableAgentSuspensionRepository implements IAgentSuspensionRepository {
 
 	public function create(AgentSuspension $suspension, int $ttlSeconds): string {

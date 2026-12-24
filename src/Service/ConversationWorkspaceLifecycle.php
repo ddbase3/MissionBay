@@ -1,5 +1,21 @@
 <?php declare(strict_types=1);
 
+/***********************************************************************
+ * This file is part of MissionBay for BASE3 Framework.
+ *
+ * MissionBay extends the BASE3 framework with a modular runtime
+ * foundation for agent flows, reusable nodes, and dockable resources.
+ * It provides declarative execution for AI-driven workflows.
+ *
+ * Developed by Daniel Dahme
+ * Licensed under GPL-3.0-or-later
+ * https://www.gnu.org/licenses/gpl-3.0.en.html
+ *
+ * https://base3.de/v/missionbay
+ * https://github.com/ddbase3/MissionBay
+ **********************************************************************/
+
+
 namespace Base3\MissionBay\Service;
 
 use Base3\CoreFoundation\Authorization\Api\IAuthorizationService;
@@ -16,7 +32,9 @@ use Base3\MissionBay\Feature\ConversationWorkspaceFeature;
 use Base3\MissionBay\Workspace\WorkspaceProtocol;
 use RuntimeException;
 
-/** Host-owned mapping to the existing workspace provider. No technical credential is persisted here. */
+/**
+ * Host-owned mapping to the existing workspace provider. No technical credential is persisted here.
+ */
 final class ConversationWorkspaceLifecycle {
 
 	public function __construct(
@@ -35,7 +53,9 @@ final class ConversationWorkspaceLifecycle {
 		}
 	}
 
-	/** Runtime state only: no conversation data, memory configuration or user content is copied. */
+	/**
+	 * Runtime state only: no conversation data, memory configuration or user content is copied.
+	 */
 	private function stateKey(string $ownerId, string $channel, string $conversationId): string {
 		if ($ownerId === '' || $channel === '' || $conversationId === '') {
 			throw new RuntimeException('Workspace requires an explicit conversation scope.');
@@ -91,7 +111,9 @@ final class ConversationWorkspaceLifecycle {
 		return $this->bindScope($key, $ownerId, 'user:' . $ownerId, $serviceId, $exists, $create, $expiresAt);
 	}
 
-	/** Scheduled runner and its approved resume use the same job-owned workspace, never a user's files. */
+	/**
+	 * Scheduled runner and its approved resume use the same job-owned workspace, never a user's files.
+	 */
 	public function bindScheduledAgent(string $agentId, string $serviceId): WorkspaceBinding {
 		if (!preg_match('/^[a-z0-9._-]+$/D', $agentId)) throw new RuntimeException('Invalid scheduled agent identity.');
 		$actor = $this->actor();

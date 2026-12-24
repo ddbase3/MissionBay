@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -33,7 +33,9 @@ final class AgentToolProfileResolver {
 		private readonly IAgentComponentPresetRepository $presetRepository
 	) {}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	public function getOptions(): array {
 		$rows = [];
 		$group = $this->settingsStore->getGroup(self::SETTINGS_GROUP);
@@ -155,7 +157,9 @@ final class AgentToolProfileResolver {
 		return array_values($resolved);
 	}
 
-	/** @param array<string,mixed> $settings @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $settings @return array<string,mixed>
+	 */
 	private function normalizeProfile(string $id, array $settings): array {
 		$type = strtolower(trim((string)($settings['type'] ?? 'mcp')));
 		$internalEnabled = array_key_exists('internal_enabled', $settings)
@@ -177,7 +181,9 @@ final class AgentToolProfileResolver {
 		];
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	private function normalizeCapabilities(mixed $value): array {
 		if (is_string($value)) {
 			$value = explode(',', $value);
@@ -195,7 +201,9 @@ final class AgentToolProfileResolver {
 		return array_values(array_unique($result));
 	}
 
-	/** @param array<int,mixed> $ids @return array<int,string> */
+	/**
+	 * @param array<int,mixed> $ids @return array<int,string>
+	 */
 	private function normalizeIds(array $ids): array {
 		$result = [];
 		foreach ($ids as $id) {

@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -20,7 +20,9 @@ namespace Base3\MissionBay\Test\Orchestrator;
 use Base3\AssistantFoundation\Api\IAgentToolResultCache;
 use Base3\AssistantFoundation\Dto\AgentToolCacheEntry;
 
-/** In-memory recording double for exercising the real cache-stage and cache-service code. */
+/**
+ * In-memory recording double for exercising the real cache-stage and cache-service code.
+ */
 final class AgentToolCacheCoverageRecordingCache implements IAgentToolResultCache {
 
 	public bool $available = true;

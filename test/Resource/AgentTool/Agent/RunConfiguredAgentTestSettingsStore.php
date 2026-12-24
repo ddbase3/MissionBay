@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -21,9 +21,13 @@ use Base3\CoreFoundation\Settings\Api\ISettingsStore;
 
 final class RunConfiguredAgentTestSettingsStore implements ISettingsStore {
 
-	/** @var array<string,array<string,array<string,mixed>>> */
+	/**
+	 * @var array<string,array<string,array<string,mixed>>>
+	 */
 	public array $datasets = [];
-	/** @var array<int,array{string,string}> */
+	/**
+	 * @var array<int,array{string,string}>
+	 */
 	public array $reads = [];
 	public bool $throwOnGet = false;
 

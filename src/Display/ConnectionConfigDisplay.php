@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -170,7 +170,9 @@ final class ConnectionConfigDisplay implements IDisplay {
 		];
 	}
 
-	/** The same predicates and order are used for list and export. */
+	/**
+	 * The same predicates and order are used for list and export.
+	 */
 	private function filterAndSortConnections(array $rows, array $payload): array {
 		$search = trim((string)($payload['search'] ?? ''));
 		$filters = is_array($payload['filters'] ?? null) ? $payload['filters'] : [];
@@ -203,7 +205,9 @@ final class ConnectionConfigDisplay implements IDisplay {
 		return ConfigurationRecordExport::isSameOriginPost($this->request);
 	}
 
-	/** Export the authorized connection inventory with its own safe authentication projection. */
+	/**
+	 * Export the authorized connection inventory with its own safe authentication projection.
+	 */
 	private function handleExport(bool $final): string {
 		if(!$this->isSameOriginPost()) {
 			http_response_code(403);

@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -130,7 +130,9 @@ final class AiProviderFileOwnerCleanupExecutionTest extends TestCase {
 		return new AiProviderFileReference($provider, $id, 'hash-' . $id, 'document.pdf', 'application/pdf', 40);
 	}
 
-	/** @param array<int,string> $deleted */
+	/**
+	 * @param array<int,string> $deleted
+	 */
 	private function fileModel(array &$deleted): IAiFileCapableChatModel {
 		$model = $this->createStub(IAiFileCapableChatModel::class);
 		$model->method('getFileProviderName')->willReturn('openai');
@@ -161,12 +163,16 @@ final class AiProviderFileOwnerCleanupExecutionTest extends TestCase {
 		);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function serviceSettings(): array {
 		return ['serviceType' => 'llm', 'connection' => 'provider', 'driver' => 'openai-chat', 'model' => 'gpt-test', 'enabled' => true];
 	}
 
-	/** @param array<string,mixed> $records */
+	/**
+	 * @param array<string,mixed> $records
+	 */
 	private function repository(array &$records): AiProviderFileReferenceStateRepository {
 		$state = $this->createStub(IStateStore::class);
 		$state->method('get')->willReturnCallback(static function(string $key, mixed $default = null) use (&$records): mixed {

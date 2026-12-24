@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -30,7 +30,9 @@ use Base3\MissionBay\Api\IEmbeddingOrchestratorConfigRepository;
 use Base3\MissionBay\Api\IEmbeddingSourceDefinition;
 use Base3\MissionBay\Api\IEmbeddingInventoryRunner;
 
-/** Owns the existing queue/inventory reconciliation for all embedding sources. */
+/**
+ * Owns the existing queue/inventory reconciliation for all embedding sources.
+ */
 final class EmbeddingInventoryRunner implements IEmbeddingInventoryRunner {
 
 	private const MIN_INTERVAL_SECONDS = 900;
@@ -52,7 +54,9 @@ final class EmbeddingInventoryRunner implements IEmbeddingInventoryRunner {
 		private readonly IClassMap $classMap
 	) {}
 
-	/** {@inheritDoc} */
+	/**
+	 * {@inheritDoc}
+	 */
 	public function requestRefresh(string $orchestratorId, string $sourceSystem, string $sourceKind, array $sourceIntIds): void {
 		if (!preg_match('/^[a-z0-9._-]{1,190}$/D', $orchestratorId)
 			|| !preg_match('/^[a-z0-9._-]{1,32}$/D', $sourceSystem)
@@ -223,7 +227,9 @@ final class EmbeddingInventoryRunner implements IEmbeddingInventoryRunner {
 		return EmbeddingFilterEvaluator::selectionHash($config);
 	}
 
-	/** @return IEmbeddingContentProvider[] */
+	/**
+	 * @return IEmbeddingContentProvider[]
+	 */
 	private function getProviders(IEmbeddingSourceDefinition $source): array {
 		$providers = [];
 		foreach ($this->classMap->getInstancesByInterface(IEmbeddingContentProvider::class) as $provider) {
@@ -240,7 +246,9 @@ final class EmbeddingInventoryRunner implements IEmbeddingInventoryRunner {
 
 	/* ================= Changed ================= */
 
-	/** @return array{int,bool,int} Enqueued upserts, end of enumeration and source units read. */
+	/**
+	 * @return array{int,bool,int} Enqueued upserts, end of enumeration and source units read.
+	 */
 	private function processProviderChanged(string $orchestratorId, IEmbeddingSourceDefinition $source, IEmbeddingContentProvider $provider, int $limit, string $scanToken, array $filters): array {
 		$cursor = $this->loadCursor($orchestratorId, $provider);
 		$batch = $provider instanceof IEmbeddingSelectionAwareContentProvider
@@ -288,7 +296,9 @@ final class EmbeddingInventoryRunner implements IEmbeddingInventoryRunner {
 		return $provider->fetchContent($unit->sourceLocator, $unit->containerObjId, $unit->sourceIntId);
 	}
 
-	/** Returns one only when a new upsert was enqueued. */
+	/**
+	 * Returns one only when a new upsert was enqueued.
+	 */
 	private function reconcileUnit(string $orchestratorId, IEmbeddingSourceDefinition $source, IEmbeddingContentProvider $provider,
 		ContentUnitDto $u, string $cidHex, array $content, ?array $seen, string $scanToken): int {
 		$kind = $provider->getSourceKind();
@@ -322,7 +332,9 @@ final class EmbeddingInventoryRunner implements IEmbeddingInventoryRunner {
 		return 1;
 	}
 
-	/** @return array{int,int,int,list<string>} Selected requests, upserts, deletes and errors. */
+	/**
+	 * @return array{int,int,int,list<string>} Selected requests, upserts, deletes and errors.
+	 */
 	private function processRefreshRequests(string $orchestratorId, IEmbeddingSourceDefinition $source, IEmbeddingContentLookup $provider,
 		int $limit, string $scanToken, array $filters, string $selectionHash): array {
 		$kind = $provider->getSourceKind();
@@ -363,7 +375,9 @@ final class EmbeddingInventoryRunner implements IEmbeddingInventoryRunner {
 		return [count($rows), $changed, $deleted, $errors];
 	}
 
-	/** @return array{int,int} Upserts and deletes for the authoritative current native ID. */
+	/**
+	 * @return array{int,int} Upserts and deletes for the authoritative current native ID.
+	 */
 	private function reconcileSourceId(string $orchestratorId, IEmbeddingSourceDefinition $source, IEmbeddingContentLookup $provider,
 		int $id, string $scanToken, array $filters): array {
 		$kind = $provider->getSourceKind();
@@ -425,7 +439,9 @@ final class EmbeddingInventoryRunner implements IEmbeddingInventoryRunner {
 			  AND content_id = UNHEX('" . $this->esc($cidHex) . "')");
 	}
 
-	/** @return array{int,bool,int} Deletes, sweep completion and newly enqueued upserts. */
+	/**
+	 * @return array{int,bool,int} Deletes, sweep completion and newly enqueued upserts.
+	 */
 	private function sweepUnseen(string $orchestratorId, IEmbeddingSourceDefinition $source, IEmbeddingContentProvider $provider,
 		string $scanStarted, int $limit, array $filters, bool $included): array {
 		if ($limit <= 0) return [0, false, 0];

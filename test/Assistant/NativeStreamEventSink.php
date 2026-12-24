@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -37,7 +37,9 @@ use PHPUnit\Framework\TestCase;
 
 final class NativeStreamEventSink implements IAgentEventSink {
 
-	/** @var array<int,AgentExecutionEvent> */
+	/**
+	 * @var array<int,AgentExecutionEvent>
+	 */
 	private array $events = [];
 
 	public function emit(AgentExecutionEvent $event): void {
@@ -48,7 +50,9 @@ final class NativeStreamEventSink implements IAgentEventSink {
 		return false;
 	}
 
-	/** @return array<int,AgentExecutionEvent> */
+	/**
+	 * @return array<int,AgentExecutionEvent>
+	 */
 	public function getEvents(): array {
 		return $this->events;
 	}

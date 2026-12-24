@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -156,12 +156,16 @@ final class AgentInteractionResponseResolverTest extends TestCase {
 		);
 	}
 
-	/** @param array<string,mixed> $payload @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $payload @return array<string,mixed>
+	 */
 	private function modelResponse(array $payload): array {
 		return $this->rawContent(json_encode($payload, JSON_THROW_ON_ERROR));
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function rawContent(string $content): array {
 		return ['choices' => [['message' => ['role' => 'assistant', 'content' => $content]]]];
 	}

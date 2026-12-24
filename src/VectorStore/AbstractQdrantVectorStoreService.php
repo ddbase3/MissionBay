@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -28,17 +28,23 @@ use Base3\MissionBay\Api\IRetrievalCollectionReadAccess;
 
 abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, IAiServiceTester {
 
-	/** @var array<string,mixed> */
+	/**
+	 * @var array<string,mixed>
+	 */
 	protected array $options = [];
 
 	protected ?string $baseUrl = null;
 	protected ?string $authSecret = null;
 	protected bool $createPayloadIndexes = false;
 
-	/** @var array<string,bool> */
+	/**
+	 * @var array<string,bool>
+	 */
 	private array $ensuredCollections = [];
 
-	/** @var array<string,array<string,bool>> */
+	/**
+	 * @var array<string,array<string,bool>>
+	 */
 	private array $ensuredIndexes = [];
 
 	public function __construct(
@@ -53,7 +59,9 @@ abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, 
 
 	abstract protected function buildUrl(string $path): string;
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	abstract protected function buildHeaders(): array;
 
 	public function setOptions(array $options): void {
@@ -423,7 +431,9 @@ abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, 
 		];
 	}
 
-	/** @return array<string,array<string,mixed>> */
+	/**
+	 * @return array<string,array<string,mixed>>
+	 */
 	private function summarizePointVectors(mixed $vectors): array {
 		if(!is_array($vectors)) {
 			return [];
@@ -442,7 +452,9 @@ abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, 
 		return $out;
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function summarizeVector(mixed $vector): array {
 		if(is_array($vector) && is_array($vector['indices'] ?? null) && is_array($vector['values'] ?? null)) {
 			return [
@@ -582,7 +594,9 @@ abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, 
 		return $out;
 	}
 
-	/** @param array<string,mixed> $definition @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $definition @return array<string,mixed>
+	 */
 	private function buildInferenceDocument(string $text, array $definition): array {
 		$model = trim((string)($definition['model'] ?? ''));
 		if($model === '') {
@@ -742,14 +756,18 @@ abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, 
 		return $filter;
 	}
 
-	/** Apply the collection-owned ACL as a separate conjunction, never merge OR groups. */
+	/**
+	 * Apply the collection-owned ACL as a separate conjunction, never merge OR groups.
+	 */
 	private function applyCollectionReadFilter(string $collectionKey, ?array $filter): ?array {
 		if(!$this->collectionDefinition instanceof IRetrievalCollectionReadAccess) return $filter;
 		$readFilter = $this->buildStructuredFilter($this->collectionDefinition->getReadFilter($collectionKey));
 		return $readFilter === null ? $filter : $this->appendMustCondition($filter, $readFilter);
 	}
 
-	/** Authorize raw candidates before either projection or diagnostic output. */
+	/**
+	 * Authorize raw candidates before either projection or diagnostic output.
+	 */
 	private function filterReadablePoints(string $collectionKey, array $points): array {
 		if(!$this->collectionDefinition instanceof IRetrievalCollectionReadAccess) return $points;
 		$payloads = [];
@@ -815,7 +833,9 @@ abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, 
 		);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function buildCondition(string $field, string $operator, mixed $value): array {
 		return match($operator) {
 			'eq' => ['key' => $field, 'match' => ['value' => $value]],
@@ -841,7 +861,9 @@ abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, 
 		return $filter;
 	}
 
-	/** @return array<int,mixed> */
+	/**
+	 * @return array<int,mixed>
+	 */
 	private function normalizeScalarArray(mixed $value): array {
 		if(!is_array($value)) {
 			$value = [$value];
@@ -861,7 +883,9 @@ abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, 
 		return $out;
 	}
 
-	/** @return array<string,int|float|string> */
+	/**
+	 * @return array<string,int|float|string>
+	 */
 	private function normalizeRange(mixed $value): array {
 		if(!is_array($value)) {
 			throw new \InvalidArgumentException('Retrieval range filter requires an object value.');
@@ -886,7 +910,9 @@ abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, 
 		return $out;
 	}
 
-	/** @param array<string,mixed> $filter */
+	/**
+	 * @param array<string,mixed> $filter
+	 */
 	private function buildLifecycleFilter(array $filter): array {
 		$must = [];
 		foreach($filter as $key => $value) {
@@ -939,7 +965,9 @@ abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, 
 		return true;
 	}
 
-	/** @param array<string,mixed> $data */
+	/**
+	 * @param array<string,mixed> $data
+	 */
 	private function validateExistingCollection(string $collectionKey, array $data): void {
 		$schema = $this->collectionDefinition->getIndexSchema($collectionKey);
 		$params = $data['result']['config']['params'] ?? [];
@@ -973,7 +1001,9 @@ abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, 
 		}
 	}
 
-	/** @param array<string,mixed> $definition */
+	/**
+	 * @param array<string,mixed> $definition
+	 */
 	private function buildFieldSchema(array $definition): string|array {
 		$type = strtolower(trim((string)($definition['type'] ?? '')));
 		if(!in_array($type, ['keyword', 'integer', 'float', 'bool', 'text', 'uuid', 'datetime', 'geo'], true)) {
@@ -1008,7 +1038,9 @@ abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, 
 		throw new \RuntimeException(static::getName() . " ensureIndex '{$field}' failed HTTP {$http}: " . ($r['error'] ?? '') . ' ' . $raw);
 	}
 
-	/** @param array<string,mixed> $filter */
+	/**
+	 * @param array<string,mixed> $filter
+	 */
 	private function countByFilter(string $collection, array $filter): int {
 		$r = $this->curlJson('POST', $this->buildUrl("/collections/{$collection}/points/count"), [
 			'filter' => $filter,
@@ -1020,7 +1052,9 @@ abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, 
 		return is_numeric($count) ? (int)$count : 0;
 	}
 
-	/** @param array<string,mixed>|null $filter */
+	/**
+	 * @param array<string,mixed>|null $filter
+	 */
 	private function scrollOne(string $collection, ?array $filter): ?array {
 		$body = [
 			'limit' => 1,
@@ -1145,7 +1179,9 @@ abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, 
 		return ['raw' => $raw, 'http' => $http, 'error' => $error];
 	}
 
-	/** @param array<string,mixed> $response */
+	/**
+	 * @param array<string,mixed> $response
+	 */
 	private function assertHttpSuccess(array $response, string $operation): void {
 		$http = (int)($response['http'] ?? 0);
 		if($http >= 200 && $http < 300) return;
@@ -1156,7 +1192,9 @@ abstract class AbstractQdrantVectorStoreService implements IVectorStoreService, 
 		);
 	}
 
-	/** @param array<string,mixed> $response @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $response @return array<string,mixed>
+	 */
 	private function decodeResponse(array $response): array {
 		$data = json_decode((string)($response['raw'] ?? ''), true);
 		return is_array($data) ? $data : [];

@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -48,7 +48,9 @@ abstract class AbstractServiceConfigDisplay implements IDisplay {
 
 	abstract public static function getName(): string;
 
-	/** Returns the feature owned by the concrete settings entry. */
+	/**
+	 * Returns the feature owned by the concrete settings entry.
+	 */
 	abstract protected function settingsTabFeatureName(): string;
 
 	abstract protected function getSettingsGroup(): string;
@@ -126,7 +128,9 @@ abstract class AbstractServiceConfigDisplay implements IDisplay {
 
 	abstract protected function serviceErrorMessage(\Throwable $error): string;
 
-	/** Export from this already authorized display, without list pagination. */
+	/**
+	 * Export from this already authorized display, without list pagination.
+	 */
 	abstract protected function handleExport(bool $final): string;
 
 	protected function handleHtml(): string {
@@ -201,7 +205,9 @@ abstract class AbstractServiceConfigDisplay implements IDisplay {
 		return $data;
 	}
 
-	/** Apply the existing grid predicates and order to the complete service inventory. */
+	/**
+	 * Apply the existing grid predicates and order to the complete service inventory.
+	 */
 	protected function filterAndSortServices(array $rows, array $payload): array {
 		$fields = ['id', 'name', 'connection', 'connectionName', 'connectionType', 'driver', 'driverLabel', 'model'];
 		$numeric = $this->getGridNumericFields();

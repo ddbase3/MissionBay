@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -22,7 +22,7 @@ namespace Base3\MissionBay\Resource;
  * (avoid "Cannot redeclare curl_init()" regardless of load order)
  */
 if (!class_exists(FakeCurlState::class, false)) {
-	
+
 }
 
 if (!function_exists(__NAMESPACE__ . '\curl_init')) {

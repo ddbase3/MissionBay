@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -94,7 +94,9 @@ final class AgentLoopProgressServiceTest extends TestCase {
 		$this->assertSame(AgentProgressAssessment::VERDICT_PROGRESS, $assessment->getVerdict());
 	}
 
-	/** @param array<int,AgentToolResult> $observations */
+	/**
+	 * @param array<int,AgentToolResult> $observations
+	 */
 	private function context(array $observations, int $iteration, int $consecutiveStalled = 0): AgentContext {
 		return new AgentContext(vars: [
 			AgentToolLoopContextKeys::ITERATION => $iteration,

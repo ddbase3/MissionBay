@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -22,31 +22,49 @@ namespace Base3\MissionBay\Api;
  */
 interface IMcpClient {
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	public function initialize(): array;
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	public function getInitializeResult(): array;
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	public function listTools(): array;
 
-	/** @param array<string,mixed> $arguments @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $arguments @return array<string,mixed>
+	 */
 	public function callTool(string $name, array $arguments = []): array;
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	public function listResources(): array;
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	public function listResourceTemplates(): array;
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	public function readResource(string $uri): array;
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	public function listPrompts(): array;
 
-	/** @param array<string,mixed> $arguments @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $arguments @return array<string,mixed>
+	 */
 	public function getPrompt(string $name, array $arguments = []): array;
 
 	public function getProtocolVersion(): string;

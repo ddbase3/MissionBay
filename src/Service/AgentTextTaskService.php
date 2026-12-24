@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -106,7 +106,9 @@ final class AgentTextTaskService implements IAgentTextTaskRuntimeService {
 		);
 	}
 
-	/** @param array<string,mixed> $flow */
+	/**
+	 * @param array<string,mixed> $flow
+	 */
 	private function resolveModel(array $flow, IAgentContext $context): IAiChatModel {
 		$assistantNode = null;
 		foreach ($flow['nodes'] ?? [] as $node) {
@@ -197,7 +199,9 @@ final class AgentTextTaskService implements IAgentTextTaskRuntimeService {
 		return $result;
 	}
 
-	/** @param array<string,mixed> $configuration @return array{0:array<int,array<string,mixed>>,1:array<int,string>} */
+	/**
+	 * @param array<string,mixed> $configuration @return array{0:array<int,array<string,mixed>>,1:array<int,string>}
+	 */
 	private function buildContextMessages(array $configuration, IAgentContext $context): array {
 		$profileId = $this->normalizeTechnicalId((string)($configuration['context_profile'] ?? ''));
 		if ($profileId === '') {
@@ -225,7 +229,9 @@ final class AgentTextTaskService implements IAgentTextTaskRuntimeService {
 		];
 	}
 
-	/** @param array<string,mixed> $configuration @return array{0:?array,1:array<int,string>} */
+	/**
+	 * @param array<string,mixed> $configuration @return array{0:?array,1:array<int,string>}
+	 */
 	private function buildToolCatalogMessage(array $configuration, IAgentContext $context): array {
 		$profileIds = $this->normalizeTechnicalIds($configuration['tool_profiles'] ?? []);
 		if ($profileIds === []) {
@@ -279,7 +285,9 @@ final class AgentTextTaskService implements IAgentTextTaskRuntimeService {
 		], $warnings];
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	private function normalizeTechnicalIds(mixed $value): array {
 		if (is_string($value)) {
 			$value = explode(',', $value);

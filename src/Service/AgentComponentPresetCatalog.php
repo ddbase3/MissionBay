@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -65,7 +65,9 @@ final class AgentComponentPresetCatalog implements IAgentComponentPresetCatalog 
 		return $this->classMap->getClassByInterfaceName($interfaceName, $type) !== null;
 	}
 
-	/** @param array<string,mixed> $preset */
+	/**
+	 * @param array<string,mixed> $preset
+	 */
 	private function isEnabled(array $preset): bool {
 		if(!array_key_exists('enabled', $preset)) {
 			return true;

@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -104,7 +104,9 @@ final class HybridAgentCapabilitySelector implements IAgentCapabilitySelector {
 		return array_map(static fn(array $entry): AgentCapability => $entry['capability'], array_slice($matches, $offset, $limit));
 	}
 
-	/** @param array<int,AgentCapability> $eligible */
+	/**
+	 * @param array<int,AgentCapability> $eligible
+	 */
 	private function rankCapabilities(array $eligible, string $query, array $previousNames, array $recentNames, array $required): array {
 		$contextText = $this->normalizeText($query);
 		$contextTokens = $this->tokenize($contextText);
@@ -155,7 +157,9 @@ final class HybridAgentCapabilitySelector implements IAgentCapabilitySelector {
 		return $ranked;
 	}
 
-	/** @return array<int,AgentCapability> */
+	/**
+	 * @return array<int,AgentCapability>
+	 */
 	private function eligibleCapabilities(
 		AgentCapabilityCatalog $catalog,
 		AgentCapabilitySelectionConfig $config
@@ -255,7 +259,9 @@ final class HybridAgentCapabilitySelector implements IAgentCapabilitySelector {
 		);
 	}
 
-	/** @return array{required:int,relevance:float,stability:int,score:float,reasons:array<int,string>} */
+	/**
+	 * @return array{required:int,relevance:float,stability:int,score:float,reasons:array<int,string>}
+	 */
 	private function rank(
 		AgentCapability $capability,
 		string $contextText,
@@ -331,7 +337,9 @@ final class HybridAgentCapabilitySelector implements IAgentCapabilitySelector {
 		];
 	}
 
-	/** @return array<string,bool> */
+	/**
+	 * @return array<string,bool>
+	 */
 	private function tokenize(string $text): array {
 		$parts = preg_split('/[^\p{L}\p{N}_]+/u', $text) ?: [];
 		$result = [];
@@ -349,7 +357,9 @@ final class HybridAgentCapabilitySelector implements IAgentCapabilitySelector {
 		return trim(preg_replace('/\s+/', ' ', $text) ?? $text);
 	}
 
-	/** @param array<string,bool> $left @param array<string,bool> $right */
+	/**
+	 * @param array<string,bool> $left @param array<string,bool> $right
+	 */
 	private function mapsIntersect(array $left, array $right): bool {
 		foreach ($left as $key => $_) {
 			if (isset($right[$key])) {

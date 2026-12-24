@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -24,7 +24,9 @@ use Base3\Core\Diagnostics\Scope\PrivacyDiagnosticScope;
 use Base3\MissionBay\ToolUse\ToolUseRetention;
 use RuntimeException;
 
-/** Read-only check of the existing 24-hour MissionBay tool-use cleanup policy. */
+/**
+ * Read-only check of the existing 24-hour MissionBay tool-use cleanup policy.
+ */
 final class ToolUseLogRetentionDiagnosticCheck implements IDiagnosticCheck {
 
 	public function __construct(private readonly IDatabase $database) {}

@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -21,23 +21,41 @@ use Base3\MissionBay\Api\IAgentKnowledgeService;
 
 final class KnowledgeAgentResourceRecordingService implements IAgentKnowledgeService {
 
-	/** @var array<int,array<string,mixed>> */
+	/**
+	 * @var array<int,array<string,mixed>>
+	 */
 	public array $entries = [];
-	/** @var array<int,array<int,array<string,mixed>>> */
+	/**
+	 * @var array<int,array<int,array<string,mixed>>>
+	 */
 	public array $findResponses = [];
-	/** @var array<int,array<string,mixed>> */
+	/**
+	 * @var array<int,array<string,mixed>>
+	 */
 	public array $searchResults = [];
-	/** @var array<int,array<string,mixed>> */
+	/**
+	 * @var array<int,array<string,mixed>>
+	 */
 	public array $created = [];
-	/** @var array<int,array<string,mixed>> */
+	/**
+	 * @var array<int,array<string,mixed>>
+	 */
 	public array $updated = [];
-	/** @var array<int,int> */
+	/**
+	 * @var array<int,int>
+	 */
 	public array $touched = [];
-	/** @var array<int,array{int,?string}> */
+	/**
+	 * @var array<int,array{int,?string}>
+	 */
 	public array $deleted = [];
-	/** @var array<int,array{array,int,int}> */
+	/**
+	 * @var array<int,array{array,int,int}>
+	 */
 	public array $findCalls = [];
-	/** @var array<int,array{string,array,int,int}> */
+	/**
+	 * @var array<int,array{string,array,int,int}>
+	 */
 	public array $searchCalls = [];
 	public bool $throwOnCreate = false;
 	public bool $updateSuccess = true;

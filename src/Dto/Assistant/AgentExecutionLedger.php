@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -133,32 +133,44 @@ final class AgentExecutionLedger {
 		);
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	public function getMutationToolNames(): array {
 		return $this->mutationToolNames;
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	public function getSuccessfulMutationCalls(): array {
 		return $this->successfulMutationCalls;
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	public function getFailedMutationCalls(): array {
 		return $this->failedMutationCalls;
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	public function getCachedMutationCalls(): array {
 		return $this->cachedMutationCalls;
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	public function getModelDecisionAssessments(): array {
 		return $this->modelDecisionAssessments;
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	public function getLatestDecisionAssessment(): array {
 		return $this->latestDecisionAssessment;
 	}
@@ -246,7 +258,9 @@ final class AgentExecutionLedger {
 		return ['type' => get_debug_type($value)];
 	}
 
-	/** @param array<int,mixed> $names @return array<int,string> */
+	/**
+	 * @param array<int,mixed> $names @return array<int,string>
+	 */
 	private static function normalizeNames(array $names): array {
 		$result = [];
 		foreach ($names as $name) {

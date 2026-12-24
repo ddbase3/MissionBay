@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -76,7 +76,9 @@ final class AgentMemoryProfileResolver {
 		return $rows;
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	public function getProfile(string $id): array {
 		$id = $this->normalizeId($id);
 		if ($id === '') {
@@ -91,7 +93,9 @@ final class AgentMemoryProfileResolver {
 		return $this->normalizeProfile($id, $settings);
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	public function resolveComponents(string $profileId): array {
 		$profileId = $this->normalizeId($profileId);
 		if ($profileId === '') {
@@ -134,7 +138,9 @@ final class AgentMemoryProfileResolver {
 		return $components;
 	}
 
-	/** @param array<string,mixed> $settings @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $settings @return array<string,mixed>
+	 */
 	public function normalizeProfile(string $id, array $settings): array {
 		$id = $this->normalizeId((string)($settings['id'] ?? $id));
 		$label = trim((string)($settings['label'] ?? ''));
@@ -149,7 +155,9 @@ final class AgentMemoryProfileResolver {
 		];
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	public function getPresetOptions(): array {
 		$rows = [];
 
@@ -183,7 +191,9 @@ final class AgentMemoryProfileResolver {
 		return $rows;
 	}
 
-	/** @param array<string,mixed> $preset */
+	/**
+	 * @param array<string,mixed> $preset
+	 */
 	private function isConversationMemoryPreset(array $preset): bool {
 		$type = trim((string)($preset['type'] ?? ''));
 		if ($type === '') {
@@ -198,7 +208,9 @@ final class AgentMemoryProfileResolver {
 		return $resource instanceof IAgentConversationMemory;
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function requirePreset(string $presetId): array {
 		$preset = $this->presetRepository->getPreset($presetId, []);
 		if ($preset === []) {
@@ -210,7 +222,9 @@ final class AgentMemoryProfileResolver {
 		return $preset;
 	}
 
-	/** @param array<string,mixed> $config */
+	/**
+	 * @param array<string,mixed> $config
+	 */
 	private function summarizeConfig(array $config): string {
 		$parts = [];
 		foreach (['namespace', 'max', 'priority'] as $key) {
@@ -232,7 +246,9 @@ final class AgentMemoryProfileResolver {
 		return $value;
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	private function normalizeIds(mixed $value): array {
 		if (is_string($value)) {
 			$value = explode(',', $value);

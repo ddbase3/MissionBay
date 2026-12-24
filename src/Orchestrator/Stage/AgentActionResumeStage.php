@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -28,7 +28,9 @@ use Base3\AssistantFoundation\Dto\AgentToolResult;
 use Base3\AssistantFoundation\Dto\AiToolCall;
 use Base3\MissionBay\Orchestrator\AgentActionFingerprint;
 
-/** Applies explicit responses to a suspended action batch. */
+/**
+ * Applies explicit responses to a suspended action batch.
+ */
 final class AgentActionResumeStage implements IAgentStage {
 
 	public function __construct(

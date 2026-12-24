@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -24,9 +24,13 @@ use Base3\AssistantFoundation\Dto\AgentExecutionResult;
 
 final class RunConfiguredAgentTestExecutionService implements IAgentExecutionService {
 
-	/** @var array<int,AgentExecutionRequest> */
+	/**
+	 * @var array<int,AgentExecutionRequest>
+	 */
 	public array $requests = [];
-	/** @var array<string,mixed> */
+	/**
+	 * @var array<string,mixed>
+	 */
 	public array $output = ['assistant' => ['message' => ['id' => 'msg-1', 'content' => 'Completed']]];
 	public bool $throwOnExecute = false;
 

@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -33,7 +33,9 @@ final class McpClient implements IMcpClient {
 	private string $protocolVersion = '';
 	private string $sessionId = '';
 
-	/** @var array<string,mixed> */
+	/**
+	 * @var array<string,mixed>
+	 */
 	private array $initializeResult = [];
 
 	public function __construct(
@@ -393,7 +395,9 @@ final class McpClient implements IMcpClient {
 		$names[$lower] = $name;
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function decodeResult(McpHttpResponse $response, int $requestId): array {
 		$status = $response->getStatusCode();
 		if($status < 200 || $status >= 300) {
@@ -421,7 +425,9 @@ final class McpClient implements IMcpClient {
 		return $result;
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function decodePayload(McpHttpResponse $response, int $requestId): array {
 		$body = trim($response->getBody());
 		if($body === '') {
@@ -454,7 +460,9 @@ final class McpClient implements IMcpClient {
 		throw new McpClientException('MCP response does not contain the expected JSON-RPC id.', $response->getStatusCode());
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	private function decodeJsonMessages(string $body): array {
 		$decoded = json_decode($body, true);
 		if(json_last_error() !== JSON_ERROR_NONE) {
@@ -472,7 +480,9 @@ final class McpClient implements IMcpClient {
 		return [$decoded];
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	private function decodeSseMessages(string $body): array {
 		$messages = [];
 		$events = preg_split('/\r?\n\r?\n/', trim($body));
@@ -568,7 +578,9 @@ final class McpClient implements IMcpClient {
 		$this->initializeResult = [];
 	}
 
-	/** @param array<mixed> $value */
+	/**
+	 * @param array<mixed> $value
+	 */
 	private function isList(array $value): bool {
 		if(function_exists('array_is_list')) {
 			return array_is_list($value);

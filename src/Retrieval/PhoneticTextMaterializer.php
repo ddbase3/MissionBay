@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -40,7 +40,9 @@ final class PhoneticTextMaterializer {
 		private readonly IRetrievalCollectionDefinition $collectionDefinition
 	) {}
 
-	/** @param array<string,mixed> $context */
+	/**
+	 * @param array<string,mixed> $context
+	 */
 	public function materialize(string $collectionKey, string $text, array $context = []): string {
 		$encoderNames = $this->collectionDefinition->getPhoneticEncoderNames($collectionKey, $context);
 		if($encoderNames === []) {

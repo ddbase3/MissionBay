@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -677,7 +677,9 @@ class DatabaseMemoryAgentResource extends AbstractAgentResource implements IAgen
 		return is_scalar($value) ? trim((string)$value) : '';
 	}
 
-	/** @return array<string,mixed>|null */
+	/**
+	 * @return array<string,mixed>|null
+	 */
 	private function findConversationRow(string $conversationId): ?array {
 		$scope = $this->requireScope();
 		$this->database->connect();
@@ -694,7 +696,9 @@ class DatabaseMemoryAgentResource extends AbstractAgentResource implements IAgen
 		);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function requireConversationRow(string $conversationId): array {
 		$row = $this->findConversationRow($conversationId);
 		if ($row === null) {
@@ -704,7 +708,9 @@ class DatabaseMemoryAgentResource extends AbstractAgentResource implements IAgen
 		return $row;
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function requireCurrentConversationRow(): array {
 		$scope = $this->requireScope();
 		if ($scope->hasConversationId()) {
@@ -739,7 +745,9 @@ class DatabaseMemoryAgentResource extends AbstractAgentResource implements IAgen
 		return $this->scope;
 	}
 
-	/** @param array<string,mixed> $row */
+	/**
+	 * @param array<string,mixed> $row
+	 */
 	private function conversationFromRow(array $row): AgentConversation {
 		return AgentConversation::fromArray([
 			'id' => $row['conversation_id'] ?? '',
@@ -782,7 +790,9 @@ class DatabaseMemoryAgentResource extends AbstractAgentResource implements IAgen
 		}
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function decodePayload(mixed $payload): array {
 		if (!is_string($payload) || trim($payload) === '') {
 			return [];
@@ -792,7 +802,9 @@ class DatabaseMemoryAgentResource extends AbstractAgentResource implements IAgen
 		return is_array($decoded) ? $decoded : [];
 	}
 
-	/** @param array<string,mixed> $payload */
+	/**
+	 * @param array<string,mixed> $payload
+	 */
 	private function encodePayload(array $payload): string {
 		$encoded = json_encode(
 			$payload,
@@ -805,23 +817,31 @@ class DatabaseMemoryAgentResource extends AbstractAgentResource implements IAgen
 		return $encoded;
 	}
 
-	/** @param array<string,mixed> $row */
+	/**
+	 * @param array<string,mixed> $row
+	 */
 	private function rowMethod(array $row): string {
 		return (string)($row['encryption_method'] ?? 'none');
 	}
 
-	/** @param array<string,mixed> $row */
+	/**
+	 * @param array<string,mixed> $row
+	 */
 	private function rowKeyId(array $row): ?string {
 		$id = $row['encryption_key_id'] ?? null;
 		return is_string($id) && $id !== '' ? $id : null;
 	}
 
-	/** @param array<string,mixed> $row */
+	/**
+	 * @param array<string,mixed> $row
+	 */
 	private function decryptRowField(string $value, array $row): string {
 		return $this->cipher->decode($value, $this->rowMethod($row), $this->rowKeyId($row));
 	}
 
-	/** @param array<string,mixed> $row */
+	/**
+	 * @param array<string,mixed> $row
+	 */
 	private function decryptedNullable(mixed $value, array $row): string {
 		return $value === null ? '' : $this->decryptRowField((string)$value, $row);
 	}

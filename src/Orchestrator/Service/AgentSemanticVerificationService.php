@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -273,7 +273,9 @@ final class AgentSemanticVerificationService {
 	}
 
 
-	/** @param array<int,array<string,mixed>> $definitions @return array<int,string> */
+	/**
+	 * @param array<int,array<string,mixed>> $definitions @return array<int,string>
+	 */
 	private function toolNames(array $definitions): array {
 		$result = [];
 		foreach ($definitions as $definition) {
@@ -288,7 +290,9 @@ final class AgentSemanticVerificationService {
 		return array_keys($result);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function selectionConstraints(?AgentCapabilitySelectionConfig $config): array {
 		if (!$config instanceof AgentCapabilitySelectionConfig) {
 			return [];

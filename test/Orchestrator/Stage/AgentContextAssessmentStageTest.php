@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -120,7 +120,9 @@ final class AgentContextAssessmentStageTest extends TestCase {
 		$this->assertSame(0, $assessment->getUsage()->getTotalTokens());
 	}
 
-	/** @param array<string,mixed> $values */
+	/**
+	 * @param array<string,mixed> $values
+	 */
 	private function context(array $values): IAgentContext {
 		$context = $this->createStub(IAgentContext::class);
 		$context->method('getVar')->willReturnCallback(static fn(string $key): mixed => $values[$key] ?? null);

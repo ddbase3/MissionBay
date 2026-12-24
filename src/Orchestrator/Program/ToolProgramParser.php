@@ -1,8 +1,26 @@
 <?php declare(strict_types=1);
 
+/***********************************************************************
+ * This file is part of MissionBay for BASE3 Framework.
+ *
+ * MissionBay extends the BASE3 framework with a modular runtime
+ * foundation for agent flows, reusable nodes, and dockable resources.
+ * It provides declarative execution for AI-driven workflows.
+ *
+ * Developed by Daniel Dahme
+ * Licensed under GPL-3.0-or-later
+ * https://www.gnu.org/licenses/gpl-3.0.en.html
+ *
+ * https://base3.de/v/missionbay
+ * https://github.com/ddbase3/MissionBay
+ **********************************************************************/
+
+
 namespace Base3\MissionBay\Orchestrator\Program;
 
-/** Compiles the documented restricted JavaScript grammar to bounded VM instructions. */
+/**
+ * Compiles the documented restricted JavaScript grammar to bounded VM instructions.
+ */
 final class ToolProgramParser {
 
 	private array $tokens = [];
@@ -83,7 +101,9 @@ REGEX;
 		if ($interpolation) { $this->errorAt('Unterminated template interpolation; expected }', $offset); }
 	}
 
-	/** Emit literal JSON-string tokens alternating with ordinary expression tokens. */
+	/**
+	 * Emit literal JSON-string tokens alternating with ordinary expression tokens.
+	 */
 	private function tokenizeTemplate(string $source, int &$offset, array &$tokens, int $depth): void {
 		if ($depth > ToolProgram::MAX_DEPTH) { $this->errorAt('Program nesting limit exceeded', $offset); }
 		$tokens[] = ['`', $offset++];
@@ -294,7 +314,9 @@ REGEX;
 		foreach ($loop['breaks'] as $jump) { $this->patch($jump, $end); }
 	}
 
-	/** Only local variable updates, never property assignment or host mutation. */
+	/**
+	 * Only local variable updates, never property assignment or host mutation.
+	 */
 	private function localUpdate(): bool {
 		$prefix = in_array($this->peek(), ['++', '--'], true);
 		$operator = $prefix ? $this->peek() : $this->peek(1);
@@ -503,7 +525,9 @@ REGEX;
 		}
 	}
 
-	/** Lower pure array operations to the existing budgeted loop instructions. */
+	/**
+	 * Lower pure array operations to the existing budgeted loop instructions.
+	 */
 	private function arrayExpression(string $method): void {
 		$sequence = $this->slot();
 		$cursor = $this->slot();

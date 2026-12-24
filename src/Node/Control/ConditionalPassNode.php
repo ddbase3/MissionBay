@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -103,7 +103,7 @@ class ConditionalPassNode extends AbstractAgentNode {
 
 	public function getDescription(): string {
 		return 'Checks a $_SESSION variable against an expected value. '
-		     . 'If it matches, input goes to "blocked", otherwise to "passed".';
+			 . 'If it matches, input goes to "blocked", otherwise to "passed".';
 	}
 }
 

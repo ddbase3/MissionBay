@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -78,9 +78,13 @@ final class AgentAssistantContextContributionService implements IAgentAssistantC
 				return $result;
 			}
 
-			/** @var AgentInstructionBlock $leftBlock */
+			/**
+			 * @var AgentInstructionBlock $leftBlock
+			 */
 			$leftBlock = $left['block'];
-			/** @var AgentInstructionBlock $rightBlock */
+			/**
+			 * @var AgentInstructionBlock $rightBlock
+			 */
 			$rightBlock = $right['block'];
 			$result = strcmp($leftBlock->getId(), $rightBlock->getId());
 
@@ -90,7 +94,9 @@ final class AgentAssistantContextContributionService implements IAgentAssistantC
 		$diagnostics = [];
 		$messages = [];
 		foreach ($entries as $entry) {
-			/** @var AgentInstructionBlock $block */
+			/**
+			 * @var AgentInstructionBlock $block
+			 */
 			$block = $entry['block'];
 			$diagnostics[] = $block->toDiagnosticArray();
 			$messages[] = $block->toMessage();

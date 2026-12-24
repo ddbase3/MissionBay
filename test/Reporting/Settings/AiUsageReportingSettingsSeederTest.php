@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -110,7 +110,9 @@ final class AiUsageReportingSettingsSeederTest extends TestCase {
 		}
 	}
 
-	/** @param array<string,array<string,array<string,mixed>>> $records @param array<int,array<int,string>> $calls */
+	/**
+	 * @param array<string,array<string,array<string,mixed>>> $records @param array<int,array<int,string>> $calls
+	 */
 	private function settings(array &$records, array &$calls): ISettingsStore {
 		$settings = $this->createStub(ISettingsStore::class);
 		$settings->method('get')->willReturnCallback(static fn(string $group, string $name, array $default = []): array => $records[$group][$name] ?? $default);

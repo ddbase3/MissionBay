@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -170,7 +170,9 @@ final class AgentCapabilitySourceCatalogService {
 		return $this->createSelection($catalog, $this->eligibleByName($sources), $selected, $selectedSourceByTool, $config, $requiredToolNames, $iteration, 'agent-source-selection');
 	}
 
-	/** @return array<string,AgentCapability> */
+	/**
+	 * @return array<string,AgentCapability>
+	 */
 	public function eligibleByName(array $sources): array {
 		$eligible = [];
 		foreach ($sources as $source) {
@@ -235,7 +237,9 @@ final class AgentCapabilitySourceCatalogService {
 		return $result;
 	}
 
-	/** Builds the normal selection patch and emits the existing selection event. */
+	/**
+	 * Builds the normal selection patch and emits the existing selection event.
+	 */
 	public function selectionPatch(IAgentContext $context, AgentCapabilitySelection $selection, array $sources, array $historicalMutationNames, string $selectionOwner = 'main-agent'): array {
 		$definitions = $selection->getToolDefinitions();
 		$names = $selection->getToolNames();
@@ -479,7 +483,9 @@ final class AgentCapabilitySourceCatalogService {
 		];
 	}
 
-	/** @param array<int,AgentCapability> $capabilities */
+	/**
+	 * @param array<int,AgentCapability> $capabilities
+	 */
 	private function capabilityDescription(array $capabilities): string {
 		$descriptions = [];
 		foreach ($capabilities as $capability) {

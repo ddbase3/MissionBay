@@ -1,5 +1,21 @@
 <?php declare(strict_types=1);
 
+/***********************************************************************
+ * This file is part of MissionBay for BASE3 Framework.
+ *
+ * MissionBay extends the BASE3 framework with a modular runtime
+ * foundation for agent flows, reusable nodes, and dockable resources.
+ * It provides declarative execution for AI-driven workflows.
+ *
+ * Developed by Daniel Dahme
+ * Licensed under GPL-3.0-or-later
+ * https://www.gnu.org/licenses/gpl-3.0.en.html
+ *
+ * https://base3.de/v/missionbay
+ * https://github.com/ddbase3/MissionBay
+ **********************************************************************/
+
+
 namespace Base3\MissionBay\Workspace;
 
 use Base3\MissionBay\Api\IWorkspaceHttpTransport;
@@ -11,7 +27,9 @@ use Base3\MissionBay\Dto\WorkspaceHttpResponse;
 use Base3\MissionBay\Exception\WorkspaceApiException;
 use InvalidArgumentException;
 
-/** Discoverable AgentSandbox HTTP v1 driver. Service configuration belongs to MissionBay. */
+/**
+ * Discoverable AgentSandbox HTTP v1 driver. Service configuration belongs to MissionBay.
+ */
 final class Base3WorkspaceService implements IWorkspaceService {
 
 	private const REQUIRED_CAPABILITIES = [
@@ -373,18 +391,24 @@ final class Base3WorkspaceService implements IWorkspaceService {
 		$this->json($sandbox->providerInstanceId, 'DELETE', $this->sandboxPath($sandbox) . '/exports/' . WorkspaceProtocol::id($id), [], null, [], [204]);
 	}
 
-	/** Internal file-storage delegation; not exposed through IWorkspaceService or agent schemas. */
+	/**
+	 * Internal file-storage delegation; not exposed through IWorkspaceService or agent schemas.
+	 */
 	public function workspaceJson(WorkspaceReference $workspace, string $method, string $suffix, array $query = [], ?array $body = null, array $headers = [], array $statuses = [200]): array {
 		return $this->json($workspace->sandbox->providerInstanceId, $method, $this->workspacePath($workspace) . $suffix, $query, $body, $headers, $statuses);
 	}
 
-	/** Internal storage binary download, with no alternate transport. */
+	/**
+	 * Internal storage binary download, with no alternate transport.
+	 */
 	public function workspaceDownload(WorkspaceReference $workspace, string $path, mixed $target, ?string $range, ?string $etag): array {
 		return $this->download($workspace->sandbox->providerInstanceId, $this->workspacePath($workspace) . '/files/content',
 			['path' => WorkspaceProtocol::file($path)], $target, $range, $etag);
 	}
 
-	/** Internal storage binary upload. */
+	/**
+	 * Internal storage binary upload.
+	 */
 	public function workspaceUpload(WorkspaceReference $workspace, string $path, mixed $source, int $length, ?string $etag): array {
 		$headers = $etag === null ? ['If-None-Match' => '*'] : ['If-Match' => WorkspaceProtocol::etag($etag)];
 		return $this->decode($this->exchange($workspace->sandbox->providerInstanceId, 'PUT', $this->workspacePath($workspace) . '/files/content',

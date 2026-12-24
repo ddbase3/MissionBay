@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -862,7 +862,9 @@ final class KnowledgeAgentMemoryAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function recordValidationError(int $id, string $message): array {
 		return [
 			'mode' => 'update_record',
@@ -872,7 +874,9 @@ final class KnowledgeAgentMemoryAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	private function normalizeEditableTags(mixed $value): array {
 		$items = is_array($value)
 			? $value

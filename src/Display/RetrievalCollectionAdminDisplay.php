@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -122,7 +122,9 @@ final class RetrievalCollectionAdminDisplay implements IDisplay {
 		return (string)json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function bootstrap(): array {
 		return [
 			'ok' => true,
@@ -133,7 +135,9 @@ final class RetrievalCollectionAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @param array<string,mixed> $payload @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $payload @return array<string,mixed>
+	 */
 	private function save(array $payload): array {
 		$oldKey = trim((string)($payload['old_key'] ?? ''));
 		$collectionKey = trim((string)($payload['collection_key'] ?? ''));
@@ -170,7 +174,9 @@ final class RetrievalCollectionAdminDisplay implements IDisplay {
 		return ['ok' => true];
 	}
 
-	/** @param array<string,mixed> $payload @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $payload @return array<string,mixed>
+	 */
 	private function remove(array $payload): array {
 		$collectionKey = $this->requireCollectionKey($payload);
 		$this->assertUnused($collectionKey, 'remove');
@@ -179,7 +185,9 @@ final class RetrievalCollectionAdminDisplay implements IDisplay {
 		return ['ok' => true];
 	}
 
-	/** @param array<string,mixed> $payload @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $payload @return array<string,mixed>
+	 */
 	private function info(array $payload): array {
 		$collectionKey = $this->requireCollectionKey($payload);
 		$store = $this->loadVectorStore($collectionKey);
@@ -195,7 +203,9 @@ final class RetrievalCollectionAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @param array<string,mixed> $payload @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $payload @return array<string,mixed>
+	 */
 	private function createBackend(array $payload): array {
 		$collectionKey = $this->requireCollectionKey($payload);
 		$store = $this->loadVectorStore($collectionKey);
@@ -211,7 +221,9 @@ final class RetrievalCollectionAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @param array<string,mixed> $payload @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $payload @return array<string,mixed>
+	 */
 	private function deleteBackend(array $payload): array {
 		$collectionKey = $this->requireCollectionKey($payload);
 		if(($payload['confirm'] ?? false) !== true) {
@@ -228,7 +240,9 @@ final class RetrievalCollectionAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	private function collectionRows(): array {
 		$rows = [];
 		foreach($this->collectionRepository->getCollections() as $collectionKey => $settings) {
@@ -279,7 +293,9 @@ final class RetrievalCollectionAdminDisplay implements IDisplay {
 		return $rows;
 	}
 
-	/** @return array<int,array{id:string,name:string}> */
+	/**
+	 * @return array<int,array{id:string,name:string}>
+	 */
 	private function definitionOptions(): array {
 		$options = [];
 		foreach($this->classMap->getInstancesByInterface(IRetrievalCollectionSchema::class) as $definition) {
@@ -295,7 +311,9 @@ final class RetrievalCollectionAdminDisplay implements IDisplay {
 		return $options;
 	}
 
-	/** @param array<string,mixed> $payload */
+	/**
+	 * @param array<string,mixed> $payload
+	 */
 	private function requireCollectionKey(array $payload): string {
 		$collectionKey = trim((string)($payload['collection_key'] ?? ''));
 		if(!isset($this->collectionRepository->getCollections()[$collectionKey])) {

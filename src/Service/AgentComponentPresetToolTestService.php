@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -112,7 +112,9 @@ final class AgentComponentPresetToolTestService {
 
 	private readonly AgentToolDefinitionSemantics $toolDefinitionSemantics;
 
-	/** @param array<string,mixed> $arguments @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $arguments @return array<string,mixed>
+	 */
 	public function invoke(
 		IAgentTool $tool,
 		string $functionName,
@@ -156,7 +158,9 @@ final class AgentComponentPresetToolTestService {
 		return $this->buildExecutionResponse($context);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	public function resume(
 		IAgentTool $tool,
 		string $resumeHandle,
@@ -326,7 +330,9 @@ final class AgentComponentPresetToolTestService {
 		return trim((string)($context->getVar(AgentToolLoopContextKeys::FAILURE_CODE) ?? '')) !== '';
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function buildInteractionResponse(IAgentContext $context): array {
 		$requests = $context->getVar(AgentToolLoopContextKeys::INTERACTION_REQUESTS);
 		$result = [];
@@ -346,7 +352,9 @@ final class AgentComponentPresetToolTestService {
 		];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function buildExecutionResponse(IAgentContext $context): array {
 		$toolResults = $context->getVar(AgentToolLoopContextKeys::TOOL_RESULTS);
 		$toolResults = is_array($toolResults) ? $toolResults : [];
@@ -370,7 +378,9 @@ final class AgentComponentPresetToolTestService {
 		];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function buildFailureResponse(IAgentContext $context): array {
 		return [
 			'ok' => false,
@@ -381,7 +391,9 @@ final class AgentComponentPresetToolTestService {
 		];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function failure(string $message, string $exception = ''): array {
 		$result = [
 			'ok' => false,
@@ -396,7 +408,9 @@ final class AgentComponentPresetToolTestService {
 		return $result;
 	}
 
-	/** @param array<int,array<string,mixed>> $definitions */
+	/**
+	 * @param array<int,array<string,mixed>> $definitions
+	 */
 	private function hasFunction(array $definitions, string $functionName): bool {
 		foreach($definitions as $definition) {
 			if(trim((string)($definition['function']['name'] ?? '')) === $functionName) {
@@ -407,7 +421,9 @@ final class AgentComponentPresetToolTestService {
 		return false;
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	private function normalizeDefinitions(mixed $definitions): array {
 		$result = [];
 
@@ -420,7 +436,9 @@ final class AgentComponentPresetToolTestService {
 		return $result;
 	}
 
-	/** @return array<int,AiToolCall> */
+	/**
+	 * @return array<int,AiToolCall>
+	 */
 	private function restoreToolCalls(mixed $values): array {
 		$result = [];
 		foreach(is_array($values) ? $values : [] as $value) {
@@ -431,7 +449,9 @@ final class AgentComponentPresetToolTestService {
 		return $result;
 	}
 
-	/** @return array<int,AgentAction> */
+	/**
+	 * @return array<int,AgentAction>
+	 */
 	private function restoreActions(mixed $values): array {
 		$result = [];
 		foreach(is_array($values) ? $values : [] as $value) {
@@ -442,7 +462,9 @@ final class AgentComponentPresetToolTestService {
 		return $result;
 	}
 
-	/** @return array<int,AgentActionDecision> */
+	/**
+	 * @return array<int,AgentActionDecision>
+	 */
 	private function restoreActionDecisions(mixed $values): array {
 		$result = [];
 		foreach(is_array($values) ? $values : [] as $value) {
@@ -453,7 +475,9 @@ final class AgentComponentPresetToolTestService {
 		return $result;
 	}
 
-	/** @return array<int,AgentToolResult> */
+	/**
+	 * @return array<int,AgentToolResult>
+	 */
 	private function restoreToolResults(mixed $values): array {
 		$result = [];
 		foreach(is_array($values) ? $values : [] as $value) {
@@ -464,7 +488,9 @@ final class AgentComponentPresetToolTestService {
 		return $result;
 	}
 
-	/** @return array<int,mixed> */
+	/**
+	 * @return array<int,mixed>
+	 */
 	private function normalizeObjects(mixed $values): array {
 		$result = [];
 

@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -84,7 +84,9 @@ final class AiProviderFileReferenceStateRepositoryTest extends TestCase {
 		return new AiProviderFileReference('provider', $id, 'hash', 'document.txt', 'text/plain', 10);
 	}
 
-	/** @param array<string,mixed> $values */
+	/**
+	 * @param array<string,mixed> $values
+	 */
 	private function stateStore(array &$values): IStateStore {
 		$store = $this->createStub(IStateStore::class);
 		$store->method('get')->willReturnCallback(static function(string $key, mixed $default = null) use (&$values): mixed { return $values[$key] ?? $default; });

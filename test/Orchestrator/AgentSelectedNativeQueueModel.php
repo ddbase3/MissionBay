@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -35,13 +35,17 @@ use PHPUnit\Framework\TestCase;
 
 final class AgentSelectedNativeQueueModel implements IAiChatModel {
 
-	/** @var array<int,AiChatResult> */
+	/**
+	 * @var array<int,AiChatResult>
+	 */
 	private array $results;
 	private array $toolSets = [];
 	private array $messageSets = [];
 	private array $options = [];
 
-	/** @param array<int,AiChatResult> $results */
+	/**
+	 * @param array<int,AiChatResult> $results
+	 */
 	public function __construct(array $results) {
 		$this->results = array_values($results);
 	}

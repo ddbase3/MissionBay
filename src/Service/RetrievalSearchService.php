@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -158,7 +158,9 @@ final class RetrievalSearchService implements IRetrievalSearchService {
 			: [$materialization, $tool];
 	}
 
-	/** @param array<int,array<string,mixed>> $definitions @return array<string,mixed>|null */
+	/**
+	 * @param array<int,array<string,mixed>> $definitions @return array<string,mixed>|null
+	 */
 	private function findFunctionDefinition(array $definitions, string $name): ?array {
 		foreach($definitions as $definition) {
 			$functionName = $this->getFunctionName($definition);
@@ -171,7 +173,9 @@ final class RetrievalSearchService implements IRetrievalSearchService {
 		return null;
 	}
 
-	/** @param array<string,mixed> $definition */
+	/**
+	 * @param array<string,mixed> $definition
+	 */
 	private function getFunctionName(array $definition): string {
 		$function = is_array($definition['function'] ?? null)
 			? $definition['function']
@@ -180,7 +184,9 @@ final class RetrievalSearchService implements IRetrievalSearchService {
 		return trim((string)($function['name'] ?? ''));
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	private function normalizeToolDefinitions(mixed $definitions): array {
 		$result = [];
 

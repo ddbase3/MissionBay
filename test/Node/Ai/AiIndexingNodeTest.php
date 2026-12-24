@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -497,7 +497,9 @@ final class AiIndexingNodeTest extends TestCase {
 		return $model;
 	}
 
-	/** @param IAgentContentExtractor[] $extractors */
+	/**
+	 * @param IAgentContentExtractor[] $extractors
+	 */
 	private function resources(array $extractors, ?array $parsers = null, ?array $chunkers = null, ?IAiEmbeddingModel $model = null, ?IRetrievalIndex $index = null): array {
 		return [
 			'extractor' => $extractors,

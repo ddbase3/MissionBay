@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -33,7 +33,9 @@ final class McpAgentResourceClientDouble implements IMcpClient {
 
 	private string $lastToolName = '';
 
-	/** @param array<int,array<string,mixed>>|null $tools */
+	/**
+	 * @param array<int,array<string,mixed>>|null $tools
+	 */
 	public function __construct(private readonly ?array $tools = null) {}
 
 	public function initialize(): array {

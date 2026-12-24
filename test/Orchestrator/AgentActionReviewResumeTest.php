@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -743,7 +743,9 @@ final class AgentActionReviewResumeTest extends TestCase {
 		], $types);
 	}
 
-	/** @return array{0:AgentToolOrchestrator,1:AgentActionResumeService,2:StateStoreAgentSuspensionRepository,3:ApprovalSilentEventManager} */
+	/**
+	 * @return array{0:AgentToolOrchestrator,1:AgentActionResumeService,2:StateStoreAgentSuspensionRepository,3:ApprovalSilentEventManager}
+	 */
 	private function createHarness(): array {
 		$repository = new StateStoreAgentSuspensionRepository(new ApprovalMemoryStateStore());
 		$fingerprint = new AgentActionFingerprint();
@@ -773,7 +775,9 @@ final class AgentActionReviewResumeTest extends TestCase {
 		return [new AgentToolOrchestrator(null, null, $stages, $resumeService), $resumeService, $repository, $events];
 	}
 
-	/** @param array<string,mixed> $arguments @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $arguments @return array<string,mixed>
+	 */
 	private function toolCallResponse(string $id, string $name, array $arguments, ?string $content = null): array {
 		return [
 			'choices' => [[
@@ -812,7 +816,9 @@ final class AgentActionReviewResumeTest extends TestCase {
 		];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function terminalResponse(): array {
 		return ['choices' => [['message' => ['role' => 'assistant', 'content' => 'TOOL_PHASE_COMPLETE']]]];
 	}

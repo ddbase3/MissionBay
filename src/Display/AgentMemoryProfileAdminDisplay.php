@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -135,7 +135,9 @@ class AgentMemoryProfileAdminDisplay implements IDisplay {
 		return $this->view->loadTemplate();
 	}
 
-	/** Read-only transfer through the existing authorized display and shared report exporters. */
+	/**
+	 * Read-only transfer through the existing authorized display and shared report exporters.
+	 */
 	private function handleExport(bool $final): string {
 		if(!ConfigurationRecordExport::isSameOriginPost($this->request)) {
 			http_response_code(403);
@@ -152,7 +154,9 @@ class AgentMemoryProfileAdminDisplay implements IDisplay {
 		);
 	}
 
-	/** Apply the same predicates and order for the page and the complete authorized export. */
+	/**
+	 * Apply the same predicates and order for the page and the complete authorized export.
+	 */
 	private function filterAndSortRows(array $payload): array {
 		$search = trim((string)($payload['search'] ?? ''));
 		$filters = is_array($payload['filters'] ?? null) ? $payload['filters'] : [];
@@ -208,7 +212,9 @@ class AgentMemoryProfileAdminDisplay implements IDisplay {
 		return (string)json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function buildJsonResponse(): array {
 		$payload = $this->request->getJsonBody();
 		$payload = is_array($payload) ? $payload : [];
@@ -223,7 +229,9 @@ class AgentMemoryProfileAdminDisplay implements IDisplay {
 		};
 	}
 
-	/** @param array<string,mixed> $payload @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $payload @return array<string,mixed>
+	 */
 	private function buildPageResponse(array $payload): array {
 		$page = max(1, (int)($payload['page'] ?? 1));
 		$pageSize = max(1, min(250, (int)($payload['pageSize'] ?? self::BATCH_SIZE)));
@@ -258,7 +266,9 @@ class AgentMemoryProfileAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function buildRecordResponse(string $id): array {
 		$id = $this->normalizeId($id);
 		if ($id === '') {
@@ -280,7 +290,9 @@ class AgentMemoryProfileAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @param array<string,mixed> $payload @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $payload @return array<string,mixed>
+	 */
 	private function buildSaveResponse(array $payload): array {
 		$oldId = $this->normalizeId((string)($payload['old_id'] ?? ''));
 		$id = $this->normalizeId((string)($payload['id'] ?? ''));
@@ -333,7 +345,9 @@ class AgentMemoryProfileAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function buildDeleteResponse(string $id): array {
 		$id = $this->normalizeId($id);
 		if ($id === '' || !$this->settingsStore->has($this->settingsGroup(), $id)) {
@@ -350,7 +364,9 @@ class AgentMemoryProfileAdminDisplay implements IDisplay {
 		return ['ok' => true, 'mode' => 'delete', 'action' => 'deleted', 'id' => $id];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function buildReloadResponse(): array {
 		try {
 			$this->settingsStore->reload();
@@ -361,7 +377,9 @@ class AgentMemoryProfileAdminDisplay implements IDisplay {
 		return ['ok' => true, 'mode' => 'reload', 'action' => 'reloaded', 'preset_options' => $this->presetOptions()];
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	private function loadRows(): array {
 		$rows = [];
 		foreach ($this->profileOptions() as $option) {
@@ -375,7 +393,9 @@ class AgentMemoryProfileAdminDisplay implements IDisplay {
 		return $rows;
 	}
 
-	/** @param array<string,mixed> $profile @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $profile @return array<string,mixed>
+	 */
 	private function normalizeRow(array $profile): array {
 		$presetField = $this->presetField();
 		$presets = array_values((array)($profile[$presetField] ?? []));
@@ -400,32 +420,44 @@ class AgentMemoryProfileAdminDisplay implements IDisplay {
 		]);
 	}
 
-	/** @return AgentMemoryProfileResolver|AgentContextProfileResolver */
+	/**
+	 * @return AgentMemoryProfileResolver|AgentContextProfileResolver
+	 */
 	private function resolver(): AgentMemoryProfileResolver|AgentContextProfileResolver {
 		return $this->profileKind() === 'context' ? $this->contextProfiles : $this->memoryProfiles;
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	private function profileOptions(): array {
 		return $this->resolver()->getOptions(true);
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	private function presetOptions(): array {
 		return $this->resolver()->getPresetOptions();
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function getProfile(string $id): array {
 		return $this->resolver()->getProfile($id);
 	}
 
-	/** @param array<string,mixed> $settings @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $settings @return array<string,mixed>
+	 */
 	private function normalizeProfile(string $id, array $settings): array {
 		return $this->resolver()->normalizeProfile($id, $settings);
 	}
 
-	/** @return array<string,string> */
+	/**
+	 * @return array<string,string>
+	 */
 	private function exportFields(): array {
 		return ['id' => 'profile_id', 'label' => 'label', 'description' => 'description', 'enabled' => 'enabled', $this->presetField() => 'configured_presets'];
 	}
@@ -442,7 +474,9 @@ class AgentMemoryProfileAdminDisplay implements IDisplay {
 			: AgentMemoryProfileResolver::PRESET_FIELD;
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	private function normalizePresetSelection(mixed $value): array {
 		if (is_string($value)) $value = explode(',', $value);
 		if (!is_array($value)) return [];
@@ -454,7 +488,9 @@ class AgentMemoryProfileAdminDisplay implements IDisplay {
 		return array_values($result);
 	}
 
-	/** @return array{key:string,dir:string} */
+	/**
+	 * @return array{key:string,dir:string}
+	 */
 	private function normalizeSort(mixed $sort): array {
 		if (is_array($sort) && isset($sort[0]) && is_array($sort[0])) $sort = $sort[0];
 		$sort = is_array($sort) ? $sort : [];
@@ -479,7 +515,9 @@ class AgentMemoryProfileAdminDisplay implements IDisplay {
 		return in_array(strtolower(trim((string)$value)), ['1', 'true', 'yes', 'on'], true);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function error(string $message, string $mode): array {
 		return ['ok' => false, 'mode' => $mode, 'error' => $message];
 	}

@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -36,7 +36,9 @@ final class AgentOrchestratorProfile {
 	public const MODE_DELIBERATE = 'deliberate';
 	public const MODE_GOVERNED = 'governed';
 
-	/** @var array<int,string> */
+	/**
+	 * @var array<int,string>
+	 */
 	private const MODES = [
 		self::MODE_SIMPLE,
 		self::MODE_STANDARD,
@@ -147,7 +149,9 @@ final class AgentOrchestratorProfile {
 		return $stageIds;
 	}
 
-	/** @return array<string,bool> */
+	/**
+	 * @return array<string,bool>
+	 */
 	public function getOptionalStages(): array {
 		return [
 			'capability-discovery' => $this->capabilityDiscoveryEnabled,
@@ -158,7 +162,9 @@ final class AgentOrchestratorProfile {
 		];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	public function toArray(): array {
 		return [
 			'id' => $this->id,

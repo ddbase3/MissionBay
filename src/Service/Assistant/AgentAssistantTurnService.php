@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -498,14 +498,18 @@ final class AgentAssistantTurnService implements IAgentAssistantTurnService {
 		}
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	private function readResumeMessages(PreparedAgentResume $resume): array {
 		$messages = $resume->getSuspension()->getState()['messages'] ?? [];
 
 		return is_array($messages) ? $messages : [];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function resolveResumeUserMessage(PreparedAgentResume $resume): array {
 		$messages = $this->readResumeMessages($resume);
 		for ($index = count($messages) - 1; $index >= 0; $index--) {
@@ -619,7 +623,9 @@ final class AgentAssistantTurnService implements IAgentAssistantTurnService {
 		return $this->limitText(implode("\n", $rows), 2500);
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	private function buildDeliberatePlan(bool $hasHistory, bool $toolsEnabled): array {
 		$steps = [];
 

@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -26,7 +26,9 @@ use Base3\CoreFoundation\Diagnostics\Api\IDiagnosticCheck;
 use Base3\CoreFoundation\Diagnostics\Dto\DiagnosticCheckResult;
 use Base3\MissionBay\Diagnostics\Scope\AgentExecutionDiagnosticScope;
 
-/** Read-only contract probe for transport-neutral suspended agent results. */
+/**
+ * Read-only contract probe for transport-neutral suspended agent results.
+ */
 final class AgentExecutionStatusDiagnosticCheck implements IDiagnosticCheck {
 
 	public static function getName(): string {

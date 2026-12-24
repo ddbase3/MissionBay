@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -418,7 +418,9 @@ final class AgentCompositionInspector {
 		return $rows;
 	}
 
-	/** @param array<string,mixed> $definition @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $definition @return array<string,mixed>
+	 */
 	private function collectToolMetadata(array $definition): array {
 		$result = [];
 		foreach (['mutation', 'requiresApproval', 'requires_approval', 'destructiveHint', 'destructive_hint', 'sideEffectHint', 'side_effect_hint', 'readOnlyHint', 'read_only_hint'] as $key) {
@@ -429,7 +431,9 @@ final class AgentCompositionInspector {
 		return $result;
 	}
 
-	/** @param array<string,mixed> $metadata */
+	/**
+	 * @param array<string,mixed> $metadata
+	 */
 	private function isMutation(array $metadata): bool {
 		if ($this->toBool($metadata['mutation'] ?? false)) {
 			return true;
@@ -446,7 +450,9 @@ final class AgentCompositionInspector {
 		return false;
 	}
 
-	/** @param array<string,mixed> $metadata */
+	/**
+	 * @param array<string,mixed> $metadata
+	 */
 	private function requiresApproval(array $metadata): bool {
 		return $this->toBool($metadata['requiresApproval'] ?? $metadata['requires_approval'] ?? false);
 	}
@@ -681,7 +687,9 @@ final class AgentCompositionInspector {
 		return $rows;
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	private function normalizeLegacyComponents(mixed $components): array {
 		if (!is_array($components)) {
 			return [];
@@ -751,7 +759,9 @@ final class AgentCompositionInspector {
 		return $components;
 	}
 
-	/** @param array<string,mixed> $flow @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $flow @return array<string,mixed>
+	 */
 	private function findAssistantNode(array $flow): array {
 		foreach ($flow['nodes'] ?? [] as $node) {
 			if (!is_array($node)) {
@@ -790,7 +800,9 @@ final class AgentCompositionInspector {
 		return strtolower($id);
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	private function normalizeIds(mixed $values, bool $technical = true): array {
 		if (is_string($values)) {
 			$values = preg_split('/[\r\n,]+/', $values) ?: [];

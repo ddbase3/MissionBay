@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -181,7 +181,9 @@ final class AgentCapabilitySourceCatalogServiceTest extends TestCase {
 		$service->selectSources($catalog, $sources, ['ilias-reporting'], $config, [], 1);
 	}
 
-	/** @param array<int,CapabilitySourceToolDouble> $tools */
+	/**
+	 * @param array<int,CapabilitySourceToolDouble> $tools
+	 */
 	private function catalog(array $tools): AgentCapabilityCatalog {
 		$capabilities = [];
 		foreach ($tools as $tool) {

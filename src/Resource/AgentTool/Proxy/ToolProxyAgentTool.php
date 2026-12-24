@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -25,7 +25,9 @@ use Base3\MissionBay\Agent\AgentNodeDock;
 
 class ToolProxyAgentTool extends AbstractAgentResource implements IAgentTool {
 
-	/** @var IAgentTool[] */
+	/**
+	 * @var IAgentTool[]
+	 */
 	private array $tools = [];
 
 	/**
@@ -48,10 +50,14 @@ class ToolProxyAgentTool extends AbstractAgentResource implements IAgentTool {
 	 */
 	private array $catalog = [];
 
-	/** @var array<int, string> */
+	/**
+	 * @var array<int, string>
+	 */
 	private array $categories = [];
 
-	/** @var array<string, int> */
+	/**
+	 * @var array<string, int>
+	 */
 	private array $duplicates = [];
 
 	private bool $built = false;
@@ -472,7 +478,9 @@ class ToolProxyAgentTool extends AbstractAgentResource implements IAgentTool {
 		]);
 
 		try {
-			/** @var IAgentTool $tool */
+			/**
+			 * @var IAgentTool $tool
+			 */
 			$tool = $meta['tool'];
 			$res = $tool->callTool($name, $args, $context);
 

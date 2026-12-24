@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -201,12 +201,16 @@ final class SpeechToTextConfigDisplay extends AbstractServiceConfigGridDisplay {
 		return $row;
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	private function readStringList(string $key): array {
 		return $this->normalizeStringList($this->request->request($key, ''));
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	private function normalizeStringList(mixed $value): array {
 		if(is_string($value)) {
 			$value = preg_split('/[\r\n,]+/', $value) ?: [];
@@ -239,7 +243,9 @@ final class SpeechToTextConfigDisplay extends AbstractServiceConfigGridDisplay {
 		$options[$key] = $value;
 	}
 
-	/** @param array<string,mixed> $options @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $options @return array<string,mixed>
+	 */
 	private function removeDedicatedOptions(array $options): array {
 		foreach(self::DEDICATED_OPTION_KEYS as $key) {
 			unset($options[$key]);

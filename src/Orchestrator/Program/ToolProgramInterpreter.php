@@ -1,11 +1,29 @@
 <?php declare(strict_types=1);
 
+/***********************************************************************
+ * This file is part of MissionBay for BASE3 Framework.
+ *
+ * MissionBay extends the BASE3 framework with a modular runtime
+ * foundation for agent flows, reusable nodes, and dockable resources.
+ * It provides declarative execution for AI-driven workflows.
+ *
+ * Developed by Daniel Dahme
+ * Licensed under GPL-3.0-or-later
+ * https://www.gnu.org/licenses/gpl-3.0.en.html
+ *
+ * https://base3.de/v/missionbay
+ * https://github.com/ddbase3/MissionBay
+ **********************************************************************/
+
+
 namespace Base3\MissionBay\Orchestrator\Program;
 
 use Base3\AssistantFoundation\Dto\AgentToolResult;
 use Base3\AssistantFoundation\Dto\AiToolCall;
 
-/** A deterministic JSON-value VM. Tool requests yield to the normal execution stage. */
+/**
+ * A deterministic JSON-value VM. Tool requests yield to the normal execution stage.
+ */
 final class ToolProgramInterpreter {
 
 	/**
@@ -145,7 +163,9 @@ final class ToolProgramInterpreter {
 		}
 	}
 
-	/** Accepts exactly the outstanding result. No earlier call can be replayed. */
+	/**
+	 * Accepts exactly the outstanding result. No earlier call can be replayed.
+	 */
 	public function acceptResult(ToolProgramState $state, AgentToolResult $result): void {
 		if ($state->waitingCallId === '' || $state->waitingCallId !== $result->getCallId()) {
 			throw new \RuntimeException('Program tool result does not match the pending call.');
@@ -156,7 +176,9 @@ final class ToolProgramInterpreter {
 		$state->checkSize();
 	}
 
-	/** Serialize domain and internal catalog results through the same JSON envelope and byte budget. */
+	/**
+	 * Serialize domain and internal catalog results through the same JSON envelope and byte budget.
+	 */
 	private function pushResult(ToolProgramState $state, AgentToolResult $result): void {
 		$value = $result->toArray();
 		$value['arguments'] = (object)$value['arguments'];
@@ -217,7 +239,9 @@ final class ToolProgramInterpreter {
 		return $value !== null && $value !== false && $value !== '' && $value !== 0 && $value !== 0.0;
 	}
 
-	/** Template interpolation is limited to JSON scalars. */
+	/**
+	 * Template interpolation is limited to JSON scalars.
+	 */
 	private function stringScalar(mixed $value): string {
 		if (is_string($value)) { return $value; }
 		if ($value === null || is_bool($value)) { return json_encode($value, JSON_THROW_ON_ERROR); }
@@ -261,14 +285,18 @@ final class ToolProgramInterpreter {
 		throw new \RuntimeException('Cannot read JSON property ' . $property . ' from ' . get_debug_type($value) . '.' . $hint);
 	}
 
-	/** Bound diagnostics to short identifier-like keys or integer indices; never include field values. */
+	/**
+	 * Bound diagnostics to short identifier-like keys or integer indices; never include field values.
+	 */
 	private function diagnosticPropertyName(mixed $key): ?string {
 		if (is_int($key)) { return (string)$key; }
 		if (!is_string($key) || strlen($key) > 64 || preg_match('/^[A-Za-z_][A-Za-z0-9_-]*$/D', $key) !== 1) { return null; }
 		return '"' . $key . '"';
 	}
 
-	/** Joins only strings and finite numbers, without generic JSON value coercion. */
+	/**
+	 * Joins only strings and finite numbers, without generic JSON value coercion.
+	 */
 	private function join(mixed $values, mixed $separator): string {
 		if (!is_array($values) || !is_string($separator)) {
 			throw new \RuntimeException('join requires an array and a string separator.');

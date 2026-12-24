@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -19,7 +19,9 @@ namespace Base3\MissionBay\Diagnostics\Scope;
 
 use Base3\CoreFoundation\Diagnostics\Api\IDiagnosticScope;
 
-/** Agent execution checks in the existing system diagnostic runner. */
+/**
+ * Agent execution checks in the existing system diagnostic runner.
+ */
 final class AgentExecutionDiagnosticScope implements IDiagnosticScope {
 
 	public static function getName(): string {

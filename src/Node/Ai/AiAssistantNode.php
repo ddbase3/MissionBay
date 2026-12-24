@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -342,7 +342,9 @@ class AiAssistantNode extends AbstractAiAssistantNode {
 		];
 	}
 
-	/** @return array{0:string,1:string,2:string} */
+	/**
+	 * @return array{0:string,1:string,2:string}
+	 */
 	private function createFinalResponse(
 		?IAgentEventSink $eventSink,
 		IAiChatModel $model,

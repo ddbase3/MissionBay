@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -203,7 +203,9 @@ final class ConversationDatabaseStub implements IDatabase {
 	public function errorNumber(): int { $this->errorStateCalls++; throw new \RuntimeException('Error state is forbidden in this test.'); }
 	public function errorMessage(): string { $this->errorStateCalls++; throw new \RuntimeException('Error state is forbidden in this test.'); }
 
-	/** @return array<int,string|null> */
+	/**
+	 * @return array<int,string|null>
+	 */
 	private function values(string $query): array {
 		$start = strrpos($query, 'VALUES (');
 		$input = substr($query, $start + 8, -1);

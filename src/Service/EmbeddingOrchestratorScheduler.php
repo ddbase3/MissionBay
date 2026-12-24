@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -24,7 +24,9 @@ use Base3\MissionBay\Api\IEmbeddingOrchestratorConfigRepository;
 use Base3\MissionBay\Api\IEmbeddingOrchestratorScheduler;
 use Base3\MissionBay\Api\IEmbeddingSourceDefinition;
 
-/** Selects one configured orchestrator for each invocation of an existing worker job. */
+/**
+ * Selects one configured orchestrator for each invocation of an existing worker job.
+ */
 final class EmbeddingOrchestratorScheduler implements IEmbeddingOrchestratorScheduler {
 
 	public function __construct(
@@ -34,7 +36,9 @@ final class EmbeddingOrchestratorScheduler implements IEmbeddingOrchestratorSche
 		private readonly IEmbeddingInventoryRunner $inventory
 	) {}
 
-	/** {@inheritDoc} */
+	/**
+	 * {@inheritDoc}
+	 */
 	public function next(string $jobName): ?string {
 		$ids = [];
 		foreach ($this->orchestrators->getConfigs() as $id => $config) {
@@ -56,7 +60,9 @@ final class EmbeddingOrchestratorScheduler implements IEmbeddingOrchestratorSche
 		return $next;
 	}
 
-	/** {@inheritDoc} */
+	/**
+	 * {@inheritDoc}
+	 */
 	public function resolveSource(string $id): IEmbeddingSourceDefinition {
 		$configs = $this->orchestrators->getConfigs();
 		$config = $configs[$id] ?? null;
@@ -73,7 +79,9 @@ final class EmbeddingOrchestratorScheduler implements IEmbeddingOrchestratorSche
 		return $this->flowDefinitionFactory->resolveSourceForCollection($collection);
 	}
 
-	/** {@inheritDoc} */
+	/**
+	 * {@inheritDoc}
+	 */
 	public function requestInventoryForSource(string $sourceSystem): void {
 		foreach ($this->matchingConfigs($sourceSystem) as $id => $config) {
 			$this->markScanRequested((string)$id);
@@ -81,7 +89,9 @@ final class EmbeddingOrchestratorScheduler implements IEmbeddingOrchestratorSche
 		$this->state->flush();
 	}
 
-	/** {@inheritDoc} */
+	/**
+	 * {@inheritDoc}
+	 */
 	public function requestRefreshForSource(string $sourceSystem, string $sourceKind, array $sourceIntIds): void {
 		if (!preg_match('/^[a-z0-9._-]{1,32}$/D', $sourceSystem) || !preg_match('/^[a-z0-9._-]{1,32}$/D', $sourceKind)) {
 			throw new \InvalidArgumentException('Invalid embedding source identity.');

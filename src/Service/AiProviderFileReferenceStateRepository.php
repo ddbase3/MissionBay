@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -47,7 +47,9 @@ final class AiProviderFileReferenceStateRepository {
 		]);
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	public function listRegisteredServiceIds(string $ownerGroup, string $ownerName): array {
 		$record = $this->stateStore->get($this->ownerIndexKey($ownerGroup, $ownerName), []);
 		if(!is_array($record) || !is_array($record['service_ids'] ?? null)) {

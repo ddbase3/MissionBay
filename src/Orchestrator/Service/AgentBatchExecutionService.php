@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -25,7 +25,9 @@ use Base3\MissionBay\Api\IAgentBatchTool;
 use Base3\MissionBay\Api\IAgentTool;
 use Base3\MissionBay\Orchestrator\Stage\AgentToolLoopContextKeys;
 
-/** Expands an approved batch envelope into normal guarded child tool calls. */
+/**
+ * Expands an approved batch envelope into normal guarded child tool calls.
+ */
 final class AgentBatchExecutionService {
 
 	public function __construct(
@@ -37,7 +39,9 @@ final class AgentBatchExecutionService {
 		return $tool instanceof IAgentBatchTool && $tool->isBatchFunction($call->getName());
 	}
 
-	/** @return array<int,AiToolCall> */
+	/**
+	 * @return array<int,AiToolCall>
+	 */
 	public function expandApprovedCall(AiToolCall $call, IAgentContext $context): array {
 		$tool = $this->findBatchTool($call->getName(), $context);
 		if (!$tool instanceof IAgentBatchTool || !$tool->isBatchFunction($call->getName())) {

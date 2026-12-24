@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -42,7 +42,9 @@ use PHPUnit\Framework\TestCase;
 
 final class ConfiguredServiceDisplayDefinitionCoverageTest extends TestCase {
 
-	/** @return array<class-string<AbstractServiceConfigDisplay>,array{0:string,1:string}> */
+	/**
+	 * @return array<class-string<AbstractServiceConfigDisplay>,array{0:string,1:string}>
+	 */
 	private function definitions(): array {
 		return [
 			EmbeddingConfigDisplay::class => ['service-embedding', 'embedding'],
@@ -58,7 +60,9 @@ final class ConfiguredServiceDisplayDefinitionCoverageTest extends TestCase {
 		];
 	}
 
-	/** @param class-string<AbstractServiceConfigDisplay> $class */
+	/**
+	 * @param class-string<AbstractServiceConfigDisplay> $class
+	 */
 	private function display(string $class): AbstractServiceConfigDisplay {
 		$view = $this->createStub(IMvcView::class);
 		$request = $this->createStub(IRequest::class);

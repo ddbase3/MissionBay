@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -32,7 +32,9 @@ final class AgentModelDecisionAssessment {
 	public const INTENT_CONVERSATION = 'conversation';
 	public const INTENT_UNKNOWN = 'unknown';
 
-	/** @var array<int,string> */
+	/**
+	 * @var array<int,string>
+	 */
 	private const DECISIONS = [
 		self::DECISION_TOOL_CALL,
 		self::DECISION_COMPLETE,
@@ -41,7 +43,9 @@ final class AgentModelDecisionAssessment {
 		self::DECISION_UNRESOLVED
 	];
 
-	/** @var array<int,string> */
+	/**
+	 * @var array<int,string>
+	 */
 	private const INTENTS = [
 		self::INTENT_MUTATION,
 		self::INTENT_READ,
@@ -75,7 +79,9 @@ final class AgentModelDecisionAssessment {
 		}
 	}
 
-	/** @param array<int,string> $mutationToolNames */
+	/**
+	 * @param array<int,string> $mutationToolNames
+	 */
 	public static function fromControlCall(AiToolCall $call, bool $repairAttempted, array $mutationToolNames): self {
 		$arguments = $call->getArguments();
 		$decision = strtolower(trim((string)($arguments['decision'] ?? self::DECISION_UNRESOLVED)));
@@ -104,7 +110,9 @@ final class AgentModelDecisionAssessment {
 		);
 	}
 
-	/** @param array<int,string> $toolNames @param array<int,string> $mutationToolNames */
+	/**
+	 * @param array<int,string> $toolNames @param array<int,string> $mutationToolNames
+	 */
 	public static function toolCall(array $toolNames, bool $repairAttempted, array $mutationToolNames): self {
 		$toolNames = self::normalizeToolNames($toolNames);
 
@@ -143,7 +151,9 @@ final class AgentModelDecisionAssessment {
 		return $this->confidence;
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	public function getCandidateToolNames(): array {
 		return $this->candidateToolNames;
 	}
@@ -156,7 +166,9 @@ final class AgentModelDecisionAssessment {
 		return $this->clarification;
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	public function getMissingArgumentNames(): array {
 		return $this->missingArgumentNames;
 	}
@@ -179,7 +191,9 @@ final class AgentModelDecisionAssessment {
 		return $this->decision === self::DECISION_CLARIFICATION_REQUIRED;
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	public function toArray(): array {
 		return [
 			'decision' => $this->decision,
@@ -194,7 +208,9 @@ final class AgentModelDecisionAssessment {
 		];
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	private static function normalizeToolNames(mixed $values): array {
 		$result = [];
 		foreach (is_array($values) ? $values : [] as $value) {

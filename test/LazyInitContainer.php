@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -24,7 +24,9 @@ use PHPUnit\Framework\TestCase;
 
 final class LazyInitContainer implements IContainer {
 
-	/** @var array<string,array{definition:mixed,flags:int}> */
+	/**
+	 * @var array<string,array{definition:mixed,flags:int}>
+	 */
 	private array $registrations = [];
 	private int $getCalls = 0;
 
@@ -62,7 +64,9 @@ final class LazyInitContainer implements IContainer {
 		return $this->getCalls;
 	}
 
-	/** @return array<string,array{definition:mixed,flags:int}> */
+	/**
+	 * @return array<string,array{definition:mixed,flags:int}>
+	 */
 	public function getRegistrations(): array {
 		return $this->registrations;
 	}

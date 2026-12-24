@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -124,7 +124,9 @@ final class AgentComponentPresetMaterializerValidationTest extends TestCase {
 		$this->assertSame(['source' => 'agent-component-preset-materializer', 'request_id' => 'r1'], $seen[2]);
 	}
 
-	/** @param array<string,array<string,mixed>> $presets */
+	/**
+	 * @param array<string,array<string,mixed>> $presets
+	 */
 	private function materializer(array $presets, ?IAgentResource $resource = null, ?IAgentContextFactory $contextFactory = null): AgentComponentPresetMaterializer {
 		$repository = $this->createStub(IAgentComponentPresetRepository::class);
 		$repository->method('getPreset')->willReturnCallback(static fn(string $id, array $default = []): array => $presets[$id] ?? $default);

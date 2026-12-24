@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -137,7 +137,9 @@ final class MissionBayToolEventDisplayListenerStatusTest extends TestCase {
 		$this->assertSame('rejected', $meta['preflight']['status']);
 	}
 
-	/** @return array{reflection:\ReflectionClass,instance:MissionBayToolEventDisplayListener} */
+	/**
+	 * @return array{reflection:\ReflectionClass,instance:MissionBayToolEventDisplayListener}
+	 */
 	private function createListener(): array {
 		$reflection = new \ReflectionClass(MissionBayToolEventDisplayListener::class);
 

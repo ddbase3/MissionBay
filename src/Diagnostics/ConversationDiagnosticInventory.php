@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -20,7 +20,9 @@ namespace Base3\MissionBay\Diagnostics;
 use Base3\CoreFoundation\Database\Api\IDatabase;
 use RuntimeException;
 
-/** Shared, read-only inventory of persisted MissionBay conversation ownership. */
+/**
+ * Shared, read-only inventory of persisted MissionBay conversation ownership.
+ */
 final class ConversationDiagnosticInventory {
 
 	private const CONVERSATIONS = 'base3_missionbay_conversation';
@@ -47,7 +49,9 @@ final class ConversationDiagnosticInventory {
 		return true;
 	}
 
-	/** @return array<int,array<string,mixed>> Per-owner aggregate, without message content. */
+	/**
+	 * @return array<int,array<string,mixed>> Per-owner aggregate, without message content.
+	 */
 	public function owners(): array {
 		return $this->database->multiQuery(
 			'SELECT c.owner_id, COUNT(DISTINCT c.conversation_key) AS conversations, '
@@ -59,7 +63,9 @@ final class ConversationDiagnosticInventory {
 		);
 	}
 
-	/** @return array<int,array<string,mixed>> Per-chat-object aggregate, no IDs in public results. */
+	/**
+	 * @return array<int,array<string,mixed>> Per-chat-object aggregate, no IDs in public results.
+	 */
 	public function chatbotObjects(): array {
 		return $this->database->multiQuery(
 			'SELECT c.chatbot_config_group, c.chatbot_config_name, '

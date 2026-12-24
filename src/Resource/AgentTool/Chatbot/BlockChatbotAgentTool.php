@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -35,7 +35,7 @@ class BlockChatbotAgentTool extends AbstractAgentResource implements IAgentTool 
 
 	public function getDescription(): string {
 		return 'Sets $_SESSION["chatblocker"] = "block". '
-		     . 'Flows können diese Variable prüfen und darauf reagieren.';
+			 . 'Flows können diese Variable prüfen und darauf reagieren.';
 	}
 
 	/**
@@ -51,7 +51,7 @@ class BlockChatbotAgentTool extends AbstractAgentResource implements IAgentTool 
 			'function' => [
 				'name' => 'block_chatbot',
 				'description' => 'Blocks the chatbot by setting $_SESSION["chatblocker"] = "block". '
-				               . 'Nodes like ConditionalPassNode can check this value.',
+							   . 'Nodes like ConditionalPassNode can check this value.',
 				'parameters' => [
 					'type' => 'object',
 					'properties' => new \stdClass(),

@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -135,7 +135,9 @@ final class ConfiguredServiceTestService implements IAiServiceTester {
 		}
 	}
 
-	/** @param array<string,mixed> $settings */
+	/**
+	 * @param array<string,mixed> $settings
+	 */
 	private function testChat(string $serviceId, array $settings): array {
 		$model = $this->runtimeResolver->resolveSettings(
 			$serviceId,
@@ -173,7 +175,9 @@ final class ConfiguredServiceTestService implements IAiServiceTester {
 		];
 	}
 
-	/** @param array<string,mixed> $settings */
+	/**
+	 * @param array<string,mixed> $settings
+	 */
 	private function testEmbedding(string $serviceId, array $settings): array {
 		$model = $this->runtimeResolver->resolveSettings(
 			$serviceId,
@@ -205,7 +209,9 @@ final class ConfiguredServiceTestService implements IAiServiceTester {
 		];
 	}
 
-	/** @param array<string,mixed> $settings */
+	/**
+	 * @param array<string,mixed> $settings
+	 */
 	private function testImage(string $serviceId, array $settings): array {
 		$model = $this->runtimeResolver->resolveSettings(
 			$serviceId,
@@ -240,7 +246,9 @@ final class ConfiguredServiceTestService implements IAiServiceTester {
 		];
 	}
 
-	/** @param array<string,mixed> $settings */
+	/**
+	 * @param array<string,mixed> $settings
+	 */
 	private function testSearch(string $serviceId, array $settings): array {
 		$service = $this->runtimeResolver->resolveSettings(
 			$serviceId,
@@ -300,7 +308,9 @@ final class ConfiguredServiceTestService implements IAiServiceTester {
 		];
 	}
 
-	/** @param array<string,mixed> $settings */
+	/**
+	 * @param array<string,mixed> $settings
+	 */
 	private function testVectorStore(string $serviceId, array $settings): array {
 		$service = $this->runtimeResolver->resolveSettings(
 			$serviceId,
@@ -332,7 +342,9 @@ final class ConfiguredServiceTestService implements IAiServiceTester {
 		];
 	}
 
-	/** @param array<string,mixed> $settings */
+	/**
+	 * @param array<string,mixed> $settings
+	 */
 	private function testSpeechToText(string $serviceId, array $settings): array {
 		$serviceConfig = $this->runtimeResolver->createServiceConfig($serviceId, $settings, 'stt');
 		if(trim($serviceConfig->getModel()) === '') {
@@ -387,7 +399,9 @@ final class ConfiguredServiceTestService implements IAiServiceTester {
 		];
 	}
 
-	/** @param array<string,mixed> $settings */
+	/**
+	 * @param array<string,mixed> $settings
+	 */
 	private function testTextToSpeech(string $serviceId, array $settings): array {
 		$serviceConfig = $this->runtimeResolver->createServiceConfig($serviceId, $settings, 'tts');
 		if(trim($serviceConfig->getModel()) === '') {

@@ -1,12 +1,30 @@
 <?php declare(strict_types=1);
 
+/***********************************************************************
+ * This file is part of MissionBay for BASE3 Framework.
+ *
+ * MissionBay extends the BASE3 framework with a modular runtime
+ * foundation for agent flows, reusable nodes, and dockable resources.
+ * It provides declarative execution for AI-driven workflows.
+ *
+ * Developed by Daniel Dahme
+ * Licensed under GPL-3.0-or-later
+ * https://www.gnu.org/licenses/gpl-3.0.en.html
+ *
+ * https://base3.de/v/missionbay
+ * https://github.com/ddbase3/MissionBay
+ **********************************************************************/
+
+
 namespace Base3\MissionBay\Orchestrator\Program;
 
 use Base3\AssistantFoundation\Dto\AgentCapabilitySelectionConfig;
 use Base3\MissionBay\Orchestrator\Service\AgentToolContractValidationService;
 use Base3\MissionBay\Orchestrator\Service\AgentToolDefinitionSemantics;
 
-/** Renders the existing active contracts for code generation, not a tool registry. */
+/**
+ * Renders the existing active contracts for code generation, not a tool registry.
+ */
 final class ToolProgramDefinitionService {
 
 	public const TOOL_NAME = 'missionbay_execute_program';
@@ -16,7 +34,9 @@ final class ToolProgramDefinitionService {
 		private readonly AgentToolDefinitionSemantics $semantics = new AgentToolDefinitionSemantics()
 	) {}
 
-	/** @return array<string,array{input:mixed,output:mixed,fingerprint:string}> */
+	/**
+	 * @return array<string,array{input:mixed,output:mixed,fingerprint:string}>
+	 */
 	public function getContracts(array $definitions, array $tools): array {
 		$names = [];
 		foreach ($definitions as $definition) {
@@ -26,7 +46,9 @@ final class ToolProgramDefinitionService {
 		return $this->contracts->getProgramContracts($names, $tools);
 	}
 
-	/** Bounds the serialized active definitions plus program instruction, including output contracts. */
+	/**
+	 * Bounds the serialized active definitions plus program instruction, including output contracts.
+	 */
 	public function fitsModelBudget(array $definitions, array $contracts, AgentCapabilitySelectionConfig $config): bool {
 		return strlen(json_encode($definitions, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))
 			+ strlen($this->getInstruction($contracts, true)) <= $config->getSemanticMaxPromptCharacters();
@@ -48,7 +70,9 @@ final class ToolProgramDefinitionService {
 		];
 	}
 
-	/** @return array<int,string> Shared syntax and value-domain reference for every consumer of the VM. */
+	/**
+	 * @return array<int,string> Shared syntax and value-domain reference for every consumer of the VM.
+	 */
 	public function getSyntaxReference(): array {
 		return [
 			'Restricted JavaScript, not full JS. Use let x = expression; x = expression; if (condition) { ... } else { ... } for (let item of array) { ... } for (let i = 0; i < array.length; i++) { ... } while (condition) { ... } break; continue; return expression;. Every path must return a JSON value. Braces and statement semicolons required. Local statement/loop updates: ++ -- += -= *= /= %=.',
@@ -57,7 +81,9 @@ final class ToolProgramDefinitionService {
 		];
 	}
 
-	/** @return array<int,string> Shared call and resource-limit reference. */
+	/**
+	 * @return array<int,string> Shared call and resource-limit reference.
+	 */
 	public function getExecutionReference(): array {
 		return [
 			'Inside programs, call tools.NAME({key: value}) or tools["exact-name"]({key: value}) synchronously, without await. Tool and catalog result: {call_id, tool, arguments, status, output, error_code, error_message, metadata}. Check r.status === "success" (technical), then r.output for the domain outcome. Domain ok/items/result fields, if declared, are inside output. Syntax/contract errors do not prove unavailability or denial.',

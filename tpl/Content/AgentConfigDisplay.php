@@ -1,14 +1,30 @@
 <?php
+
+/***********************************************************************
+ * This file is part of MissionBay for BASE3 Framework.
+ *
+ * MissionBay extends the BASE3 framework with a modular runtime
+ * foundation for agent flows, reusable nodes, and dockable resources.
+ * It provides declarative execution for AI-driven workflows.
+ *
+ * Developed by Daniel Dahme
+ * Licensed under GPL-3.0-or-later
+ * https://www.gnu.org/licenses/gpl-3.0.en.html
+ *
+ * https://base3.de/v/missionbay
+ * https://github.com/ddbase3/MissionBay
+ **********************************************************************/
+
         $messages = is_array($this->_['messages'] ?? null) ? $this->_['messages'] : [];
-        $values = is_array($this->_['values'] ?? null) ? $this->_['values'] : [];
-        $formId = (string)($this->_['form_id'] ?? 'base3_agent_config');
-        $group = (string)($this->_['group'] ?? '');
-        $name = (string)($this->_['name'] ?? '');
-        $renderForm = !empty($this->_['render_form']);
-        $saveMode = (string)($this->_['save_mode'] ?? 'ajax');
-        $saveUrl = (string)($this->_['save_url'] ?? '');
-        $useAjax = $saveMode === 'ajax';
-        $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+		$values = is_array($this->_['values'] ?? null) ? $this->_['values'] : [];
+		$formId = (string)($this->_['form_id'] ?? 'base3_agent_config');
+		$group = (string)($this->_['group'] ?? '');
+		$name = (string)($this->_['name'] ?? '');
+		$renderForm = !empty($this->_['render_form']);
+		$saveMode = (string)($this->_['save_mode'] ?? 'ajax');
+		$saveUrl = (string)($this->_['save_url'] ?? '');
+		$useAjax = $saveMode === 'ajax';
+		$e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 ?>
 
 <style>
@@ -119,10 +135,10 @@
                 <div class="base3-agent-config-actions">
                         <div class="base3-agent-config-messages" data-base3-agent-config-display-messages>
 <?php foreach ($messages as $message) {
-        $type = preg_replace('/[^a-z]/', '', (string)($message['type'] ?? 'info'));
-        if ($type === '') {
-                $type = 'info';
-        }
+		$type = preg_replace('/[^a-z]/', '', (string)($message['type'] ?? 'info'));
+		if ($type === '') {
+				$type = 'info';
+		}
 ?>
                                 <div class="base3-agent-config-message base3-agent-config-message-<?php echo $e($type); ?> alert alert-<?php echo $e($type); ?>">
                                         <?php echo $e($message['text'] ?? ''); ?>

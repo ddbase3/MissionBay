@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -154,7 +154,9 @@ final class AgentStagePipelineResolverSafetyCoverageTest extends TestCase {
 		return new AgentStagePipelineResolver(new RecordingAgentStageComponentResolver($stages), $stageIds);
 	}
 
-	/** @param array<int,IAgentStage> $stages */
+	/**
+	 * @param array<int,IAgentStage> $stages
+	 */
 	private function ids(array $stages): array {
 		return array_map(static fn(IAgentStage $stage): string => $stage->id(), $stages);
 	}

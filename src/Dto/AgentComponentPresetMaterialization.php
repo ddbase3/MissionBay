@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -49,7 +49,9 @@ final class AgentComponentPresetMaterialization {
 		return $this->presetId;
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	public function getPreset(): array {
 		return $this->preset;
 	}
@@ -70,17 +72,23 @@ final class AgentComponentPresetMaterialization {
 		return $this->contextContributor;
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	public function getCapabilities(): array {
 		return $this->capabilities;
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	public function getWarnings(): array {
 		return $this->warnings;
 	}
 
-	/** @return array<string,array<int,string>> */
+	/**
+	 * @return array<string,array<int,string>>
+	 */
 	public function getDocks(): array {
 		return $this->docks;
 	}

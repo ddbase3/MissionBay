@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -464,7 +464,9 @@ class RunAvailableAgentTool extends AbstractAgentResource implements IAgentTool,
 		}
 	}
 
-	/** Suspensions remain control-flow outcomes, never tool-result JSON. */
+	/**
+	 * Suspensions remain control-flow outcomes, never tool-result JSON.
+	 */
 	private function requireCompletedChildOrSuspend(\Base3\AssistantFoundation\Dto\AgentExecutionResult $result): void {
 		$agentResult = $result->getAgentResult();
 		if ($agentResult === null || !$agentResult->isSuspended()) {

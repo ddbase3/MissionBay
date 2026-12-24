@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -29,7 +29,9 @@ use Base3\CoreFoundation\Translation\Api\ITranslation;
 use Base3\MissionBay\Service\ConfigurationRecordExport;
 use Base3\MissionBay\Service\ServiceConfig;
 
-/** Shared presentation and request boundary for ModularGrid service editors. */
+/**
+ * Shared presentation and request boundary for ModularGrid service editors.
+ */
 abstract class AbstractServiceConfigGridDisplay extends AbstractServiceConfigDisplay {
 
 	private const EXPORT_FIELDS = ['id' => 'id', 'name' => 'name', 'serviceType' => 'type', 'connection' => 'connection', 'driver' => 'driver', 'model' => 'model', 'enabled' => 'enabled', 'options' => 'options_json'];

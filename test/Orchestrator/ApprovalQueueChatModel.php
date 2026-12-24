@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -61,9 +61,13 @@ final class ApprovalQueueChatModel implements IAiChatModel {
 	public static function getName(): string {
 		return 'approvalqueuechatmodel';
 	}
-	/** @var array<int,mixed> */
+	/**
+	 * @var array<int,mixed>
+	 */
 	private array $responses;
-	/** @param array<int,mixed> $responses */
+	/**
+	 * @param array<int,mixed> $responses
+	 */
 	public function __construct(array $responses) { $this->responses = $responses;
 		$this->initializeProviderRequestEvents(new AiProviderRequestEventDispatcher(new EventManager())); }
 	public function chat(array $messages): string { return ''; }

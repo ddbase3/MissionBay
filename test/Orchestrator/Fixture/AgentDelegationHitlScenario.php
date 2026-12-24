@@ -1,5 +1,21 @@
 <?php declare(strict_types=1);
 
+/***********************************************************************
+ * This file is part of MissionBay for BASE3 Framework.
+ *
+ * MissionBay extends the BASE3 framework with a modular runtime
+ * foundation for agent flows, reusable nodes, and dockable resources.
+ * It provides declarative execution for AI-driven workflows.
+ *
+ * Developed by Daniel Dahme
+ * Licensed under GPL-3.0-or-later
+ * https://www.gnu.org/licenses/gpl-3.0.en.html
+ *
+ * https://base3.de/v/missionbay
+ * https://github.com/ddbase3/MissionBay
+ **********************************************************************/
+
+
 namespace Base3\MissionBay\Test\Orchestrator\Fixture;
 
 use Base3\AssistantFoundation\Dto\AgentAction;
@@ -39,7 +55,9 @@ use Base3\MissionBay\Test\Orchestrator\ApprovalSilentEventManager;
 use Base3\MissionBay\Test\Orchestrator\AgentToolCacheCoverageRecordingCache;
 use Base3\MissionBay\Test\Resource\AgentTool\Agent\RunConfiguredAgentTestConfigResolver;
 
-/** Real A to B to C pipeline using the configured and catalog sub-agent tools. */
+/**
+ * Real A to B to C pipeline using the configured and catalog sub-agent tools.
+ */
 final class AgentDelegationHitlScenario {
 
 	public static function run(): void {
@@ -57,7 +75,9 @@ final class AgentDelegationHitlScenario {
 		}
 	}
 
-	/** @return array{0:AgentToolOrchestrator,1:AgentActionResumeService,2:StateStoreAgentSuspensionRepository} */
+	/**
+	 * @return array{0:AgentToolOrchestrator,1:AgentActionResumeService,2:StateStoreAgentSuspensionRepository}
+	 */
 	private static function makePipeline(bool $mutating = false): array {
 		$repo = new StateStoreAgentSuspensionRepository(new ApprovalMemoryStateStore());
 		$fingerprint = new AgentActionFingerprint();
@@ -86,7 +106,9 @@ final class AgentDelegationHitlScenario {
 		return [$orchestrator, $resume, $repo];
 	}
 
-	/** @param array<int,array<string,mixed>> $calls @return array<string,mixed> */
+	/**
+	 * @param array<int,array<string,mixed>> $calls @return array<string,mixed>
+	 */
 	private static function toolResponse(array $calls): array {
 		$items = [];
 		foreach ($calls as $call) {
@@ -98,12 +120,16 @@ final class AgentDelegationHitlScenario {
 		return ['choices' => [['message' => ['role' => 'assistant', 'content' => null, 'tool_calls' => $items]]]];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private static function terminal(): array {
 		return ['choices' => [['message' => ['role' => 'assistant', 'content' => 'Top-level completed.']]]];
 	}
 
-	/** @return array{AgentDelegationExecutionService,ApprovalMutationTool,AgentDelegationCountTool,AgentToolOrchestrator,AgentActionResumeService,StateStoreAgentSuspensionRepository,array,array} */
+	/**
+	 * @return array{AgentDelegationExecutionService,ApprovalMutationTool,AgentDelegationCountTool,AgentToolOrchestrator,AgentActionResumeService,StateStoreAgentSuspensionRepository,array,array}
+	 */
 	private static function nestedHierarchy(bool $twoApprovals = false): array {
 		$execution = new AgentDelegationExecutionService();
 		$configuration = new AgentDelegationAgentConfigurations();

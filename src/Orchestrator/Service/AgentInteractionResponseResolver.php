@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -22,7 +22,9 @@ use Base3\AssistantFoundation\Dto\AgentInteractionRequest;
 use Base3\AssistantFoundation\Dto\AgentInteractionResponse;
 use Base3\MissionBay\Dto\Assistant\AgentInteractionResolution;
 
-/** Interprets a natural-language reply against the exact server-owned pending interaction requests. */
+/**
+ * Interprets a natural-language reply against the exact server-owned pending interaction requests.
+ */
 final class AgentInteractionResponseResolver {
 
 	/**
@@ -209,7 +211,9 @@ final class AgentInteractionResponseResolver {
 		], true);
 	}
 
-	/** @return array<string,mixed>|null */
+	/**
+	 * @return array<string,mixed>|null
+	 */
 	private function parseJsonObject(string $content): ?array {
 		$content = trim($content);
 		if ($content === '') {

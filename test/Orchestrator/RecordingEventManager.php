@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -55,7 +55,9 @@ use PHPUnit\Framework\TestCase;
 
 final class RecordingEventManager implements IEventManager {
 
-	/** @var array<int,object|string> */
+	/**
+	 * @var array<int,object|string>
+	 */
 	private array $firedEvents = [];
 
 	public function on(string $event, callable $listener, int $priority = 0): void {
@@ -73,7 +75,9 @@ final class RecordingEventManager implements IEventManager {
 		return [];
 	}
 
-	/** @return array<int,object|string> */
+	/**
+	 * @return array<int,object|string>
+	 */
 	public function getFiredEvents(): array {
 		return $this->firedEvents;
 	}

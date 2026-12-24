@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -30,7 +30,9 @@ class NoChunkerAgentResourceTest extends TestCase {
 		$ctor = $rc->getConstructor();
 
 		if ($ctor === null) {
-			/** @var AgentParsedContent $o */
+			/**
+			 * @var AgentParsedContent $o
+			 */
 			$o = $rc->newInstance();
 			$o->text = $text;
 			return $o;
@@ -63,7 +65,9 @@ class NoChunkerAgentResourceTest extends TestCase {
 			$args[] = null;
 		}
 
-		/** @var AgentParsedContent $obj */
+		/**
+		 * @var AgentParsedContent $obj
+		 */
 		$obj = $rc->newInstanceArgs($args);
 		return $obj;
 	}

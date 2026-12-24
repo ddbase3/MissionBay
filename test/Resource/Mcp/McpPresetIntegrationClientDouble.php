@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -43,7 +43,9 @@ final class McpPresetIntegrationClientDouble implements IMcpClient {
 
 	private string $lastToolName = '';
 
-	/** @var array<string,mixed> */
+	/**
+	 * @var array<string,mixed>
+	 */
 	private array $lastArguments = [];
 
 	public function initialize(): array {
@@ -117,7 +119,9 @@ final class McpPresetIntegrationClientDouble implements IMcpClient {
 		return $this->lastToolName;
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	public function getLastArguments(): array {
 		return $this->lastArguments;
 	}

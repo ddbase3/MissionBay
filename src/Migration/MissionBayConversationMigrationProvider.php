@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -21,7 +21,9 @@ use Base3\CoreFoundation\Api\IContainer;
 use Base3\CoreFoundation\Database\Api\IDatabase;
 use Base3\CoreFoundation\Migration\Api\IDatabaseMigrationProvider;
 
-/** Migration provider for MissionBay's persistent conversation store. */
+/**
+ * Migration provider for MissionBay's persistent conversation store.
+ */
 final class MissionBayConversationMigrationProvider implements IDatabaseMigrationProvider {
 
 	public function __construct(private readonly IContainer $container) {}

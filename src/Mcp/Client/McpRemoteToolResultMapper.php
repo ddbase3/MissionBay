@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -63,12 +63,16 @@ final class McpRemoteToolResultMapper {
 		return $result;
 	}
 
-	/** @param array<string,mixed> $result */
+	/**
+	 * @param array<string,mixed> $result
+	 */
 	private function isErrorResult(array $result): bool {
 		return ($result['isError'] ?? false) === true;
 	}
 
-	/** @param array<string,mixed> $result */
+	/**
+	 * @param array<string,mixed> $result
+	 */
 	private function getErrorMessage(array $result): string {
 		$content = is_array($result['content'] ?? null) ? $result['content'] : [];
 		$messages = [];

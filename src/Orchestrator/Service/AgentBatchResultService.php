@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -20,10 +20,14 @@ namespace Base3\MissionBay\Orchestrator\Service;
 use Base3\AssistantFoundation\Dto\AgentToolResult;
 use Base3\AssistantFoundation\Dto\AiToolCall;
 
-/** Aggregates normal child results into the one parent tool result expected by model protocols. */
+/**
+ * Aggregates normal child results into the one parent tool result expected by model protocols.
+ */
 final class AgentBatchResultService {
 
-	/** @param array<int,AgentToolResult> $results @return array<int,AgentToolResult> */
+	/**
+	 * @param array<int,AgentToolResult> $results @return array<int,AgentToolResult>
+	 */
 	public function aggregate(array $results): array {
 		$groups = [];
 		$positions = [];
@@ -62,7 +66,9 @@ final class AgentBatchResultService {
 		return array_values(array_filter($output, static fn(mixed $value): bool => $value instanceof AgentToolResult));
 	}
 
-	/** @param array<int,AgentToolResult> $results */
+	/**
+	 * @param array<int,AgentToolResult> $results
+	 */
 	public function aggregateForParent(AiToolCall $parentCall, array $results): AgentToolResult {
 		$items = [];
 		$succeeded = 0;
@@ -122,7 +128,9 @@ final class AgentBatchResultService {
 		return !is_array($output) || !array_key_exists('ok', $output) || $output['ok'] !== false;
 	}
 
-	/** @return array{code:string,message:string} */
+	/**
+	 * @return array{code:string,message:string}
+	 */
 	private function readError(AgentToolResult $result, bool $ok): array {
 		$code = trim($result->getErrorCode());
 		$message = trim($result->getErrorMessage());
@@ -149,7 +157,9 @@ final class AgentBatchResultService {
 		return ['code' => $code, 'message' => $message];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function readBatchMetadata(AgentToolResult $result): array {
 		$metadata = $result->getMetadata();
 		$toolCall = is_array($metadata['tool_call'] ?? null) ? $metadata['tool_call'] : [];

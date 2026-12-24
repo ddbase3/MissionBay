@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -458,7 +458,9 @@ final class BatchAgentTool extends AbstractAgentResource implements IAgentBatchT
 		];
 	}
 
-	/** @param array<int,AgentActionReview> $reviews */
+	/**
+	 * @param array<int,AgentActionReview> $reviews
+	 */
 	private function buildBatchReviewTitle(array $reviews): string {
 		$titles = [];
 		foreach ($reviews as $review) {
@@ -528,7 +530,9 @@ final class BatchAgentTool extends AbstractAgentResource implements IAgentBatchT
 		);
 	}
 
-	/** @return ?array<string,mixed> */
+	/**
+	 * @return ?array<string,mixed>
+	 */
 	private function findDefinition(string $toolName, IAgentContext $context): ?array {
 		$definitions = $context->getVar(AgentToolLoopContextKeys::TOOL_DEFINITIONS);
 		return is_array($definitions)

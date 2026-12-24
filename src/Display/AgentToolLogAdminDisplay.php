@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -916,7 +916,9 @@ final class AgentToolLogAdminDisplay implements IDisplay {
 		return array_values($this->getRecordSelectMap($withPayload));
 	}
 
-	/** @return array<string,string> Authoritative source expressions for record fields. */
+	/**
+	 * @return array<string,string> Authoritative source expressions for record fields.
+	 */
 	private function getRecordSelectMap(bool $withPayload): array {
 		$list = [
 			'id' => 't.`id`',

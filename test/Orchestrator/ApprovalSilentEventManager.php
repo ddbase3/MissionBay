@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -53,7 +53,9 @@ use Base3\MissionBay\Policy\MutationApprovalAgentActionPolicy;
 use PHPUnit\Framework\TestCase;
 
 final class ApprovalSilentEventManager implements IEventManager {
-	/** @var array<int,MissionBayAgentActionAuditEvent> */
+	/**
+	 * @var array<int,MissionBayAgentActionAuditEvent>
+	 */
 	private array $auditEvents = [];
 	public function on(string $event, callable $listener, int $priority = 0): void {}
 	public function once(string $event, callable $listener, int $priority = 0): void {}
@@ -64,6 +66,8 @@ final class ApprovalSilentEventManager implements IEventManager {
 		}
 		return [];
 	}
-	/** @return array<int,MissionBayAgentActionAuditEvent> */
+	/**
+	 * @return array<int,MissionBayAgentActionAuditEvent>
+	 */
 	public function getAuditEvents(): array { return $this->auditEvents; }
 }

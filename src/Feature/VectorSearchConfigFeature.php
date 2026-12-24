@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -21,7 +21,9 @@ use Base3\CoreFoundation\Authorization\Api\IFeature;
 use Base3\CoreFoundation\Translation\Api\ITranslation;
 use Base3\CoreFoundation\Usermanager\Permission;
 
-/** Direct authorization feature for the standalone vector-search configuration display. */
+/**
+ * Direct authorization feature for the standalone vector-search configuration display.
+ */
 final class VectorSearchConfigFeature implements IFeature {
 
 	public function __construct(private readonly ITranslation $translation) {}

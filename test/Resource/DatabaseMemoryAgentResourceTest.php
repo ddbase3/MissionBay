@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -159,7 +159,9 @@ final class DatabaseMemoryAgentResourceTest extends TestCase {
 		$this->assertTrue($this->containsQuery($database->queries, 'DELETE FROM base3_missionbay_conversation WHERE channel_id='));
 	}
 
-	/** @param array<int,string> $queries */
+	/**
+	 * @param array<int,string> $queries
+	 */
 	private function containsQuery(array $queries, string $needle): bool {
 		foreach ($queries as $query) {
 			if (str_contains($query, $needle)) {
@@ -401,7 +403,9 @@ final class DatabaseMemoryAgentResourceTest extends TestCase {
 		$this->assertSame('', $properties['encryptionprofile']['default']);
 	}
 
-	/** @param array<string,string> $keys */
+	/**
+	 * @param array<string,string> $keys
+	 */
 	private function managedEncryption(array $keys, ?string $activeKey = null): IEncryptionProfileService {
 		$service = $this->createStub(IEncryptionProfileService::class);
 		$service->method('getProfileIds')->willReturn(['profile-a']);

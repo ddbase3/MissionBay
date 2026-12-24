@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -31,9 +31,13 @@ use PHPUnit\Framework\TestCase;
 
 final class ModelDecisionQueueChatModel implements IAiChatModel {
 
-	/** @var array<int,AiChatResult> */
+	/**
+	 * @var array<int,AiChatResult>
+	 */
 	private array $results;
-	/** @var array<int,array<int,string>> */
+	/**
+	 * @var array<int,array<int,string>>
+	 */
 	private array $streamChunks;
 	private int $completeCalls = 0;
 	private int $streamCalls = 0;
@@ -41,7 +45,9 @@ final class ModelDecisionQueueChatModel implements IAiChatModel {
 	private array $lastMessages = [];
 	private array $lastTools = [];
 	private ?\Throwable $streamError;
-	/** @var array<int,array<int,array<string,mixed>>> */
+	/**
+	 * @var array<int,array<int,array<string,mixed>>>
+	 */
 	private array $streamMetadataEvents;
 
 	/**

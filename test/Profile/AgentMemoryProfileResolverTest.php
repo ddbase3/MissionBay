@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -120,7 +120,9 @@ final class AgentMemoryProfileResolverTest extends TestCase {
 		$resolver->resolveComponents('invalid');
 	}
 
-	/** @param array<string,array<string,array<string,mixed>>> $groups */
+	/**
+	 * @param array<string,array<string,array<string,mixed>>> $groups
+	 */
 	private function settingsStore(array $groups): ISettingsStore {
 		return new AgentMemoryProfileResolverTestDouble1($groups);
 	}

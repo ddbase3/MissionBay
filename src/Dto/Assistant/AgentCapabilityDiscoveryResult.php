@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -64,37 +64,51 @@ final class AgentCapabilityDiscoveryResult {
 		return $this->sourceConfig;
 	}
 
-	/** @return array<int,IAgentTool> */
+	/**
+	 * @return array<int,IAgentTool>
+	 */
 	public function getTools(): array {
 		return $this->tools;
 	}
 
-	/** @return array<int,IAgentResourceProvider> */
+	/**
+	 * @return array<int,IAgentResourceProvider>
+	 */
 	public function getResourceProviders(): array {
 		return $this->resourceProviders;
 	}
 
-	/** @return array<int,IAgentPromptProvider> */
+	/**
+	 * @return array<int,IAgentPromptProvider>
+	 */
 	public function getPromptProviders(): array {
 		return $this->promptProviders;
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	public function getInstructions(): array {
 		return $this->instructions;
 	}
 
-	/** @return array<int,AgentStageMount> */
+	/**
+	 * @return array<int,AgentStageMount>
+	 */
 	public function getStageMounts(): array {
 		return $this->stageMounts;
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	public function getWarnings(): array {
 		return $this->warnings;
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	public function getErrors(): array {
 		return $this->errors;
 	}
@@ -103,7 +117,9 @@ final class AgentCapabilityDiscoveryResult {
 		return $this->errors !== [];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	public function toArray(): array {
 		return [
 			'sources' => $this->sourceConfig->toArray(),

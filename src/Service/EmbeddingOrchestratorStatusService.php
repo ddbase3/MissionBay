@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -21,7 +21,9 @@ use Base3\CoreFoundation\Database\Api\IDatabase;
 use Base3\CoreFoundation\State\Api\IStateStore;
 use Base3\MissionBay\Api\IEmbeddingOrchestratorConfigRepository;
 
-/** Read-only monitoring of the existing scoped inventory and queue. */
+/**
+ * Read-only monitoring of the existing scoped inventory and queue.
+ */
 final class EmbeddingOrchestratorStatusService {
 
 	public function __construct(

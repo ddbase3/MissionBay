@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -105,7 +105,9 @@ final class RetrievalVectorPointsAdminDisplay implements IDisplay {
 		return (string)json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function bootstrap(): array {
 		$collections = [];
 		foreach($this->collectionRepository->getCollections() as $collectionKey => $record) {
@@ -122,7 +124,9 @@ final class RetrievalVectorPointsAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @param array<string,mixed> $payload @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $payload @return array<string,mixed>
+	 */
 	private function inspect(array $payload): array {
 		$collectionKey = trim((string)($payload['collection_key'] ?? ''));
 		if(!in_array($collectionKey, $this->collectionDefinition->getCollectionKeys(), true)) {

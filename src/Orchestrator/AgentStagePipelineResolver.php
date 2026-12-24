@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -28,7 +28,9 @@ use Base3\CoreFoundation\Api\IComponentResolver;
  */
 final class AgentStagePipelineResolver {
 
-	/** @var array<int,string> */
+	/**
+	 * @var array<int,string>
+	 */
 	private const CANONICAL_STAGE_IDS = [
 		'capability-discovery',
 		'capability-selection',
@@ -42,13 +44,17 @@ final class AgentStagePipelineResolver {
 		'final-answer-regenerate'
 	];
 
-	/** @var array<int,string> */
+	/**
+	 * @var array<int,string>
+	 */
 	private const CAPABILITY_SELECTION_STAGE_IDS = [
 		'capability-selection',
 		'ai-capability-selection'
 	];
 
-	/** @var array<int,string> */
+	/**
+	 * @var array<int,string>
+	 */
 	private const REQUIRED_STAGE_IDS = [
 		'model-decision',
 		'action-policy',
@@ -56,10 +62,14 @@ final class AgentStagePipelineResolver {
 		'tool-observation'
 	];
 
-	/** @var array<int,string> */
+	/**
+	 * @var array<int,string>
+	 */
 	private array $defaultStageIds;
 
-	/** @param array<int,string> $defaultStageIds */
+	/**
+	 * @param array<int,string> $defaultStageIds
+	 */
 	public function __construct(
 		private readonly IComponentResolver $componentResolver,
 		array $defaultStageIds

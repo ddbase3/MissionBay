@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -45,16 +45,24 @@ class McpToolCatalog {
 
 	private const MAX_SINGLE_RESULT_BYTES = 1048576;
 
-	/** @var array<string,array<string,mixed>> */
+	/**
+	 * @var array<string,array<string,mixed>>
+	 */
 	private array $definitionsByName = [];
 
-	/** @var array<string,IAgentTool> */
+	/**
+	 * @var array<string,IAgentTool>
+	 */
 	private array $toolsByName = [];
 
-	/** @var array<string,string> */
+	/**
+	 * @var array<string,string>
+	 */
 	private array $fingerprints = [];
 
-	/** @var array<int,IAgentTool> */
+	/**
+	 * @var array<int,IAgentTool>
+	 */
 	private array $tools;
 
 	/**
@@ -231,7 +239,9 @@ class McpToolCatalog {
 		return $this->toolsByName[$name];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	public function getDefinition(string $name): array {
 		$this->getTool($name);
 		return $this->definitionsByName[$name];
@@ -250,7 +260,9 @@ class McpToolCatalog {
 		}
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function executeProgram(string $source, array $fingerprints, IAgentContext $context, int $deadline): array {
 		$program = (new ToolProgramParser())->parse($source);
 		if ($program->catalogOperations !== []) {
@@ -321,7 +333,9 @@ class McpToolCatalog {
 		}
 	}
 
-	/** @param IAgentTool[] $tools */
+	/**
+	 * @param IAgentTool[] $tools
+	 */
 	private function build(array $tools): void {
 		foreach ($tools as $tool) {
 			if (!$tool instanceof IAgentTool) { continue; }

@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -41,7 +41,9 @@ class NoParserAgentResourceTest extends TestCase {
 	): AgentContentItem {
 		$ref = new \ReflectionClass(AgentContentItem::class);
 
-		/** @var AgentContentItem $item */
+		/**
+		 * @var AgentContentItem $item
+		 */
 		$item = $ref->newInstanceWithoutConstructor();
 
 		// Set only properties that exist (DTO may evolve)
@@ -164,7 +166,9 @@ class NoParserAgentResourceTest extends TestCase {
 		$this->expectException(\InvalidArgumentException::class);
 		$this->expectExceptionMessage('NoParser: Expected AgentContentItem.');
 
-		/** @phpstan-ignore-next-line */
+		/**
+		 * @phpstan-ignore-next-line
+		 */
 		$r->parse(new \stdClass());
 	}
 

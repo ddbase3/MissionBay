@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -29,12 +29,16 @@ class McpToolDefinitionMapper {
 	public const SEARCH_TOOL = 'missionbay_search_tools';
 	public const EXECUTE_TOOL = 'missionbay_execute';
 
-	/** Stable MCP instructions: no profile-specific names or schemas. */
+	/**
+	 * Stable MCP instructions: no profile-specific names or schemas.
+	 */
 	public static function getInstructions(): string {
 		return 'Use missionbay_search_tools to discover current profile functions. Search by keywords, exact names or an empty query to browse. Request detail=full for schemas, fingerprint and the programming guide. Use missionbay_execute with tool, arguments and fingerprint for one function, or program and fingerprints for a bounded read-only program. Search again if a function or its contract changes. Never invent names or reuse a generic approval for a different action. Obtain explicit client-side approval for each write-capable or unknown action. Programs cannot write. Resources missionbay://docs/usage, missionbay://docs/programming and missionbay://docs/examples provide optional help.';
 	}
 
-	/** @return array<int,array<string,mixed>> The complete profile-independent public MCP surface. */
+	/**
+	 * @return array<int,array<string,mixed>> The complete profile-independent public MCP surface.
+	 */
 	public function getPublicTools(): array {
 		return [
 			[
@@ -96,7 +100,9 @@ class McpToolDefinitionMapper {
 		];
 	}
 
-	/** @var array<int,string> */
+	/**
+	 * @var array<int,string>
+	 */
 	private const MCP_ANNOTATION_KEYS = [
 		'readOnlyHint',
 		'destructiveHint',
@@ -155,7 +161,9 @@ class McpToolDefinitionMapper {
 		return $tool;
 	}
 
-	/** Preserve JSON Schema object positions when PHP represents an empty map as []. */
+	/**
+	 * Preserve JSON Schema object positions when PHP represents an empty map as [].
+	 */
 	public function normalizeSchema(mixed $schema): mixed {
 		if (!is_array($schema)) { return $schema; }
 		if ($schema === []) { return (object)[]; }
@@ -235,7 +243,9 @@ class McpToolDefinitionMapper {
 		return $annotations;
 	}
 
-	/** @param array<string,mixed> $annotations */
+	/**
+	 * @param array<string,mixed> $annotations
+	 */
 	private function boolAnnotation(array $annotations, string $key, bool $default): bool {
 		return is_bool($annotations[$key] ?? null) ? $annotations[$key] : $default;
 	}

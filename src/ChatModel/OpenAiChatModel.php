@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -31,7 +31,9 @@ class OpenAiChatModel extends OpenAiCompatibleChatModel implements IAiFileCapabl
 	private const MAX_FILE_BYTES = 50 * 1024 * 1024;
 	private const MAX_REQUEST_FILE_BYTES = 50 * 1024 * 1024;
 
-	/** @var array<int,AiProviderFileReference> */
+	/**
+	 * @var array<int,AiProviderFileReference>
+	 */
 	private array $fileReferences = [];
 
 	public static function getName(): string {

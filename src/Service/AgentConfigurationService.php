@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -134,7 +134,9 @@ final class AgentConfigurationService implements IAgentConfigurationService {
 		$this->settingsStore->reload();
 	}
 
-	/** @return array<string,IAgentDefinition> */
+	/**
+	 * @return array<string,IAgentDefinition>
+	 */
 	private function getDefinitions(): array {
 		$definitions = [];
 		foreach ($this->classMap->getInstancesByInterface(IAgentDefinition::class) as $definition) {
@@ -154,7 +156,9 @@ final class AgentConfigurationService implements IAgentConfigurationService {
 		return $definitions;
 	}
 
-	/** @param array<string,mixed> $stored @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $stored @return array<string,mixed>
+	 */
 	private function effectiveSettings(IAgentDefinition $definition, array $stored): array {
 		return array_replace($definition->getDefaultSettings(), $stored, [
 			'label' => $definition->getLabel()

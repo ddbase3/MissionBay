@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -23,7 +23,9 @@ use Base3\CoreFoundation\Diagnostics\Dto\DiagnosticCheckResult;
 use Base3\Core\Diagnostics\Scope\PrivacyDiagnosticScope;
 use Base3\CoreFoundation\Settings\Api\ISettingsStore;
 
-/** System-wide comparison of persisted chatbot conversations with active settings objects. */
+/**
+ * System-wide comparison of persisted chatbot conversations with active settings objects.
+ */
 final class ConversationMissingChatObjectDiagnosticCheck implements IDiagnosticCheck {
 
 	public function __construct(

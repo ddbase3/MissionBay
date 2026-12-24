@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -386,7 +386,9 @@ class AgentToolOrchestratorResult {
 		return $this->executionStatus === AgentExecutionStatus::AWAITING_INPUT;
 	}
 
-	/** @return array<int,AgentInteractionRequest> */
+	/**
+	 * @return array<int,AgentInteractionRequest>
+	 */
 	public function getInteractionRequests(): array {
 		return $this->interactionRequests;
 	}
@@ -395,28 +397,38 @@ class AgentToolOrchestratorResult {
 		return $this->resumeHandle;
 	}
 
-	/** @return array<int,AgentToolContractValidation> */
+	/**
+	 * @return array<int,AgentToolContractValidation>
+	 */
 	public function getToolContractValidations(): array {
 		return $this->toolContractValidations;
 	}
 
-	/** @return array<int,AgentCapabilitySelection> */
+	/**
+	 * @return array<int,AgentCapabilitySelection>
+	 */
 	public function getCapabilitySelections(): array {
 		return $this->capabilitySelections;
 	}
 
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	public function getMutationToolNames(): array {
 		return $this->mutationToolNames;
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	public function getModelDecisionAssessments(): array {
 		return $this->modelDecisionAssessments;
 	}
 
-	/** @return array<int,AgentToolResult> */
+	/**
+	 * @return array<int,AgentToolResult>
+	 */
 	public function getToolResults(): array {
 		return $this->toolResults;
 	}

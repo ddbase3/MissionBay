@@ -1,23 +1,39 @@
 <?php
+
+/***********************************************************************
+ * This file is part of MissionBay for BASE3 Framework.
+ *
+ * MissionBay extends the BASE3 framework with a modular runtime
+ * foundation for agent flows, reusable nodes, and dockable resources.
+ * It provides declarative execution for AI-driven workflows.
+ *
+ * Developed by Daniel Dahme
+ * Licensed under GPL-3.0-or-later
+ * https://www.gnu.org/licenses/gpl-3.0.en.html
+ *
+ * https://base3.de/v/missionbay
+ * https://github.com/ddbase3/MissionBay
+ **********************************************************************/
+
         $values = is_array($this->_['values'] ?? null) ? $this->_['values'] : [];
-        $policyOptions = is_array($this->_['policy_options'] ?? null) ? $this->_['policy_options'] : [];
-        $formId = (string)($this->_['form_id'] ?? 'base3_agent_config');
-        $group = 'agent';
-        $name = (string)($this->_['name'] ?? 'default');
-        $rootId = $formId . '_agent_fields';
-        $currentPolicy = (string)($values['policy_policy'] ?? '');
-        $currentPolicyData = is_array($values['policy_data'] ?? null) ? $values['policy_data'] : [];
+		$policyOptions = is_array($this->_['policy_options'] ?? null) ? $this->_['policy_options'] : [];
+		$formId = (string)($this->_['form_id'] ?? 'base3_agent_config');
+		$group = 'agent';
+		$name = (string)($this->_['name'] ?? 'default');
+		$rootId = $formId . '_agent_fields';
+		$currentPolicy = (string)($values['policy_policy'] ?? '');
+		$currentPolicyData = is_array($values['policy_data'] ?? null) ? $values['policy_data'] : [];
 
-        if ($currentPolicy === '' && $policyOptions !== []) {
-                $currentPolicy = (string)($policyOptions[0]['id'] ?? '');
-        }
+		if ($currentPolicy === '' && $policyOptions !== []) {
+				$currentPolicy = (string)($policyOptions[0]['id'] ?? '');
+		}
 
-        $this->loadBricks('AgentConfigForm');
-        $translations = is_array($this->_['bricks']['missionbay_agent_config'] ?? null) ? $this->_['bricks']['missionbay_agent_config'] : [];
-        $t = static fn(string $key, string $fallback): string => trim((string)($translations[$key] ?? '')) !== '' ? (string)$translations[$key] : $fallback;
-        $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $checked = static fn($value): string => !empty($value) ? ' checked="checked"' : '';
-        $selected = static fn($current, $value): string => (string)$current === (string)$value ? ' selected="selected"' : '';
+		$this->loadBricks('AgentConfigForm');
+		$translations = is_array($this->_['bricks']['missionbay_agent_config'] ?? null) ? $this->_['bricks']['missionbay_agent_config'] : [];
+		$t = static fn(string $key, string $fallback): string => trim((string)($translations[$key] ?? '')) !== '' ? (string)$translations[$key] : $fallback;
+		$e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+		$checked = static fn($value): string => !empty($value) ? ' checked="checked"' : '';
+		$selected = static fn($current, $value): string => (string)$current === (string)$value ? ' selected="selected"' : '';
 ?>
 
 <style>
@@ -220,14 +236,14 @@
                                 <select id="<?php echo $e($formId); ?>_policy" name="policy" class="form-control" data-base3-agent-policy-select="1">
                                         <option value=""><?php echo $e($t('select_timing_policy', 'Select timing policy')); ?></option>
 <?php foreach ($policyOptions as $policyOption) {
-        $policyId = (string)($policyOption['id'] ?? '');
-        $policyLabel = trim((string)($policyOption['label'] ?? ''));
-        if ($policyId === '') {
-                continue;
-        }
-        if ($policyLabel === '') {
-                $policyLabel = $policyId;
-        }
+		$policyId = (string)($policyOption['id'] ?? '');
+		$policyLabel = trim((string)($policyOption['label'] ?? ''));
+		if ($policyId === '') {
+				continue;
+		}
+		if ($policyLabel === '') {
+				$policyLabel = $policyId;
+		}
 ?>
                                         <option value="<?php echo $e($policyId); ?>"<?php echo $selected($currentPolicy, $policyId); ?>><?php echo $e($policyLabel); ?> (<?php echo $e($policyId); ?>)</option>
 <?php } ?>
@@ -243,9 +259,9 @@
         </div>
 <?php
         $agentConfigTemplate = (string)($this->_['agent_config_template'] ?? '');
-        if ($agentConfigTemplate !== '' && is_file($agentConfigTemplate)) {
-                include $agentConfigTemplate;
-        }
+		if ($agentConfigTemplate !== '' && is_file($agentConfigTemplate)) {
+				include $agentConfigTemplate;
+		}
 ?>
 </div>
 

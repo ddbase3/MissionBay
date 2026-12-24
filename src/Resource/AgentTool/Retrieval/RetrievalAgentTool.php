@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -51,7 +51,9 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 	private ?IRetrievalIndex $retrievalIndex = null;
 	private ?ILogger $logger = null;
 
-	/** @var IRetrievalFilterProvider[] */
+	/**
+	 * @var IRetrievalFilterProvider[]
+	 */
 	private array $filters = [];
 
 	public function __construct(
@@ -281,7 +283,9 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 		return ['ok' => !isset($out['error'])] + $out;
 	}
 
-	/** Explicit result contracts also make the four operations eligible for Program Tool Loop. */
+	/**
+	 * Explicit result contracts also make the four operations eligible for Program Tool Loop.
+	 */
 	public function getOutputSchemas(): array {
 		$string = ['type' => 'string'];
 		$integer = ['type' => 'integer'];
@@ -483,7 +487,9 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 		];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function callFilterHelp(): array {
 		return [
 			'collection_key' => $this->collectionKey,
@@ -498,7 +504,9 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 		];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function getSearchToolParameters(): array {
 		return [
 			'type' => 'object',
@@ -535,7 +543,9 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 		];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function getBrowseToolParameters(): array {
 		return [
 			'type' => 'object',
@@ -558,7 +568,9 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 		];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function getAgentFilterArraySchema(): array {
 		$variants = [];
 
@@ -619,7 +631,9 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 		return $out;
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	private function getAgentFilterHelpEntries(): array {
 		$schema = $this->collectionDefinition->getAgentFilterSchema($this->collectionKey);
 		$out = [];
@@ -659,7 +673,9 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 		return $out;
 	}
 
-	/** @return string[] */
+	/**
+	 * @return string[]
+	 */
 	private function normalizeFilterOperators(mixed $operators): array {
 		if(!is_array($operators)) return [];
 
@@ -675,7 +691,9 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 		return array_values($out);
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	private function normalizeFilterExamples(
 		string $field,
 		array $operators,
@@ -708,7 +726,9 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 		return $out;
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function getFilterValueSchema(string $type, string $operator): array {
 		if(in_array($operator, ['text', 'phrase'], true)) {
 			return ['type' => 'string', 'minLength' => 1];
@@ -740,7 +760,9 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 		return $scalar;
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function getFilterScalarSchema(string $type): array {
 		return match($type) {
 			'integer' => ['type' => 'integer'],
@@ -754,7 +776,9 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 		};
 	}
 
-	/** @return string[] */
+	/**
+	 * @return string[]
+	 */
 	private function getSearchModes(): array {
 		return [
 			RetrievalSearchRequest::MODE_AUTO,
@@ -766,7 +790,9 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 		];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function stringArraySchema(string $description): array {
 		return [
 			'type' => 'array',
@@ -776,7 +802,9 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 		];
 	}
 
-	/** @return array<float> */
+	/**
+	 * @return array<float>
+	 */
 	private function embedQuery(string $query): array {
 		if(!$this->embeddingModel instanceof IAiEmbeddingModel) {
 			throw new \RuntimeException('Embedding model not initialized.');
@@ -830,7 +858,9 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 		return count($tokens) >= 1 && count($tokens) <= 4;
 	}
 
-	/** @param string[] $phrases @return string[] */
+	/**
+	 * @param string[] $phrases @return string[]
+	 */
 	private function materializePhrases(array $phrases): array {
 		$out = [];
 		foreach($phrases as $phrase) {
@@ -840,7 +870,9 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 		return $out;
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function buildEffectiveFilter(mixed $filters): array {
 		return $this->mergeFilterSpecs(
 			$this->buildMandatoryFilter(),
@@ -848,7 +880,9 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 		);
 	}
 
-	/** @return array<string,mixed>|null */
+	/**
+	 * @return array<string,mixed>|null
+	 */
 	private function buildMandatoryFilter(): ?array {
 		$out = null;
 		foreach($this->filters as $filter) {
@@ -860,7 +894,9 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 		return $out;
 	}
 
-	/** @return array<string,mixed>|null */
+	/**
+	 * @return array<string,mixed>|null
+	 */
 	private function buildAgentFilter(mixed $filters): ?array {
 		if($filters === null || $filters === []) return null;
 		if(!is_array($filters)) {
@@ -893,7 +929,9 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 		return $must === [] ? null : ['must' => $must];
 	}
 
-	/** @param array<string,mixed> $definition */
+	/**
+	 * @param array<string,mixed> $definition
+	 */
 	private function validateFilterValue(string $field, string $operator, mixed $value, array $definition): void {
 		$type = strtolower(trim((string)($definition['type'] ?? '')));
 
@@ -967,7 +1005,9 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 		}
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function mergeFilterSpecs(?array $a, ?array $b): array {
 		$out = [];
 		foreach(['must', 'should', 'must_not'] as $group) {
@@ -979,7 +1019,9 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 		return $out;
 	}
 
-	/** @return string[] */
+	/**
+	 * @return string[]
+	 */
 	private function normalizeStringList(mixed $value): array {
 		if($value === null || $value === []) return [];
 		if(!is_array($value)) {
@@ -998,7 +1040,9 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 		return array_values($out);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function hitToAgentResult(RetrievalHit $hit): array {
 		$out = [
 			'retrieval_ref' => $hit->id,
@@ -1025,7 +1069,9 @@ final class RetrievalAgentTool extends AbstractAgentResource implements IAgentTo
 		}
 	}
 
-	/** @return array{error:string} */
+	/**
+	 * @return array{error:string}
+	 */
 	private function error(string $message): array {
 		$this->log('ERROR: ' . $message);
 		return ['error' => $message];

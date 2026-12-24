@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -267,7 +267,9 @@ final class McpClientTest extends TestCase {
 		]);
 	}
 
-	/** @param array<string,mixed> $capabilities */
+	/**
+	 * @param array<string,mixed> $capabilities
+	 */
 	private function initializeResponse(array $capabilities, string $sessionId = '', int $id = 1): McpHttpResponse {
 		$headers = ['content-type' => 'application/json'];
 		if($sessionId !== '') {
@@ -288,7 +290,9 @@ final class McpClientTest extends TestCase {
 		], JSON_THROW_ON_ERROR));
 	}
 
-	/** @param array<string,mixed> $result */
+	/**
+	 * @param array<string,mixed> $result
+	 */
 	private function jsonResponse(int $id, array $result): McpHttpResponse {
 		return new McpHttpResponse(200, ['content-type' => 'application/json'], json_encode([
 			'jsonrpc' => '2.0',

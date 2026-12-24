@@ -1,5 +1,21 @@
 <?php declare(strict_types=1);
 
+/***********************************************************************
+ * This file is part of MissionBay for BASE3 Framework.
+ *
+ * MissionBay extends the BASE3 framework with a modular runtime
+ * foundation for agent flows, reusable nodes, and dockable resources.
+ * It provides declarative execution for AI-driven workflows.
+ *
+ * Developed by Daniel Dahme
+ * Licensed under GPL-3.0-or-later
+ * https://www.gnu.org/licenses/gpl-3.0.en.html
+ *
+ * https://base3.de/v/missionbay
+ * https://github.com/ddbase3/MissionBay
+ **********************************************************************/
+
+
 namespace Base3\MissionBay\Test\Orchestrator\Fixture;
 
 use Base3\AssistantFoundation\Api\IAgentEventSink;
@@ -12,21 +28,31 @@ use Base3\MissionBay\Orchestrator\AgentToolOrchestrator;
 use Base3\MissionBay\Orchestrator\Service\AgentActionResumeService;
 use Base3\MissionBay\Test\Orchestrator\ApprovalQueueChatModel;
 
-/** Runs real MissionBay child pipelines behind the existing execution contract in tests. */
+/**
+ * Runs real MissionBay child pipelines behind the existing execution contract in tests.
+ */
 final class AgentDelegationExecutionService implements IAgentExecutionService {
 
-	/** @var array<string,array<string,mixed>> */
+	/**
+	 * @var array<string,array<string,mixed>>
+	 */
 	private array $agents = [];
-	/** @var array<string,int> */
+	/**
+	 * @var array<string,int>
+	 */
 	public array $calls = [];
-	/** @var array<string,int> */
+	/**
+	 * @var array<string,int>
+	 */
 	public array $resumes = [];
 
 	public static function getName(): string {
 		return 'agentdelegationexecutionservice';
 	}
 
-	/** @param array<int,mixed> $tools @param array<int,array<string,mixed>> $modelToolCalls */
+	/**
+	 * @param array<int,mixed> $tools @param array<int,array<string,mixed>> $modelToolCalls
+	 */
 	public function registerAgent(
 		string $id,
 		AgentToolOrchestrator $orchestrator,
@@ -91,7 +117,9 @@ final class AgentDelegationExecutionService implements IAgentExecutionService {
 		return new AgentExecutionResult(['assistant' => $node], [], $result->getAgentResult());
 	}
 
-	/** @param array<int,array<string,mixed>> $calls @return array<string,mixed> */
+	/**
+	 * @param array<int,array<string,mixed>> $calls @return array<string,mixed>
+	 */
 	private function toolCallResponse(array $calls): array {
 		$toolCalls = [];
 		foreach ($calls as $call) {
@@ -106,7 +134,9 @@ final class AgentDelegationExecutionService implements IAgentExecutionService {
 		return ['choices' => [['message' => ['role' => 'assistant', 'content' => null, 'tool_calls' => $toolCalls]]]];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function terminalResponse(string $content): array {
 		return ['choices' => [['message' => ['role' => 'assistant', 'content' => $content]]]];
 	}

@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -237,7 +237,9 @@ final class AiGuardedAgentModelDecisionStrategy extends AbstractAgentModelDecisi
 	}
 
 
-	/** @param array<int,array<string,mixed>> $toolDefinitions */
+	/**
+	 * @param array<int,array<string,mixed>> $toolDefinitions
+	 */
 	private function isGroundedClarification(
 		AgentModelDecisionAssessment $assessment,
 		array $toolDefinitions
@@ -340,7 +342,9 @@ final class AiGuardedAgentModelDecisionStrategy extends AbstractAgentModelDecisi
 		]);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function getControlToolDefinition(): array {
 		return [
 			'type' => 'function',

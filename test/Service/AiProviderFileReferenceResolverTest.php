@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -143,7 +143,9 @@ final class AiProviderFileReferenceResolverTest extends TestCase {
 		return new AiProviderFileReference('vendor', $id, hash('sha256', $content), $path, 'application/pdf', strlen($content));
 	}
 
-	/** @param array<int,string> $deleted */
+	/**
+	 * @param array<int,string> $deleted
+	 */
 	private function model(array &$deleted = []): IAiFileCapableChatModel {
 		$model = $this->createStub(IAiFileCapableChatModel::class);
 		$model->method('getFileProviderName')->willReturn('vendor');
@@ -153,7 +155,9 @@ final class AiProviderFileReferenceResolverTest extends TestCase {
 		return $model;
 	}
 
-	/** @param array<string,string>|null $files Null means no owned collection. @param array<string,mixed> $values @param array<int,string> $deleted */
+	/**
+	 * @param array<string,string>|null $files Null means no owned collection. @param array<string,mixed> $values @param array<int,string> $deleted
+	 */
 	private function resolver(?array $files, array &$values, array &$deleted): AiProviderFileReferenceResolver {
 		$managed = $this->createStub(IManagedFileStorageService::class);
 		$managed->method('has')->willReturn($files !== null);
@@ -169,7 +173,9 @@ final class AiProviderFileReferenceResolverTest extends TestCase {
 		return new AiProviderFileReferenceResolver($managed, $state, new AiProviderFileReferenceStateRepository($state));
 	}
 
-	/** @param array<string,mixed> $values */
+	/**
+	 * @param array<string,mixed> $values
+	 */
 	private function stateStore(array &$values): IStateStore {
 		$state = $this->createStub(IStateStore::class);
 		$state->method('get')->willReturnCallback(static function(string $key, mixed $default = null) use (&$values): mixed { return $values[$key] ?? $default; });

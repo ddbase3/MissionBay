@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -21,7 +21,9 @@ use Base3\AssistantFoundation\Dto\AgentAction;
 use Base3\AssistantFoundation\Dto\AgentSuspensionScope;
 use Base3\AssistantFoundation\Api\IAgentContext;
 
-/** Binds approval to an exact canonical action payload. */
+/**
+ * Binds approval to an exact canonical action payload.
+ */
 final class AgentActionFingerprint {
 
 	public function create(AgentAction $action): string {
@@ -68,7 +70,9 @@ final class AgentActionFingerprint {
 		);
 	}
 
-	/** Stable prefix for approvals owned by the existing StateStore. */
+	/**
+	 * Stable prefix for approvals owned by the existing StateStore.
+	 */
 	public function conversationApprovalPrefix(string $scope): string {
 		if (preg_match('/^conversation:[a-f0-9]{64}$/D', $scope) !== 1) {
 			return '';

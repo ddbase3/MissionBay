@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -136,7 +136,9 @@ final class AgentComponentFlowBuilderBehaviorTest extends TestCase {
 		$this->assertSame([], $builder->getWarnings());
 	}
 
-	/** @param array<string,array<string,mixed>> $presets */
+	/**
+	 * @param array<string,array<string,mixed>> $presets
+	 */
 	private function builder(array $presets, bool $expand = true): AgentComponentFlowBuilder {
 		$repository = $this->createStub(IAgentComponentPresetRepository::class);
 		$repository->method('getPreset')->willReturnCallback(static fn(string $id, array $default = []): array => $presets[$id] ?? $default);

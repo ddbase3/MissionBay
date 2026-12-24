@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -52,7 +52,9 @@ class ConfiguredAgentMemoryResource extends AbstractAgentResource implements IAg
 		return 'Wraps one configured conversation memory and applies read/write settings.';
 	}
 
-	/** @return AgentNodeDock[] */
+	/**
+	 * @return AgentNodeDock[]
+	 */
 	public function getDockDefinitions(): array {
 		return [
 			new AgentNodeDock(
@@ -186,7 +188,9 @@ class ConfiguredAgentMemoryResource extends AbstractAgentResource implements IAg
 		return $this->canWrite();
 	}
 
-	/** Lifecycle deletion is permitted on a read/write-disabled memory, but never silently skipped. */
+	/**
+	 * Lifecycle deletion is permitted on a read/write-disabled memory, but never silently skipped.
+	 */
 	private function requireLifecycleMemory(): IAgentConversationMemory {
 		if (!$this->memory instanceof IAgentConversationMemory) {
 			throw new \RuntimeException('Configured conversation memory is unavailable for lifecycle deletion.');

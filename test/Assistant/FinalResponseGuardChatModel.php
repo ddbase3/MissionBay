@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -31,13 +31,17 @@ use PHPUnit\Framework\TestCase;
 
 final class FinalResponseGuardChatModel implements IAiChatModel {
 
-	/** @var array<int,AiChatResult> */
+	/**
+	 * @var array<int,AiChatResult>
+	 */
 	private array $completeResults;
 	private int $completeCalls = 0;
 	private int $streamCalls = 0;
 	private array $options = [];
 
-	/** @param array<int,AiChatResult> $completeResults */
+	/**
+	 * @param array<int,AiChatResult> $completeResults
+	 */
 	public function __construct(array $completeResults, private readonly ?AiChatResult $streamResult = null) {
 		$this->completeResults = array_values($completeResults);
 	}

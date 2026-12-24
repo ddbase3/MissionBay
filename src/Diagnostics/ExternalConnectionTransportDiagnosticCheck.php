@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -23,7 +23,9 @@ use Base3\Core\Diagnostics\Scope\PrivacyDiagnosticScope;
 use Base3\AssistantFoundation\Api\IConnectionConfigurationService;
 use Base3\MissionBay\Connection\ConnectionConfig;
 
-/** Read-only inspection of TLS URL schemes for enabled remote HTTP connections. */
+/**
+ * Read-only inspection of TLS URL schemes for enabled remote HTTP connections.
+ */
 final class ExternalConnectionTransportDiagnosticCheck implements IDiagnosticCheck {
 
 	public function __construct(private readonly IConnectionConfigurationService $connections) {}

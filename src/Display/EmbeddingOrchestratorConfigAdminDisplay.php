@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -36,7 +36,9 @@ use Base3\MissionBay\Service\EmbeddingOrchestratorStatusService;
 use Base3\MissionBay\SettingsTab\EmbeddingorchestratorconfigadminSettingsTab;
 use Base3\UiFoundation\Settings\SettingsAdministrationAccess;
 
-/** Configures and monitors the existing generic embedding orchestrators. */
+/**
+ * Configures and monitors the existing generic embedding orchestrators.
+ */
 final class EmbeddingOrchestratorConfigAdminDisplay implements IDisplay {
 
 	private const CSRF_KEY = 'missionbay.embedding.orchestrator.csrf';
@@ -102,7 +104,9 @@ final class EmbeddingOrchestratorConfigAdminDisplay implements IDisplay {
 		return json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function bootstrap(): array {
 		$configs = $this->configRepository->getConfigs();
 		$collections = [];

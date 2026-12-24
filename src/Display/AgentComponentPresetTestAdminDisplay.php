@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -104,7 +104,9 @@ final class AgentComponentPresetTestAdminDisplay implements IDisplay {
 		);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function buildJsonResponse(): array {
 		$payload = $this->request->getJsonBody();
 		$payload = is_array($payload) ? $payload : [];
@@ -134,7 +136,9 @@ final class AgentComponentPresetTestAdminDisplay implements IDisplay {
 		}
 	}
 
-	/** @param array<string,mixed> $request @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $request @return array<string,mixed>
+	 */
 	private function buildPageResponse(array $request): array {
 		$rows = $this->buildRows();
 		$rows = $this->applySearch($rows, $request['search']);
@@ -162,7 +166,9 @@ final class AgentComponentPresetTestAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	private function buildRows(): array {
 		$rows = [];
 
@@ -198,7 +204,9 @@ final class AgentComponentPresetTestAdminDisplay implements IDisplay {
 		return $rows;
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function buildDetailResponse(string $presetId, array $contextVars): array {
 		$context = $this->createContext($presetId, $contextVars);
 		$materialization = $this->materializer->materialize($presetId, $context);
@@ -278,7 +286,9 @@ final class AgentComponentPresetTestAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function buildRecordResponse(string $presetId): array {
 		$preset = $this->presetRepository->getPreset($presetId, []);
 
@@ -289,7 +299,9 @@ final class AgentComponentPresetTestAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @param array<string,mixed> $request @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $request @return array<string,mixed>
+	 */
 	private function buildToolCallResponse(array $request): array {
 		[$materialization, $context] = $this->materializeRequestPreset($request);
 		$tool = $materialization->getTool();
@@ -311,7 +323,9 @@ final class AgentComponentPresetTestAdminDisplay implements IDisplay {
 		));
 	}
 
-	/** @param array<string,mixed> $request @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $request @return array<string,mixed>
+	 */
 	private function buildToolResumeResponse(array $request): array {
 		[$materialization, $context] = $this->materializeRequestPreset($request);
 		$tool = $materialization->getTool();
@@ -333,7 +347,9 @@ final class AgentComponentPresetTestAdminDisplay implements IDisplay {
 		));
 	}
 
-	/** @param array<string,mixed> $request @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $request @return array<string,mixed>
+	 */
 	private function buildContextContributionResponse(array $request): array {
 		[$materialization, $context] = $this->materializeRequestPreset($request);
 		$contributor = $materialization->getContextContributor();
@@ -367,7 +383,9 @@ final class AgentComponentPresetTestAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @param array<string,mixed> $request @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $request @return array<string,mixed>
+	 */
 	private function buildMemoryLoadResponse(array $request): array {
 		[$materialization] = $this->materializeRequestPreset($request);
 		$memory = $materialization->getMemory();
@@ -387,7 +405,9 @@ final class AgentComponentPresetTestAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @param array<string,mixed> $request @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $request @return array<string,mixed>
+	 */
 	private function buildMemoryAppendResponse(array $request): array {
 		$this->assertMemoryMutationRequest($request);
 		[$materialization] = $this->materializeRequestPreset($request);
@@ -415,7 +435,9 @@ final class AgentComponentPresetTestAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @param array<string,mixed> $request @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $request @return array<string,mixed>
+	 */
 	private function buildMemoryFeedbackResponse(array $request): array {
 		$this->assertMemoryMutationRequest($request);
 		[$materialization] = $this->materializeRequestPreset($request);
@@ -441,7 +463,9 @@ final class AgentComponentPresetTestAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @param array<string,mixed> $request @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $request @return array<string,mixed>
+	 */
 	private function buildMemoryResetResponse(array $request): array {
 		$this->assertMemoryMutationRequest($request);
 		[$materialization] = $this->materializeRequestPreset($request);
@@ -462,7 +486,9 @@ final class AgentComponentPresetTestAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @param array<string,mixed> $request */
+	/**
+	 * @param array<string,mixed> $request
+	 */
 	private function assertMemoryMutationRequest(array $request): void {
 		if($request['confirmed'] !== true) {
 			throw new \RuntimeException('Memory mutation requires explicit confirmation.');
@@ -484,7 +510,9 @@ final class AgentComponentPresetTestAdminDisplay implements IDisplay {
 		return [$this->materializer->materialize($request['preset_id'], $context), $context];
 	}
 
-	/** @param array<string,mixed> $contextVars */
+	/**
+	 * @param array<string,mixed> $contextVars
+	 */
 	private function createContext(string $presetId, array $contextVars): IAgentContext {
 		return $this->materializer->createContext(array_replace($contextVars, [
 			'source' => 'agent-component-preset-test',
@@ -492,7 +520,9 @@ final class AgentComponentPresetTestAdminDisplay implements IDisplay {
 		]));
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function capabilityError(
 		string $capability,
 		string $presetId,
@@ -505,7 +535,9 @@ final class AgentComponentPresetTestAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @param array<string,mixed> $payload @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $payload @return array<string,mixed>
+	 */
 	private function normalizeRequest(array $payload): array {
 		$allowedModes = [
 			'page', 'detail', 'record', 'call_tool', 'resume_tool', 'context_contribute',
@@ -538,7 +570,9 @@ final class AgentComponentPresetTestAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @return array<string,string> */
+	/**
+	 * @return array<string,string>
+	 */
 	private function normalizeSort(mixed $value): array {
 		$allowed = ['name', 'type', 'status', 'capability_names', 'dock_count'];
 		$first = is_array($value) ? reset($value) : null;
@@ -553,7 +587,9 @@ final class AgentComponentPresetTestAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function normalizeArray(mixed $value): array {
 		if($value instanceof \stdClass) {
 			$value = (array)$value;
@@ -561,7 +597,9 @@ final class AgentComponentPresetTestAdminDisplay implements IDisplay {
 		return is_array($value) ? $value : [];
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	private function normalizeToolDefinitions(mixed $definitions): array {
 		$result = [];
 
@@ -612,7 +650,9 @@ final class AgentComponentPresetTestAdminDisplay implements IDisplay {
 		return $result;
 	}
 
-	/** @param array<int,array<string,mixed>> $rows @return array<int,array<string,mixed>> */
+	/**
+	 * @param array<int,array<string,mixed>> $rows @return array<int,array<string,mixed>>
+	 */
 	private function applySearch(array $rows, string $search): array {
 		if($search === '') {
 			return $rows;
@@ -633,7 +673,9 @@ final class AgentComponentPresetTestAdminDisplay implements IDisplay {
 		}));
 	}
 
-	/** @param array<int,array<string,mixed>> $rows @param array<string,string> $sort @return array<int,array<string,mixed>> */
+	/**
+	 * @param array<int,array<string,mixed>> $rows @param array<string,string> $sort @return array<int,array<string,mixed>>
+	 */
 	private function applySort(array $rows, array $sort): array {
 		$key = $sort['key'];
 		$direction = $sort['dir'];
@@ -651,7 +693,9 @@ final class AgentComponentPresetTestAdminDisplay implements IDisplay {
 		return $rows;
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	private function normalizeStringList(mixed $value): array {
 		if(is_string($value)) {
 			$value = explode(',', $value);

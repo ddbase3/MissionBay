@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -187,7 +187,9 @@ final class AgentComponentPresetFlowExpander implements IAgentComponentPresetFlo
 		return $docks;
 	}
 
-	/** @param array<string,mixed> $flow */
+	/**
+	 * @param array<string,mixed> $flow
+	 */
 	private function resourceExists(array $flow, string $resourceId): bool {
 		foreach($flow['resources'] as $resource) {
 			if(is_array($resource) && (string)($resource['id'] ?? '') === $resourceId) {
@@ -198,7 +200,9 @@ final class AgentComponentPresetFlowExpander implements IAgentComponentPresetFlo
 		return false;
 	}
 
-	/** Canonical configured preset resource ID used by flow expansion and preset materialization. */
+	/**
+	 * Canonical configured preset resource ID used by flow expansion and preset materialization.
+	 */
 	public static function getResourceIdForPreset(string $presetId): string {
 		$id = trim('preset_' . $presetId);
 		$id = (string)preg_replace('/[^A-Za-z0-9_]+/', '_', $id);
@@ -214,7 +218,9 @@ final class AgentComponentPresetFlowExpander implements IAgentComponentPresetFlo
 		return strtolower($id);
 	}
 
-	/** @param array<string,mixed> $flow @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $flow @return array<string,mixed>
+	 */
 	private function normalizeFlow(array $flow): array {
 		if(!isset($flow['nodes']) || !is_array($flow['nodes'])) {
 			$flow['nodes'] = [];
@@ -229,7 +235,9 @@ final class AgentComponentPresetFlowExpander implements IAgentComponentPresetFlo
 		return $flow;
 	}
 
-	/** @param array<string,mixed> $data */
+	/**
+	 * @param array<string,mixed> $data
+	 */
 	private function isEnabled(array $data): bool {
 		if(!array_key_exists('enabled', $data)) {
 			return true;

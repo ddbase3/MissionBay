@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -29,7 +29,9 @@ use Base3\MissionBay\Orchestrator\Stage\AgentToolLoopContextKeys;
 
 abstract class AbstractAgentModelDecisionStrategy {
 
-	/** @return array{model:IAiChatModel,messages:array,tool_definitions:array,iteration:int,logger:mixed,continuation_hint:string,model_results:array,mutation_tool_names:array,event_callback:mixed} */
+	/**
+	 * @return array{model:IAiChatModel,messages:array,tool_definitions:array,iteration:int,logger:mixed,continuation_hint:string,model_results:array,mutation_tool_names:array,event_callback:mixed}
+	 */
 	protected function readRuntime(IAgentContext $context): array {
 		$model = $context->getVar(AgentToolLoopContextKeys::MODEL);
 		if (!$model instanceof IAiChatModel) {
@@ -54,14 +56,18 @@ abstract class AbstractAgentModelDecisionStrategy {
 		];
 	}
 
-	/** @param array<int,array<string,mixed>> $messages @param array<int,array<string,mixed>> $toolDefinitions */
+	/**
+	 * @param array<int,array<string,mixed>> $messages @param array<int,array<string,mixed>> $toolDefinitions
+	 */
 	protected function callModel(IAiChatModel $model, array $messages, array $toolDefinitions, array &$modelResults): AiChatResult {
 		$result = $model->complete($messages, $toolDefinitions);
 		$modelResults[] = $result->getMetadata()->toArray();
 		return $result;
 	}
 
-	/** @param array<int,array<string,mixed>> $messages @param array<int,array<string,mixed>> $toolDefinitions */
+	/**
+	 * @param array<int,array<string,mixed>> $messages @param array<int,array<string,mixed>> $toolDefinitions
+	 */
 	protected function streamModel(
 		IAiChatModel $model,
 		array $messages,
@@ -75,7 +81,9 @@ abstract class AbstractAgentModelDecisionStrategy {
 		return $result;
 	}
 
-	/** @param array<int,array<string,mixed>> $messages */
+	/**
+	 * @param array<int,array<string,mixed>> $messages
+	 */
 	protected function buildMessages(array $messages, string $instruction): array {
 		$result = $messages;
 		foreach ($result as $index => $message) {
@@ -94,7 +102,9 @@ abstract class AbstractAgentModelDecisionStrategy {
 		return $result;
 	}
 
-	/** @param array<int,AiToolCall> $toolCalls @return array<int,string> */
+	/**
+	 * @param array<int,AiToolCall> $toolCalls @return array<int,string>
+	 */
 	protected function getToolNames(array $toolCalls): array {
 		$result = [];
 		foreach ($toolCalls as $toolCall) {
@@ -109,7 +119,9 @@ abstract class AbstractAgentModelDecisionStrategy {
 		return array_values($result);
 	}
 
-	/** @param array<int,array<string,mixed>> $messages @param array<int,AiToolCall> $toolCalls @param array<int,array<string,mixed>> $modelResults @param array<int,AgentModelDecisionAssessment> $priorAssessments */
+	/**
+	 * @param array<int,array<string,mixed>> $messages @param array<int,AiToolCall> $toolCalls @param array<int,array<string,mixed>> $modelResults @param array<int,AgentModelDecisionAssessment> $priorAssessments
+	 */
 	protected function toolCallResult(IAgentContext $context, array $messages, AiChatResult $result, array $toolCalls, array $modelResults, AgentModelDecisionAssessment $assessment, array $priorAssessments = []): AgentStageResult {
 		// Text accompanying tool calls is control-phase output. It may already have
 		// been streamed as progress, but it must not enter assistant history or
@@ -132,7 +144,9 @@ abstract class AbstractAgentModelDecisionStrategy {
 		]);
 	}
 
-	/** @param array<int,array<string,mixed>> $modelResults @param array<int,AgentModelDecisionAssessment> $priorAssessments */
+	/**
+	 * @param array<int,array<string,mixed>> $modelResults @param array<int,AgentModelDecisionAssessment> $priorAssessments
+	 */
 	protected function completeResult(
 		IAgentContext $context,
 		AiChatResult $result,
@@ -167,7 +181,9 @@ abstract class AbstractAgentModelDecisionStrategy {
 		return AgentStageResult::patch($patch);
 	}
 
-	/** @param array<int,array<string,mixed>> $existing @param array<int,AgentModelDecisionAssessment> $priorAssessments @return array<int,array<string,mixed>> */
+	/**
+	 * @param array<int,array<string,mixed>> $existing @param array<int,AgentModelDecisionAssessment> $priorAssessments @return array<int,array<string,mixed>>
+	 */
 	protected function appendAssessments(array $existing, array $priorAssessments, AgentModelDecisionAssessment $assessment): array {
 		foreach ($priorAssessments as $priorAssessment) {
 			if ($priorAssessment instanceof AgentModelDecisionAssessment) {
@@ -178,7 +194,9 @@ abstract class AbstractAgentModelDecisionStrategy {
 		return $existing;
 	}
 
-	/** @param array<int,array<string,mixed>> $modelResults @param array<int,AgentModelDecisionAssessment> $assessments */
+	/**
+	 * @param array<int,array<string,mixed>> $modelResults @param array<int,AgentModelDecisionAssessment> $assessments
+	 */
 	protected function recoverModelFailure(IAgentContext $context, \Throwable $e, array $modelResults = [], array $assessments = []): AgentStageResult {
 		$observations = $context->getVar(AgentToolLoopContextKeys::OBSERVATIONS);
 		$existingAssessments = $context->getVar(AgentToolLoopContextKeys::MODEL_DECISION_ASSESSMENTS);
@@ -241,7 +259,9 @@ abstract class AbstractAgentModelDecisionStrategy {
 			: substr($message, 0, 2000);
 	}
 
-	/** @param array<string,mixed> $detail */
+	/**
+	 * @param array<string,mixed> $detail
+	 */
 	protected function failure(string $code, string $message, array $detail): AgentStageResult {
 		return AgentStageResult::patch([
 			AgentToolLoopContextKeys::FAILURE_CODE => $code,
@@ -252,7 +272,9 @@ abstract class AbstractAgentModelDecisionStrategy {
 		]);
 	}
 
-	/** @param array<string,mixed> $payload */
+	/**
+	 * @param array<string,mixed> $payload
+	 */
 	protected function emitEvent(mixed $callback, string $event, array $payload): void {
 		if (is_callable($callback)) {
 			$callback($event, $payload);

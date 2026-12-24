@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -183,7 +183,9 @@ final class ScheduledAgentRunnerJob implements IJob {
 		return $this->formatResult($stats, $errors);
 	}
 
-	/** Returns only the existing authoritative suspended execution, never a new prompt. */
+	/**
+	 * Returns only the existing authoritative suspended execution, never a new prompt.
+	 */
 	public function getPendingReview(string $agentId): ?AgentSuspensionState {
 		return $this->suspensionRepository->findPending($this->buildSuspensionScope($agentId));
 	}
@@ -226,12 +228,16 @@ final class ScheduledAgentRunnerJob implements IJob {
 	}
 
 
-	/** Prevents reruns of a partially completed flow after its suspension expires. */
+	/**
+	 * Prevents reruns of a partially completed flow after its suspension expires.
+	 */
 	public function hasHeldRun(string $agentId): bool {
 		return $this->stateStore->has(self::HOLD_PREFIX . $this->normalizeTechnicalKey($agentId));
 	}
 
-	/** Explicit operator rearm is allowed only after the real suspension has expired. */
+	/**
+	 * Explicit operator rearm is allowed only after the real suspension has expired.
+	 */
 	public function resetExpiredRun(string $agentId): void {
 		$agentId = $this->normalizeTechnicalKey($agentId);
 		if ($agentId === '' || !$this->agentConfigurations->hasAgent($agentId)) {

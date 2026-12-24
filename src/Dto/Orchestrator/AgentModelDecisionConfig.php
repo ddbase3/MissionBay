@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -19,13 +19,17 @@ namespace Base3\MissionBay\Dto\Orchestrator;
 
 final class AgentModelDecisionConfig {
 
-	/** @deprecated Compatibility only. Use a guarded or native strategy. */
+	/**
+	 * @deprecated Compatibility only. Use a guarded or native strategy.
+	 */
 	public const STRATEGY_SIMPLE = 'simple-model-decision';
 	public const STRATEGY_AI_GUARDED = 'ai-guarded-model-decision';
 	public const STRATEGY_NATIVE = 'native-model-decision';
 	public const STRATEGY_NATIVE_CAPABILITY = 'native-capability-model-decision';
 
-	/** @var array<int,string> */
+	/**
+	 * @var array<int,string>
+	 */
 	private const STRATEGIES = [
 		self::STRATEGY_SIMPLE,
 		self::STRATEGY_AI_GUARDED,
@@ -50,7 +54,9 @@ final class AgentModelDecisionConfig {
 		}
 	}
 
-	/** @deprecated Compatibility only. Use aiGuarded() or native(). */
+	/**
+	 * @deprecated Compatibility only. Use aiGuarded() or native().
+	 */
 	public static function simple(): self {
 		return new self(self::STRATEGY_SIMPLE, false, 0.7);
 	}
@@ -71,7 +77,9 @@ final class AgentModelDecisionConfig {
 		return in_array($this->strategy, [self::STRATEGY_NATIVE, self::STRATEGY_NATIVE_CAPABILITY], true);
 	}
 
-	/** @param array<string,mixed> $data */
+	/**
+	 * @param array<string,mixed> $data
+	 */
 	public static function fromArray(array $data): self {
 		$strategy = strtolower(trim((string)($data['strategy'] ?? self::STRATEGY_AI_GUARDED)));
 		if ($strategy === '') {
@@ -107,7 +115,9 @@ final class AgentModelDecisionConfig {
 		return $this->programEnabled;
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	public function toArray(): array {
 		return [
 			'strategy' => $this->strategy,

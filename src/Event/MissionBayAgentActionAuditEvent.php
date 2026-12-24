@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -20,7 +20,9 @@ namespace Base3\MissionBay\Event;
 use Base3\AssistantFoundation\Dto\AgentAction;
 use Base3\CoreFoundation\Event\BaseEvent;
 
-/** Typed audit event for approval, resume, and mutation commit transitions. */
+/**
+ * Typed audit event for approval, resume, and mutation commit transitions.
+ */
 final class MissionBayAgentActionAuditEvent extends BaseEvent {
 
 	private readonly string $timestamp;
@@ -64,12 +66,16 @@ final class MissionBayAgentActionAuditEvent extends BaseEvent {
 		return $this->reason;
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	public function getTrace(): array {
 		return $this->trace;
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	public function getMetadata(): array {
 		return $this->metadata;
 	}
@@ -78,7 +84,9 @@ final class MissionBayAgentActionAuditEvent extends BaseEvent {
 		return $this->timestamp;
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	public static function getAllowedTypes(): array {
 		return [
 			self::TYPE_PREFLIGHT_REJECTED,

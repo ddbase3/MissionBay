@@ -1,5 +1,21 @@
 <?php declare(strict_types=1);
 
+/***********************************************************************
+ * This file is part of MissionBay for BASE3 Framework.
+ *
+ * MissionBay extends the BASE3 framework with a modular runtime
+ * foundation for agent flows, reusable nodes, and dockable resources.
+ * It provides declarative execution for AI-driven workflows.
+ *
+ * Developed by Daniel Dahme
+ * Licensed under GPL-3.0-or-later
+ * https://www.gnu.org/licenses/gpl-3.0.en.html
+ *
+ * https://base3.de/v/missionbay
+ * https://github.com/ddbase3/MissionBay
+ **********************************************************************/
+
+
 namespace Base3\MissionBay\Orchestrator\Program;
 
 use Base3\AssistantFoundation\Api\IAgentContext;
@@ -21,7 +37,9 @@ use Base3\MissionBay\Event\MissionBayToolStartedEvent;
 use Base3\MissionBay\Orchestrator\AgentStageResultAccumulator;
 use Base3\MissionBay\Orchestrator\Stage\AgentToolLoopContextKeys as Keys;
 
-/** Drives the VM through the existing policy and execution stages. It never invokes a domain tool. */
+/**
+ * Drives the VM through the existing policy and execution stages. It never invokes a domain tool.
+ */
 final class ToolProgramExecutionService {
 
 	public function __construct(
@@ -44,7 +62,9 @@ final class ToolProgramExecutionService {
 		return false;
 	}
 
-	/** Adds correlation only for the active, server-generated concrete call. */
+	/**
+	 * Adds correlation only for the active, server-generated concrete call.
+	 */
 	public static function trace(IAgentContext $context, array $trace, string $callId, array $metadata): array {
 		$program = (array)$context->getVar(Keys::PROGRAM_STATE);
 		$parentId = $program['call']['id'] ?? null;
@@ -57,7 +77,9 @@ final class ToolProgramExecutionService {
 		return $trace;
 	}
 
-	/** @param callable():AgentStageResult $execute The same configured tool-execution stage's ordinary process. */
+	/**
+	 * @param callable():AgentStageResult $execute The same configured tool-execution stage's ordinary process.
+	 */
 	public function process(IAgentContext $context, IAgentStage $policy, callable $execute, callable $synchronize): AgentStageResult {
 		$patch = new AgentStageResultAccumulator($context);
 		$snapshot = (array)$context->getVar(Keys::PROGRAM_STATE);

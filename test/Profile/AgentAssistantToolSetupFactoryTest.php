@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -110,7 +110,9 @@ final class AgentAssistantToolSetupFactoryTest extends TestCase {
 		], $names));
 	}
 
-	/** @param array<int,mixed> $plans */
+	/**
+	 * @param array<int,mixed> $plans
+	 */
 	private function selector(array $plans): IAgentProfileSelector {
 		$selector = $this->createStub(IAgentProfileSelector::class);
 		$selector->method('selectPlans')->willReturn($plans);

@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -115,7 +115,9 @@ final class AgentOrchestratorProfileAdminDisplay implements IDisplay {
 		return $this->view->loadTemplate();
 	}
 
-	/** Read-only transfer through the existing authorized display and shared report exporters. */
+	/**
+	 * Read-only transfer through the existing authorized display and shared report exporters.
+	 */
 	private function handleExport(bool $final): string {
 		if(!ConfigurationRecordExport::isSameOriginPost($this->request)) {
 			http_response_code(403);
@@ -132,7 +134,9 @@ final class AgentOrchestratorProfileAdminDisplay implements IDisplay {
 		);
 	}
 
-	/** Apply the same predicates and order for the page and the complete authorized export. */
+	/**
+	 * Apply the same predicates and order for the page and the complete authorized export.
+	 */
 	private function filterAndSortRows(array $payload): array {
 		$rows = array_values(array_map(
 			fn(AgentOrchestratorProfile $profile): array => $this->normalizeRow($profile),
@@ -212,7 +216,9 @@ final class AgentOrchestratorProfileAdminDisplay implements IDisplay {
 		return (string)json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function buildJsonResponse(): array {
 		$payload = $this->request->getJsonBody();
 		$payload = is_array($payload) ? $payload : [];
@@ -227,7 +233,9 @@ final class AgentOrchestratorProfileAdminDisplay implements IDisplay {
 		};
 	}
 
-	/** @param array<string,mixed> $payload @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $payload @return array<string,mixed>
+	 */
 	private function buildPageResponse(array $payload): array {
 		[$rows, $search, $filters, $sort] = $this->filterAndSortRows($payload);
 
@@ -254,7 +262,9 @@ final class AgentOrchestratorProfileAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function buildRecordResponse(string $id): array {
 		$id = $this->normalizeId($id);
 		$profiles = $this->profileRepository->getProfiles();
@@ -270,7 +280,9 @@ final class AgentOrchestratorProfileAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @param array<string,mixed> $payload @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $payload @return array<string,mixed>
+	 */
 	private function buildSaveResponse(array $payload): array {
 		$oldId = $this->normalizeId((string)($payload['old_id'] ?? ''));
 		$id = $this->normalizeId((string)($payload['id'] ?? ''));
@@ -355,7 +367,9 @@ final class AgentOrchestratorProfileAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function buildDeleteResponse(string $id): array {
 		$id = $this->normalizeId($id);
 		if ($id === '') {
@@ -375,7 +389,9 @@ final class AgentOrchestratorProfileAdminDisplay implements IDisplay {
 		return ['ok' => true, 'mode' => 'delete', 'action' => 'deleted', 'id' => $id];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function buildReloadResponse(): array {
 		try {
 			$this->profileRepository->reload();
@@ -387,7 +403,9 @@ final class AgentOrchestratorProfileAdminDisplay implements IDisplay {
 		return ['ok' => true, 'mode' => 'reload', 'action' => 'reloaded'];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function normalizeRow(AgentOrchestratorProfile $profile): array {
 		$data = $profile->toArray();
 		$stages = $profile->getStageIds();
@@ -427,7 +445,9 @@ final class AgentOrchestratorProfileAdminDisplay implements IDisplay {
 		]);
 	}
 
-	/** @return array{key:string,dir:string,type:string} */
+	/**
+	 * @return array{key:string,dir:string,type:string}
+	 */
 	private function normalizeSort(mixed $payload): array {
 		$allowed = ['profile_id', 'label', 'mode', 'enabled', 'enabled_label', 'builtin', 'builtin_label', 'max_tool_loops', 'stage_count'];
 		$first = is_array($payload) && $payload !== [] ? reset($payload) : null;
@@ -438,7 +458,9 @@ final class AgentOrchestratorProfileAdminDisplay implements IDisplay {
 		return ['key' => $key, 'dir' => $dir, 'type' => in_array($key, ['builtin', 'enabled', 'max_tool_loops', 'stage_count'], true) ? 'int' : 'string'];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function error(string $message, string $mode): array {
 		return ['ok' => false, 'mode' => $mode, 'error' => $message];
 	}
@@ -458,7 +480,9 @@ final class AgentOrchestratorProfileAdminDisplay implements IDisplay {
 		return function_exists('mb_strtolower') ? mb_strtolower($value, 'UTF-8') : strtolower($value);
 	}
 
-	/** @param array<string,mixed> $data */
+	/**
+	 * @param array<string,mixed> $data
+	 */
 	private function pretty(array $data): string {
 		$json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 		return is_string($json) ? $json : '{}';

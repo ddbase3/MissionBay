@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -25,7 +25,9 @@ use Base3\MissionBay\Feature\VectorSearchConfigFeature;
 use Throwable;
 use Base3\UiFoundation\Settings\AbstractSettingsTab;
 
-/** Reuses the existing vector-search configuration feature. */
+/**
+ * Reuses the existing vector-search configuration feature.
+ */
 final class VectorsearchconfigSettingsTab extends AbstractSettingsTab {
 
 	public function __construct(

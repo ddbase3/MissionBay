@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -22,7 +22,9 @@ use Base3\MissionBay\VectorStore\AbstractQdrantVectorStoreService;
 
 final class ConfiguredServiceTestVectorStoreDouble extends AbstractQdrantVectorStoreService {
 
-	/** @param array<string,mixed> $result */
+	/**
+	 * @param array<string,mixed> $result
+	 */
 	public function __construct(IRetrievalCollectionDefinition $definition, private readonly array $result) {
 		parent::__construct($definition);
 	}
@@ -31,7 +33,9 @@ final class ConfiguredServiceTestVectorStoreDouble extends AbstractQdrantVectorS
 		return 'configuredservicetestvectorstoredouble';
 	}
 
-	/** @param array<string,mixed> $config @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $config @return array<string,mixed>
+	 */
 	public function test(array $config): array {
 		return $this->result;
 	}

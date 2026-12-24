@@ -1,5 +1,21 @@
 <?php declare(strict_types=1);
 
+/***********************************************************************
+ * This file is part of MissionBay for BASE3 Framework.
+ *
+ * MissionBay extends the BASE3 framework with a modular runtime
+ * foundation for agent flows, reusable nodes, and dockable resources.
+ * It provides declarative execution for AI-driven workflows.
+ *
+ * Developed by Daniel Dahme
+ * Licensed under GPL-3.0-or-later
+ * https://www.gnu.org/licenses/gpl-3.0.en.html
+ *
+ * https://base3.de/v/missionbay
+ * https://github.com/ddbase3/MissionBay
+ **********************************************************************/
+
+
 namespace Base3\MissionBay\Resource\AgentTool\Workspace;
 
 use Base3\AssistantFoundation\Api\IAgentContext;
@@ -15,7 +31,9 @@ use Base3\MissionBay\Service\ConfiguredServiceRuntimeResolver;
 use InvalidArgumentException;
 use RuntimeException;
 
-/** Single resource-side boundary for explicit host binding and current authorization/provider resolution. */
+/**
+ * Single resource-side boundary for explicit host binding and current authorization/provider resolution.
+ */
 abstract class AbstractWorkspaceAgentTool extends AbstractAgentResource implements IAgentTool, ISchemaProvider {
 
 	public function __construct(
@@ -44,7 +62,9 @@ abstract class AbstractWorkspaceAgentTool extends AbstractAgentResource implemen
 		return ['type' => 'object', 'properties' => ['service' => $property], 'required' => ['service']];
 	}
 
-	/** @return array{0:IWorkspaceService,1:\Base3\MissionBay\Dto\WorkspaceReference} */
+	/**
+	 * @return array{0:IWorkspaceService,1:\Base3\MissionBay\Dto\WorkspaceReference}
+	 */
 	protected function access(IAgentContext $context, string $operation): array {
 		$binding = $context->getVar(WorkspaceBinding::CONTEXT_KEY);
 		if (!$binding instanceof WorkspaceBinding) {

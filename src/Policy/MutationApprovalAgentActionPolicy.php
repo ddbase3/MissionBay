@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -26,7 +26,9 @@ use Base3\AssistantFoundation\Dto\AgentAction;
 use Base3\AssistantFoundation\Dto\AgentActionDecision;
 use Base3\MissionBay\Orchestrator\Stage\AgentToolLoopContextKeys;
 
-/** Requires explicit approval for tool definitions declaring side effects. */
+/**
+ * Requires explicit approval for tool definitions declaring side effects.
+ */
 final class MutationApprovalAgentActionPolicy implements IAgentActionPolicy {
 
 	public function __construct(
@@ -112,7 +114,9 @@ final class MutationApprovalAgentActionPolicy implements IAgentActionPolicy {
 		);
 	}
 
-	/** @return ?array<string,mixed> */
+	/**
+	 * @return ?array<string,mixed>
+	 */
 	private function findToolDefinition(string $toolName, IAgentContext $context): ?array {
 		$definitions = $context->getVar(AgentToolLoopContextKeys::TOOL_DEFINITIONS);
 		if (!is_array($definitions)) {
@@ -130,7 +134,9 @@ final class MutationApprovalAgentActionPolicy implements IAgentActionPolicy {
 		return null;
 	}
 
-	/** @param array<string,mixed> $definition @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $definition @return array<string,mixed>
+	 */
 	private function readAnnotations(array $definition): array {
 		$function = is_array($definition['function'] ?? null) ? $definition['function'] : [];
 		$annotations = is_array($definition['annotations'] ?? null) ? $definition['annotations'] : [];
@@ -152,7 +158,9 @@ final class MutationApprovalAgentActionPolicy implements IAgentActionPolicy {
 		return $annotations;
 	}
 
-	/** @param array<string,mixed> $annotations */
+	/**
+	 * @param array<string,mixed> $annotations
+	 */
 	private function requiresApproval(array $annotations): bool {
 		foreach (['destructiveHint', 'destructive'] as $key) {
 			if (($annotations[$key] ?? false) === true) {

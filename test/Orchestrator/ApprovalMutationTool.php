@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -56,7 +56,9 @@ final class ApprovalMutationTool implements IAgentTool, IAgentMutationGuardedToo
 	private int $callCount = 0;
 	private int $version = 1;
 	private bool $authorized = true;
-	/** @var array<string,mixed> */
+	/**
+	 * @var array<string,mixed>
+	 */
 	private array $lastArguments = [];
 	public static function getName(): string { return 'approvalmutationtool'; }
 	public function getToolDefinitions(): array {
@@ -135,7 +137,9 @@ final class ApprovalMutationTool implements IAgentTool, IAgentMutationGuardedToo
 		return ['updated' => true, 'record' => $arguments, 'version' => $this->version];
 	}
 	public function getCallCount(): int { return $this->callCount; }
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	public function getLastArguments(): array { return $this->lastArguments; }
 	public function setVersion(int $version): void { $this->version = $version; }
 	public function setAuthorized(bool $authorized): void { $this->authorized = $authorized; }

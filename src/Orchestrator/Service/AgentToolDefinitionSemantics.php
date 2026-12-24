@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -19,7 +19,9 @@ namespace Base3\MissionBay\Orchestrator\Service;
 
 final class AgentToolDefinitionSemantics {
 
-	/** @param array<string,mixed> $definition */
+	/**
+	 * @param array<string,mixed> $definition
+	 */
 	public function isMutationDefinition(array $definition): bool {
 		$annotations = $this->getAnnotations($definition);
 		foreach ([
@@ -38,7 +40,9 @@ final class AgentToolDefinitionSemantics {
 		return false;
 	}
 
-	/** @param array<string,mixed> $definition */
+	/**
+	 * @param array<string,mixed> $definition
+	 */
 	public function isExplicitReadOnlyDefinition(array $definition): bool {
 		if ($this->isMutationDefinition($definition)) {
 			return false;
@@ -54,7 +58,9 @@ final class AgentToolDefinitionSemantics {
 		return false;
 	}
 
-	/** @param array<string,mixed> $definition */
+	/**
+	 * @param array<string,mixed> $definition
+	 */
 	public function requiresApprovalDefinition(array $definition): bool {
 		$annotations = $this->getAnnotations($definition);
 		foreach (['destructiveHint', 'destructive'] as $key) {
@@ -81,19 +87,25 @@ final class AgentToolDefinitionSemantics {
 		return false;
 	}
 
-	/** @param array<string,mixed> $definition */
+	/**
+	 * @param array<string,mixed> $definition
+	 */
 	public function isBatchableDefinition(array $definition): bool {
 		$annotations = $this->getAnnotations($definition);
 		return ($annotations['batchable'] ?? $annotations['batch_allowed'] ?? false) === true;
 	}
 
-	/** @param array<string,mixed> $definition */
+	/**
+	 * @param array<string,mixed> $definition
+	 */
 	public function isBatchIndependentDefinition(array $definition): bool {
 		$annotations = $this->getAnnotations($definition);
 		return ($annotations['batchIndependent'] ?? $annotations['batch_independent'] ?? false) === true;
 	}
 
-	/** @param array<string,mixed> $definition */
+	/**
+	 * @param array<string,mixed> $definition
+	 */
 	public function getMaxBatchSize(array $definition, int $default = 25): int {
 		$annotations = $this->getAnnotations($definition);
 		$value = $annotations['maxBatchSize'] ?? $annotations['max_batch_size'] ?? $default;
@@ -101,7 +113,9 @@ final class AgentToolDefinitionSemantics {
 		return max(1, $value);
 	}
 
-	/** @param array<string,mixed> $definition */
+	/**
+	 * @param array<string,mixed> $definition
+	 */
 	public function isCommitGuardRequired(array $definition): bool {
 		$annotations = $this->getAnnotations($definition);
 		if (array_key_exists('commitGuardRequired', $annotations)) {
@@ -113,7 +127,9 @@ final class AgentToolDefinitionSemantics {
 		return true;
 	}
 
-	/** @param array<int,array<string,mixed>> $definitions @return array<int,string> */
+	/**
+	 * @param array<int,array<string,mixed>> $definitions @return array<int,string>
+	 */
 	public function getMutationToolNames(array $definitions): array {
 		$result = [];
 		foreach ($definitions as $definition) {
@@ -128,7 +144,9 @@ final class AgentToolDefinitionSemantics {
 		return array_values($result);
 	}
 
-	/** @param array<int,array<string,mixed>> $definitions @return ?array<string,mixed> */
+	/**
+	 * @param array<int,array<string,mixed>> $definitions @return ?array<string,mixed>
+	 */
 	public function findDefinition(array $definitions, string $toolName): ?array {
 		foreach ($definitions as $definition) {
 			if (is_array($definition) && $this->getToolName($definition) === $toolName) {
@@ -138,13 +156,17 @@ final class AgentToolDefinitionSemantics {
 		return null;
 	}
 
-	/** @param array<string,mixed> $definition */
+	/**
+	 * @param array<string,mixed> $definition
+	 */
 	public function getToolName(array $definition): string {
 		$function = is_array($definition['function'] ?? null) ? $definition['function'] : $definition;
 		return trim((string)($function['name'] ?? ''));
 	}
 
-	/** @param array<string,mixed> $definition @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $definition @return array<string,mixed>
+	 */
 	public function getAnnotations(array $definition): array {
 		$function = is_array($definition['function'] ?? null) ? $definition['function'] : [];
 		$annotations = is_array($definition['annotations'] ?? null) ? $definition['annotations'] : [];

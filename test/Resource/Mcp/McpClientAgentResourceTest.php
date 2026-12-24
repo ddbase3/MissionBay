@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -169,7 +169,9 @@ final class McpClientAgentResourceTest extends TestCase {
 		$this->assertStringContainsString('Review pull-request', $blocks[2]->getContent());
 	}
 
-	/** @param array<string,mixed> $config */
+	/**
+	 * @param array<string,mixed> $config
+	 */
 	private function createResource(IMcpClient $client, array $config): McpClientAgentResource {
 		$factory = new McpAgentResourceClientFactoryDouble($client);
 		$resource = new McpClientAgentResource(

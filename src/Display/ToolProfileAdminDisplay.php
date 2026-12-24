@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -116,7 +116,9 @@ final class ToolProfileAdminDisplay implements IDisplay {
 		return $this->view->loadTemplate();
 	}
 
-	/** Read-only transfer through the existing authorized display and shared report exporters. */
+	/**
+	 * Read-only transfer through the existing authorized display and shared report exporters.
+	 */
 	private function handleExport(bool $final): string {
 		if(!ConfigurationRecordExport::isSameOriginPost($this->request)) {
 			http_response_code(403);
@@ -139,7 +141,9 @@ final class ToolProfileAdminDisplay implements IDisplay {
 		);
 	}
 
-	/** Apply the same predicates and order for the page and the complete authorized export. */
+	/**
+	 * Apply the same predicates and order for the page and the complete authorized export.
+	 */
 	private function filterAndSortRows(array $request): array {
 		$rows = $this->loadRows();
 		$rows = $this->applySearch($rows, $request['search']);

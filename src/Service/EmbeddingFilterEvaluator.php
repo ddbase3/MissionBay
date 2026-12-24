@@ -2,10 +2,18 @@
 
 /***********************************************************************
  * This file is part of MissionBay for BASE3 Framework.
+ *
+ * MissionBay extends the BASE3 framework with a modular runtime
+ * foundation for agent flows, reusable nodes, and dockable resources.
+ * It provides declarative execution for AI-driven workflows.
+ *
+ * Developed by Daniel Dahme
  * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
- * https://base3.de
- ***********************************************************************/
+ *
+ * https://base3.de/v/missionbay
+ * https://github.com/ddbase3/MissionBay
+ **********************************************************************/
 
 namespace Base3\MissionBay\Service;
 
@@ -13,12 +21,16 @@ use Base3\AssistantFoundation\Api\IEmbeddingFilterCriterion;
 use Base3\AssistantFoundation\Dto\EmbeddingSourceReference;
 use Base3\CoreFoundation\Api\IClassMap;
 
-/** Resolves configured criteria through the existing ClassMap and evaluates their conjunction. */
+/**
+ * Resolves configured criteria through the existing ClassMap and evaluates their conjunction.
+ */
 final class EmbeddingFilterEvaluator {
 
 	public function __construct(private readonly IClassMap $classMap) {}
 
-	/** @return array<string,IEmbeddingFilterCriterion> */
+	/**
+	 * @return array<string,IEmbeddingFilterCriterion>
+	 */
 	public function getCriteria(): array {
 		$criteria = [];
 		foreach ($this->classMap->getInstancesByInterface(IEmbeddingFilterCriterion::class) as $criterion) {
@@ -31,7 +43,9 @@ final class EmbeddingFilterEvaluator {
 		return $criteria;
 	}
 
-	/** @return list<array{criterion:string,config:array}> Validated settings, with no implicit criteria. */
+	/**
+	 * @return list<array{criterion:string,config:array}> Validated settings, with no implicit criteria.
+	 */
 	public function normalize(array $filters): array {
 		if (!array_is_list($filters)) throw new \InvalidArgumentException('Embedding filters must be a list.');
 		if ($filters === []) return [];
@@ -68,12 +82,16 @@ final class EmbeddingFilterEvaluator {
 		return $compiled;
 	}
 
-	/** Stable inventory selection revision shared by enqueue and the worker. */
+	/**
+	 * Stable inventory selection revision shared by enqueue and the worker.
+	 */
 	public static function selectionHash(array $config): string {
 		return hash('sha256', json_encode($config['filters'] ?? null, JSON_THROW_ON_ERROR));
 	}
 
-	/** A coarse authoritative exclusion is sufficient to skip enumeration of the entire kind. */
+	/**
+	 * A coarse authoritative exclusion is sufficient to skip enumeration of the entire kind.
+	 */
 	public function acceptsSourceKind(string $kind, array $compiled): bool {
 		foreach ($compiled as $filter) {
 			if (!$filter['criterion']->acceptsSourceKind($kind, $filter['config'])) return false;
@@ -81,7 +99,9 @@ final class EmbeddingFilterEvaluator {
 		return true;
 	}
 
-	/** All configured criteria must admit the unit. Empty list admits every eligible unit. */
+	/**
+	 * All configured criteria must admit the unit. Empty list admits every eligible unit.
+	 */
 	public function matches(EmbeddingSourceReference $source, array $compiled): bool {
 		foreach ($compiled as $filter) {
 			if (!$filter['criterion']->matches($source, $filter['config'])) return false;

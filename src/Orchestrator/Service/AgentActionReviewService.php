@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -42,7 +42,9 @@ use Base3\MissionBay\Orchestrator\AgentActionFingerprint;
 use Base3\MissionBay\Exception\AgentSubAgentSuspendedException;
 use Base3\MissionBay\Orchestrator\Stage\AgentToolLoopContextKeys;
 
-/** Converts policy review decisions into a durable, transport-neutral suspension. */
+/**
+ * Converts policy review decisions into a durable, transport-neutral suspension.
+ */
 final class AgentActionReviewService {
 
 	private AgentMutationCommitGuardService $mutationCommitGuardService;
@@ -551,7 +553,9 @@ final class AgentActionReviewService {
 		return new AgentActionReview($title, $message, $summary);
 	}
 
-	/** @return ?array<string,mixed> */
+	/**
+	 * @return ?array<string,mixed>
+	 */
 	private function buildToolProvidedReview(AgentAction $action, IAgentContext $context): ?array {
 		$tool = $this->findTool($action->getName(), $context);
 		if (!$tool instanceof IConfirmableAgentTool) {
@@ -586,7 +590,9 @@ final class AgentActionReviewService {
 		return null;
 	}
 
-	/** @param array<string,mixed> $function @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $function @return array<string,mixed>
+	 */
 	private function buildSchemaSummary(AgentAction $action, array $function): array {
 		$parameters = is_array($function['parameters'] ?? null) ? $function['parameters'] : [];
 		$properties = is_array($parameters['properties'] ?? null) ? $parameters['properties'] : [];
@@ -630,7 +636,9 @@ final class AgentActionReviewService {
 		return $name === '' ? 'Value' : ucfirst($name);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function findToolDefinition(string $toolName, IAgentContext $context): array {
 		$definitions = $context->getVar(AgentToolLoopContextKeys::TOOL_DEFINITIONS);
 		if (!is_array($definitions)) {
@@ -657,7 +665,9 @@ final class AgentActionReviewService {
 		};
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function createSnapshot(IAgentContext $context, array $projectedPatch): array {
 		return [
 			'orchestrator_profile' => (string)($context->getVar(AgentToolLoopContextKeys::ORCHESTRATOR_PROFILE) ?? ''),
@@ -679,7 +689,9 @@ final class AgentActionReviewService {
 		];
 	}
 
-	/** @return array<int,mixed> */
+	/**
+	 * @return array<int,mixed>
+	 */
 	private function arrayValue(IAgentContext $context, string $key, array $projectedPatch = []): array {
 		$value = array_key_exists($key, $projectedPatch)
 			? $projectedPatch[$key]
@@ -694,7 +706,9 @@ final class AgentActionReviewService {
 		return $value === true;
 	}
 
-	/** @param array<int,mixed> $values @return array<int,array<string,mixed>> */
+	/**
+	 * @param array<int,mixed> $values @return array<int,array<string,mixed>>
+	 */
 	private function mapObjects(array $values, string $class): array {
 		$result = [];
 		foreach ($values as $value) {
@@ -706,7 +720,9 @@ final class AgentActionReviewService {
 	}
 
 
-	/** @param array<string,mixed> $projectedPatch */
+	/**
+	 * @param array<string,mixed> $projectedPatch
+	 */
 	private function cancelled(array $projectedPatch): AgentStageResult {
 		return AgentStageResult::patch(array_merge($projectedPatch, [
 			AgentToolLoopContextKeys::ACTION_REVIEW_CANDIDATES => [],
@@ -738,7 +754,9 @@ final class AgentActionReviewService {
 		}
 	}
 
-	/** @param array<string,mixed> $metadata */
+	/**
+	 * @param array<string,mixed> $metadata
+	 */
 	private function emitAudit(
 		string $type,
 		AgentAction $action,
@@ -769,7 +787,9 @@ final class AgentActionReviewService {
 		}
 	}
 
-	/** @param array<string,mixed> $detail */
+	/**
+	 * @param array<string,mixed> $detail
+	 */
 	private function failure(string $code, string $message, array $detail = []): AgentStageResult {
 		return AgentStageResult::patch([
 			AgentToolLoopContextKeys::FAILURE_CODE => $code,

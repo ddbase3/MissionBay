@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -153,7 +153,9 @@ final class SearchConfigDisplay extends AbstractServiceConfigGridDisplay {
 		return false;
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	protected function listDriverDefinitions(): array {
 		$rows = parent::listDriverDefinitions();
 		foreach($rows as &$row) {

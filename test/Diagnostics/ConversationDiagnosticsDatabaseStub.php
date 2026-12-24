@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -30,9 +30,13 @@ final class ConversationDiagnosticsDatabaseStub implements IDatabase {
 
 	public bool $installed = true;
 	public int $legacy = 0;
-	/** @var array<int,array<string,mixed>> */
+	/**
+	 * @var array<int,array<string,mixed>>
+	 */
 	public array $owners = [];
-	/** @var array<int,array<string,mixed>> */
+	/**
+	 * @var array<int,array<string,mixed>>
+	 */
 	public array $chatObjects = [];
 	private array $result = [];
 

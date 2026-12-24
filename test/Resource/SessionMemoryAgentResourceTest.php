@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -342,7 +342,9 @@ final class SessionMemoryAgentResourceTest extends TestCase {
 		$resource->listConversations();
 	}
 
-	/** @param array<string,mixed> $config */
+	/**
+	 * @param array<string,mixed> $config
+	 */
 	private function resource(SessionMemorySessionStub $session, string $id, array $config = []): SessionMemoryAgentResource {
 		$resource = new SessionMemoryAgentResource($session, new SessionMemoryConfigResolverStub(), $id);
 		$resource->setConfig(array_merge(['namespace' => 'chatbot', 'max' => 4], $config));

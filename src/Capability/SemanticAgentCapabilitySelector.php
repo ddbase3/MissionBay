@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -227,7 +227,9 @@ final class SemanticAgentCapabilitySelector implements IAgentCapabilitySelector 
 		);
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	private function buildFunctionMessages(
 		AgentCapabilitySelectionRequest $request,
 		AgentCapabilitySelection $candidates
@@ -282,7 +284,9 @@ final class SemanticAgentCapabilitySelector implements IAgentCapabilitySelector 
 		];
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	private function buildSourceMessages(
 		AgentCapabilityCatalog $catalog,
 		AgentCapabilitySelectionRequest $request,
@@ -327,7 +331,9 @@ final class SemanticAgentCapabilitySelector implements IAgentCapabilitySelector 
 		];
 	}
 
-	/** @param array<int,mixed> $messages */
+	/**
+	 * @param array<int,mixed> $messages
+	 */
 	private function buildSourceContext(array $messages, string $fallback): string {
 		$rows = [];
 		foreach ($messages as $message) {
@@ -359,7 +365,9 @@ final class SemanticAgentCapabilitySelector implements IAgentCapabilitySelector 
 		return $context !== '' ? $context : trim($fallback);
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	private function sourcePayload(
 		AgentCapabilityCatalog $catalog,
 		AgentCapabilitySelection $candidates,
@@ -515,7 +523,9 @@ final class SemanticAgentCapabilitySelector implements IAgentCapabilitySelector 
 		]];
 	}
 
-	/** @param array<string,bool> $contextTokens */
+	/**
+	 * @param array<string,bool> $contextTokens
+	 */
 	private function sourceCapabilityRelevance(
 		AgentCapability $capability,
 		string $context,
@@ -547,7 +557,9 @@ final class SemanticAgentCapabilitySelector implements IAgentCapabilitySelector 
 		return $score;
 	}
 
-	/** @return array<string,bool> */
+	/**
+	 * @return array<string,bool>
+	 */
 	private function selectionTokens(string $text): array {
 		$parts = preg_split('/[^\\p{L}\\p{N}_]+/u', $text) ?: [];
 		$result = [];
@@ -565,7 +577,9 @@ final class SemanticAgentCapabilitySelector implements IAgentCapabilitySelector 
 		return trim(preg_replace('/\\s+/', ' ', $text) ?? $text);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function sourceCapabilitySummary(AgentCapability $capability): array {
 		$description = trim($capability->getDescription());
 		if (strlen($description) > 160) {
@@ -579,7 +593,9 @@ final class SemanticAgentCapabilitySelector implements IAgentCapabilitySelector 
 		];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function capabilitySummary(AgentCapability $capability): array {
 		$description = trim($capability->getDescription());
 		if (strlen($description) > 600) {
@@ -604,7 +620,9 @@ final class SemanticAgentCapabilitySelector implements IAgentCapabilitySelector 
 		];
 	}
 
-	/** @param array<int,mixed> $payload */
+	/**
+	 * @param array<int,mixed> $payload
+	 */
 	private function encodePayload(array $payload): string {
 		$json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 		if (!is_string($json)) {
@@ -626,7 +644,9 @@ final class SemanticAgentCapabilitySelector implements IAgentCapabilitySelector 
 		return substr($text, 0, $headLength) . $separator . substr($text, -$tailLength);
 	}
 
-	/** @return ?array<int,string> */
+	/**
+	 * @return ?array<int,string>
+	 */
 	private function parseSelectedNames(string $content, bool $sources): ?array {
 		$content = trim($content);
 		if ($content === '') {
@@ -909,7 +929,9 @@ final class SemanticAgentCapabilitySelector implements IAgentCapabilitySelector 
 		return array_keys($required);
 	}
 
-	/** @param array<int,AgentCapability> $capabilities @return array<int,string> */
+	/**
+	 * @param array<int,AgentCapability> $capabilities @return array<int,string>
+	 */
 	private function sourceKeys(array $capabilities): array {
 		$result = [];
 		foreach ($capabilities as $capability) {
@@ -919,7 +941,9 @@ final class SemanticAgentCapabilitySelector implements IAgentCapabilitySelector 
 		return array_keys($result);
 	}
 
-	/** @param array<int,string> $toolNames @return array<int,string> */
+	/**
+	 * @param array<int,string> $toolNames @return array<int,string>
+	 */
 	private function sourceKeysForToolNames(AgentCapabilityCatalog $catalog, array $toolNames): array {
 		$result = [];
 		foreach ($toolNames as $toolName) {

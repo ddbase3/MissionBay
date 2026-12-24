@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -82,7 +82,9 @@ final class AgentContextProfileResolver {
 		}
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	public function getProfile(string $id): array {
 		$id = $this->normalizeId($id);
 		if ($id === '') {
@@ -97,7 +99,9 @@ final class AgentContextProfileResolver {
 		return $this->normalizeProfile($id, $settings);
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	public function resolveComponents(string $profileId): array {
 		$profileId = $this->normalizeId($profileId);
 		if ($profileId === '') {
@@ -130,7 +134,9 @@ final class AgentContextProfileResolver {
 		return $components;
 	}
 
-	/** @param array<string,mixed> $settings @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $settings @return array<string,mixed>
+	 */
 	public function normalizeProfile(string $id, array $settings): array {
 		$id = $this->normalizeId((string)($settings['id'] ?? $id));
 		$label = trim((string)($settings['label'] ?? ''));
@@ -145,7 +151,9 @@ final class AgentContextProfileResolver {
 		];
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	public function getPresetOptions(): array {
 		$rows = [];
 		foreach ($this->presetRepository->getPresets() as $id => $preset) {
@@ -177,7 +185,9 @@ final class AgentContextProfileResolver {
 		return $rows;
 	}
 
-	/** @param array<string,mixed> $preset */
+	/**
+	 * @param array<string,mixed> $preset
+	 */
 	private function isContextPreset(array $preset): bool {
 		$type = trim((string)($preset['type'] ?? ''));
 		if ($type === '') {
@@ -188,7 +198,9 @@ final class AgentContextProfileResolver {
 		return $resource instanceof IAgentResource && $resource instanceof IAgentContextContributor;
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function requirePreset(string $presetId): array {
 		$preset = $this->presetRepository->getPreset($presetId, []);
 		if ($preset === []) {
@@ -201,7 +213,9 @@ final class AgentContextProfileResolver {
 		return $preset;
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	private function normalizeIds(mixed $value): array {
 		if (is_string($value)) {
 			$value = explode(',', $value);

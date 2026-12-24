@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -43,16 +43,24 @@ final class AgentComponentPresetMaterializer implements IAgentComponentPresetMat
 
 	private const LOG_SCOPE = 'missionbay_component_preset';
 
-	/** @var array<string,IAgentResource> */
+	/**
+	 * @var array<string,IAgentResource>
+	 */
 	private array $resources = [];
 
-	/** @var array<string,bool> */
+	/**
+	 * @var array<string,bool>
+	 */
 	private array $resolving = [];
 
-	/** @var array<int,string> */
+	/**
+	 * @var array<int,string>
+	 */
 	private array $warnings = [];
 
-	/** @var array<string,array<int,string>> */
+	/**
+	 * @var array<string,array<int,string>>
+	 */
 	private array $resolvedDocks = [];
 
 	public function __construct(
@@ -229,7 +237,9 @@ final class AgentComponentPresetMaterializer implements IAgentComponentPresetMat
 		return $result;
 	}
 
-	/** @param array<int,string> $capabilities */
+	/**
+	 * @param array<int,string> $capabilities
+	 */
 	private function createToolCapability(
 		string $presetId,
 		array $preset,
@@ -271,7 +281,9 @@ final class AgentComponentPresetMaterializer implements IAgentComponentPresetMat
 		return $wrapper;
 	}
 
-	/** @param array<int,string> $capabilities */
+	/**
+	 * @param array<int,string> $capabilities
+	 */
 	private function createMemoryCapability(
 		string $presetId,
 		?IAgentResource $resource,
@@ -325,7 +337,9 @@ final class AgentComponentPresetMaterializer implements IAgentComponentPresetMat
 		return $capabilities;
 	}
 
-	/** @param array<int,string> $declaredCapabilities */
+	/**
+	 * @param array<int,string> $declaredCapabilities
+	 */
 	private function validateDeclaredCapabilities(
 		string $presetId,
 		?IAgentResource $resource,
@@ -350,7 +364,9 @@ final class AgentComponentPresetMaterializer implements IAgentComponentPresetMat
 		}
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	private function normalizeCapabilities(mixed $value): array {
 		if(is_string($value)) {
 			$value = explode(',', $value);
@@ -373,7 +389,9 @@ final class AgentComponentPresetMaterializer implements IAgentComponentPresetMat
 		return array_values(array_unique($result));
 	}
 
-	/** @param array<string,mixed> $data */
+	/**
+	 * @param array<string,mixed> $data
+	 */
 	private function isEnabled(array $data): bool {
 		if(!array_key_exists('enabled', $data)) {
 			return true;
@@ -411,7 +429,9 @@ final class AgentComponentPresetMaterializer implements IAgentComponentPresetMat
 		return strtolower($id);
 	}
 
-	/** @param array<string,mixed> $context */
+	/**
+	 * @param array<string,mixed> $context
+	 */
 	private function warn(string $message, array $context = []): void {
 		$detail = $context === [] ? '' : ' ' . (string)json_encode($context, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 		$log = $message . $detail;

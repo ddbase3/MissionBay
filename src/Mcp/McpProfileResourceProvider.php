@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -92,7 +92,9 @@ class McpProfileResourceProvider implements IAgentResourceProvider {
 		];
 	}
 
-	/** Shared with full discovery results for clients that do not read resources. */
+	/**
+	 * Shared with full discovery results for clients that do not read resources.
+	 */
 	public static function getProgrammingGuide(): string {
 		$language = new ToolProgramDefinitionService();
 		return implode("\n", [

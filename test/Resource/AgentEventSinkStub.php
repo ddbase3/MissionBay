@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -30,7 +30,9 @@ class AgentEventSinkStub implements IAgentEventSink {
 	public bool $disconnected = false;
 	public bool $throwOnPush = false;
 
-	/** @var array<int, array{0:string,1:array<string,mixed>}> */
+	/**
+	 * @var array<int, array{0:string,1:array<string,mixed>}>
+	 */
 	public array $pushed = [];
 
 	public function emit(AgentExecutionEvent $event): void {

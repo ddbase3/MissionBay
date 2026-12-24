@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -21,7 +21,9 @@ use Base3\MissionBay\Node\Ai\OpenAiResponseNode;
 
 final class OpenAiResponseNodeProbe extends OpenAiResponseNode {
 
-	/** @var array<int,array{api_key:string,model:string,messages:array}> */
+	/**
+	 * @var array<int,array{api_key:string,model:string,messages:array}>
+	 */
 	public array $requests = [];
 
 	public string $reply = 'Generated answer';

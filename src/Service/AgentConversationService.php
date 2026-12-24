@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -52,7 +52,9 @@ final class AgentConversationService implements IAgentConversationRuntimeService
 		return 'missionbay';
 	}
 
-	/** Resolve only existing, explicitly authorized conversations, never an implicit active chat. */
+	/**
+	 * Resolve only existing, explicitly authorized conversations, never an implicit active chat.
+	 */
 	public function bindWorkspace(AgentConversationRequest $request, string $conversationId, bool $create = true): WorkspaceBinding {
 		$serviceId = $request->getAgentConfiguration()['workspace_service'] ?? '';
 		if (!is_string($serviceId) || $serviceId === '' || $conversationId === '') {
@@ -71,7 +73,9 @@ final class AgentConversationService implements IAgentConversationRuntimeService
 		return $this->workspaceLifecycle->bindConversation($channel, $conversationId, $serviceId, $exists, $create, $expiresAt);
 	}
 
-	/** Invoked by the existing scheduled runner execution path, after policy and lock checks. */
+	/**
+	 * Invoked by the existing scheduled runner execution path, after policy and lock checks.
+	 */
 	public function bindScheduledWorkspace(AgentConversationRequest $request): WorkspaceBinding {
 		$context = $request->getContext();
 		$id = $context['scheduled_agent_id'] ?? '';
@@ -299,7 +303,9 @@ final class AgentConversationService implements IAgentConversationRuntimeService
 		return [$memory, $nodeId, $materialization->getWarnings()];
 	}
 
-	/** @param array<int,string> $warnings */
+	/**
+	 * @param array<int,string> $warnings
+	 */
 	private function buildState(
 		IAgentConversationMemory $memory,
 		string $nodeId,
@@ -338,7 +344,9 @@ final class AgentConversationService implements IAgentConversationRuntimeService
 		);
 	}
 
-	/** @param array<string,mixed> $message @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $message @return array<string,mixed>
+	 */
 	private function normalizeMessage(array $message): array {
 		$id = trim((string)($message['id'] ?? ''));
 		$role = strtolower(trim((string)($message['role'] ?? '')));

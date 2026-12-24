@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -126,7 +126,9 @@ final class McpProfileAuthorizerTest extends TestCase {
 		self::assertSame(403, $result->getStatusCode());
 	}
 
-	/** @param array<string,mixed> $server */
+	/**
+	 * @param array<string,mixed> $server
+	 */
 	private function request(array $server): IRequest {
 		$request = $this->createStub(IRequest::class);
 		$request->method('server')->willReturnCallback(

@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -97,7 +97,9 @@ final class RetrievalSearchAdminDisplay implements IDisplay {
 		);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function buildJsonResponse(): array {
 		$payload = $this->request->getJsonBody();
 		$payload = is_array($payload) ? $payload : [];
@@ -123,7 +125,9 @@ final class RetrievalSearchAdminDisplay implements IDisplay {
 		}
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function buildBootstrapResponse(): array {
 		return [
 			'ok' => true,
@@ -135,7 +139,9 @@ final class RetrievalSearchAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @param array<string,mixed> $payload @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $payload @return array<string,mixed>
+	 */
 	private function buildSearchResponse(array $payload): array {
 		return $this->retrievalSearchService->search(
 			trim((string)($payload['preset_id'] ?? '')),
@@ -144,7 +150,9 @@ final class RetrievalSearchAdminDisplay implements IDisplay {
 		);
 	}
 
-	/** @param array<string,mixed> $payload @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $payload @return array<string,mixed>
+	 */
 	private function buildContextResponse(array $payload): array {
 		return $this->retrievalSearchService->context(
 			trim((string)($payload['preset_id'] ?? '')),
@@ -153,7 +161,9 @@ final class RetrievalSearchAdminDisplay implements IDisplay {
 		);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function normalizeArray(mixed $value): array {
 		if($value instanceof \stdClass) {
 			$value = (array)$value;

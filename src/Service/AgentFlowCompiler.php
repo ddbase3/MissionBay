@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -140,7 +140,9 @@ final class AgentFlowCompiler implements IAgentFlowCompiler {
 		);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function createBaseFlow(): array {
 		return [
 			'nodes' => [[
@@ -166,7 +168,9 @@ final class AgentFlowCompiler implements IAgentFlowCompiler {
 		];
 	}
 
-	/** @param array<string,mixed> $flow @param array<string,mixed> $settings @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $flow @param array<string,mixed> $settings @return array<string,mixed>
+	 */
 	private function applyCapabilityConfiguration(array $flow, array $settings): array {
 		$nodeIndex = $this->findAssistantNodeIndex($flow);
 		if ($nodeIndex === null) {
@@ -226,7 +230,9 @@ final class AgentFlowCompiler implements IAgentFlowCompiler {
 		return $flow;
 	}
 
-	/** @param array<string,mixed> $flow */
+	/**
+	 * @param array<string,mixed> $flow
+	 */
 	private function assertSingleChatModel(array $flow, string $presetId): void {
 		$nodeIndex = $this->findAssistantNodeIndex($flow);
 
@@ -245,7 +251,9 @@ final class AgentFlowCompiler implements IAgentFlowCompiler {
 		}
 	}
 
-	/** @param array<string,mixed> $flow */
+	/**
+	 * @param array<string,mixed> $flow
+	 */
 	private function findAssistantNodeIndex(array $flow): ?int {
 		foreach ($flow['nodes'] ?? [] as $index => $node) {
 			if (!is_array($node)) {
@@ -285,7 +293,9 @@ final class AgentFlowCompiler implements IAgentFlowCompiler {
 		return array_values($result);
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	private function normalizeStringIds(mixed $value): array {
 		if (is_string($value)) {
 			$value = preg_split('/[\r\n,]+/', $value) ?: [];
@@ -313,7 +323,9 @@ final class AgentFlowCompiler implements IAgentFlowCompiler {
 		return in_array(strtolower(trim((string)$value)), ['1', 'true', 'yes', 'on'], true);
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	private function normalizeAgentComponents(mixed $value): array {
 		if (!is_array($value)) {
 			return [];

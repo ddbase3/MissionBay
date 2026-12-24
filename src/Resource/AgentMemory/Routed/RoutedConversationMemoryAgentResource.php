@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -52,7 +52,9 @@ final class RoutedConversationMemoryAgentResource extends AbstractAgentResource 
 		return $this->translation->translate('ConversationMemory', 'router', 'description');
 	}
 
-	/** @return AgentNodeDock[] */
+	/**
+	 * @return AgentNodeDock[]
+	 */
 	public function getDockDefinitions(): array {
 		return [
 			new AgentNodeDock(
@@ -189,7 +191,9 @@ final class RoutedConversationMemoryAgentResource extends AbstractAgentResource 
 			? $this->requireAuthenticated() : $this->requireAnonymous();
 	}
 
-	/** The active IUsermanager adapter defines authentication, not an ILIAS ID convention. */
+	/**
+	 * The active IUsermanager adapter defines authentication, not an ILIAS ID convention.
+	 */
 	private function currentUserId(): ?string {
 		$user = $this->usermanager->getUser();
 		if ($user === null) {

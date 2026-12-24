@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -27,13 +27,19 @@ use PHPUnit\Framework\TestCase;
 
 final class McpClientQueueTransport implements IMcpTransport {
 
-	/** @var array<int,McpHttpResponse> */
+	/**
+	 * @var array<int,McpHttpResponse>
+	 */
 	private array $responses;
 
-	/** @var array<int,McpHttpRequest> */
+	/**
+	 * @var array<int,McpHttpRequest>
+	 */
 	private array $requests = [];
 
-	/** @param array<int,McpHttpResponse> $responses */
+	/**
+	 * @param array<int,McpHttpResponse> $responses
+	 */
 	public function __construct(array $responses) {
 		$this->responses = array_values($responses);
 	}
@@ -49,12 +55,16 @@ final class McpClientQueueTransport implements IMcpTransport {
 		return $response;
 	}
 
-	/** @return array<int,McpHttpRequest> */
+	/**
+	 * @return array<int,McpHttpRequest>
+	 */
 	public function getRequests(): array {
 		return $this->requests;
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	public function getDecodedRequest(int $index): array {
 		return json_decode($this->requests[$index]->getBody(), true, 512, JSON_THROW_ON_ERROR);
 	}

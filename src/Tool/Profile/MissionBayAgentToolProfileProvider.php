@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -203,7 +203,9 @@ final class MissionBayAgentToolProfileProvider implements IAgentToolProfileProvi
 		);
 	}
 
-	/** @param array<string,mixed> $definition @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $definition @return array<string,mixed>
+	 */
 	private function normalizeDefinition(array $definition): array {
 		if (is_array($definition['function'] ?? null)) {
 			return $definition;
@@ -225,7 +227,9 @@ final class MissionBayAgentToolProfileProvider implements IAgentToolProfileProvi
 		return $result;
 	}
 
-	/** @param array<int,mixed> $profileIds @return array<int,string> */
+	/**
+	 * @param array<int,mixed> $profileIds @return array<int,string>
+	 */
 	private function normalizeIds(array $profileIds): array {
 		$result = [];
 		foreach ($profileIds as $profileId) {

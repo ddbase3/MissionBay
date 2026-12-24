@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -334,7 +334,9 @@ final class AgentSelectedNativeModelDecisionStrategy implements IAgentModelDecis
 		);
 	}
 
-	/** @param array<int,string> $toolNames */
+	/**
+	 * @param array<int,string> $toolNames
+	 */
 	private function selectionForToolNames(
 		AgentCapabilityCatalog $catalog,
 		array $toolNames,
@@ -404,7 +406,9 @@ final class AgentSelectedNativeModelDecisionStrategy implements IAgentModelDecis
 		]);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function sourceSelectionToolDefinition(AgentCapabilitySelectionConfig $config): array {
 		return [
 			'type' => 'function',
@@ -432,7 +436,9 @@ final class AgentSelectedNativeModelDecisionStrategy implements IAgentModelDecis
 		];
 	}
 
-	/** @param array<int,AiToolCall> $calls */
+	/**
+	 * @param array<int,AiToolCall> $calls
+	 */
 	private function sourceSelectionCall(array $calls): ?AiToolCall {
 		foreach ($calls as $call) {
 			if ($call instanceof AiToolCall && $call->getName() === self::SOURCE_SELECTION_TOOL) {
@@ -442,7 +448,9 @@ final class AgentSelectedNativeModelDecisionStrategy implements IAgentModelDecis
 		return null;
 	}
 
-	/** @param array<int,array<string,mixed>> $messages @param array<int,AiToolCall> $calls */
+	/**
+	 * @param array<int,array<string,mixed>> $messages @param array<int,AiToolCall> $calls
+	 */
 	private function appendIgnoredMixedToolMessages(array &$messages, array $calls, AiToolCall $sourceCall): void {
 		foreach ($calls as $call) {
 			if (!$call instanceof AiToolCall || $call->getId() === $sourceCall->getId()) {
@@ -457,7 +465,9 @@ final class AgentSelectedNativeModelDecisionStrategy implements IAgentModelDecis
 		}
 	}
 
-	/** @param array<string,mixed> $content @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $content @return array<string,mixed>
+	 */
 	private function toolMessage(AiToolCall $call, array $content): array {
 		$json = json_encode($content, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 		return [
@@ -467,7 +477,9 @@ final class AgentSelectedNativeModelDecisionStrategy implements IAgentModelDecis
 		];
 	}
 
-	/** @return array<string,bool> */
+	/**
+	 * @return array<string,bool>
+	 */
 	private function toolNameMap(AgentCapabilityCatalog $catalog): array {
 		$result = [];
 		foreach ($catalog->all() as $capability) {
@@ -476,7 +488,9 @@ final class AgentSelectedNativeModelDecisionStrategy implements IAgentModelDecis
 		return $result;
 	}
 
-	/** @param array<int,string> $toolNames @return array<int,array<string,mixed>> */
+	/**
+	 * @param array<int,string> $toolNames @return array<int,array<string,mixed>>
+	 */
 	private function definitionsForToolNames(AgentCapabilityCatalog $catalog, array $toolNames): array {
 		$wanted = array_fill_keys($toolNames, true);
 		$result = [];
@@ -488,7 +502,9 @@ final class AgentSelectedNativeModelDecisionStrategy implements IAgentModelDecis
 		return $result;
 	}
 
-	/** @param array<int,array<string,mixed>> $activeDefinitions @return array<int,string> */
+	/**
+	 * @param array<int,array<string,mixed>> $activeDefinitions @return array<int,string>
+	 */
 	private function historicalMutationNames(IAgentContext $context, array $activeDefinitions): array {
 		$existing = $context->getVar(AgentToolLoopContextKeys::MUTATION_TOOL_NAMES);
 		$selectionApplied = $context->getVar(AgentToolLoopContextKeys::CAPABILITY_SELECTION_APPLIED) === true;
@@ -496,7 +512,9 @@ final class AgentSelectedNativeModelDecisionStrategy implements IAgentModelDecis
 		return $this->mergeNames($existing, $this->toolDefinitionSemantics->getMutationToolNames($activeDefinitions));
 	}
 
-	/** @param array<int,string> $left @param array<int,string> $right @return array<int,string> */
+	/**
+	 * @param array<int,string> $left @param array<int,string> $right @return array<int,string>
+	 */
 	private function mergeNames(array $left, array $right): array {
 		$result = [];
 		foreach (array_merge($left, $right) as $name) {
@@ -508,7 +526,9 @@ final class AgentSelectedNativeModelDecisionStrategy implements IAgentModelDecis
 		return array_keys($result);
 	}
 
-	/** @param array<int,string> $left @param array<int,string> $right */
+	/**
+	 * @param array<int,string> $left @param array<int,string> $right
+	 */
 	private function sameToolSet(array $left, array $right): bool {
 		sort($left);
 		sort($right);

@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -173,7 +173,9 @@ final class AgentSelectedNativeModelDecisionStrategyTest extends TestCase {
 		$this->assertStringContainsString('capability_source_switch_precedes_tools', (string)($messages[count($messages) - 1]['content'] ?? ''));
 	}
 
-	/** @param array<int,AgentSelectedNativeSourceToolDouble> $tools */
+	/**
+	 * @param array<int,AgentSelectedNativeSourceToolDouble> $tools
+	 */
 	private function catalog(array $tools): AgentCapabilityCatalog {
 		$definitions = [];
 		foreach ($tools as $tool) {
@@ -182,7 +184,9 @@ final class AgentSelectedNativeModelDecisionStrategyTest extends TestCase {
 		return (new AgentCapabilityCatalogBuilder())->build($tools, $definitions);
 	}
 
-	/** @param array<int,AgentSelectedNativeSourceToolDouble> $tools */
+	/**
+	 * @param array<int,AgentSelectedNativeSourceToolDouble> $tools
+	 */
 	private function context(
 		IAiChatModel $model,
 		array $tools,
@@ -227,14 +231,18 @@ final class AgentSelectedNativeModelDecisionStrategyTest extends TestCase {
 		]);
 	}
 
-	/** @param array<string,mixed> $patch */
+	/**
+	 * @param array<string,mixed> $patch
+	 */
 	private function apply(AgentContext $context, array $patch): void {
 		foreach ($patch as $key => $value) {
 			$context->setVar($key, $value);
 		}
 	}
 
-	/** @param array<int,array<string,mixed>> $definitions @return array<int,string> */
+	/**
+	 * @param array<int,array<string,mixed>> $definitions @return array<int,string>
+	 */
 	private function toolNames(array $definitions): array {
 		$result = [];
 		foreach ($definitions as $definition) {
@@ -246,7 +254,9 @@ final class AgentSelectedNativeModelDecisionStrategyTest extends TestCase {
 		return $result;
 	}
 
-	/** @param array<int,array<string,mixed>> $messages */
+	/**
+	 * @param array<int,array<string,mixed>> $messages
+	 */
 	private function systemText(array $messages): string {
 		foreach ($messages as $message) {
 			if (($message['role'] ?? null) === 'system') {

@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -26,7 +26,9 @@ use Base3\MissionBay\Orchestrator\AgentToolOrchestratorResult;
 
 final class AgentAssistantTurnResult {
 
-	/** @var array<int,array<string,mixed>> */
+	/**
+	 * @var array<int,array<string,mixed>>
+	 */
 	private array $modelResults = [];
 
 	/**
@@ -134,7 +136,9 @@ final class AgentAssistantTurnResult {
 		return $this->getExecutionStatus() === AgentExecutionStatus::CANCELLED;
 	}
 
-	/** @return array<int,AgentInteractionRequest> */
+	/**
+	 * @return array<int,AgentInteractionRequest>
+	 */
 	public function getInteractionRequests(): array {
 		return $this->orchestrationResult?->getInteractionRequests() ?? [];
 	}
@@ -143,7 +147,9 @@ final class AgentAssistantTurnResult {
 		return $this->orchestrationResult?->getResumeHandle() ?? '';
 	}
 
-	/** @return array<int,\Base3\AssistantFoundation\Dto\AgentCapabilitySelection> */
+	/**
+	 * @return array<int,\Base3\AssistantFoundation\Dto\AgentCapabilitySelection>
+	 */
 	public function getCapabilitySelections(): array {
 		return $this->orchestrationResult?->getCapabilitySelections() ?? [];
 	}

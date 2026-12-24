@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -23,7 +23,9 @@ use Base3\MissionBay\Api\IEmbeddingFlowDefinitionFactory;
 use Base3\MissionBay\Api\IEmbeddingIndexingRunner;
 use Base3\MissionBay\Api\IEmbeddingOrchestratorConfigRepository;
 
-/** Runs the existing indexing flow for one scope; the extractor owns claim eligibility. */
+/**
+ * Runs the existing indexing flow for one scope; the extractor owns claim eligibility.
+ */
 final class EmbeddingIndexingRunner implements IEmbeddingIndexingRunner {
 
 	public function __construct(

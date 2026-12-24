@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -70,7 +70,9 @@ final class AgentComponentPresetRepositoryTest extends TestCase {
 		$this->assertSame([['remove', 'agent-component-preset', 'first'], ['save']], $calls);
 	}
 
-	/** @param array<int|string,mixed> $records @param array<int,array<int,string>> $calls */
+	/**
+	 * @param array<int|string,mixed> $records @param array<int,array<int,string>> $calls
+	 */
 	private function repository(array &$records, array &$calls = []): AgentComponentPresetRepository {
 		$settings = $this->createStub(ISettingsStore::class);
 		$settings->method('getGroup')->willReturnCallback(static function(string $group) use (&$records): array { return $records; });

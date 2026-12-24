@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -31,7 +31,9 @@ final class McpToolPresetMaterializer {
 
 	private const LOG_SCOPE = 'missionbay_mcp';
 
-	/** @var array<int,string> */
+	/**
+	 * @var array<int,string>
+	 */
 	private array $warnings = [];
 
 	public function __construct(
@@ -43,7 +45,9 @@ final class McpToolPresetMaterializer {
 		return 'mcptoolpresetmaterializer';
 	}
 
-	/** @param array<string,mixed> $profile */
+	/**
+	 * @param array<string,mixed> $profile
+	 */
 	public function createContext(array $profile): IAgentContext {
 		return $this->presetMaterializer->createContext([
 			'mcp' => true,
@@ -113,12 +117,16 @@ final class McpToolPresetMaterializer {
 		];
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	public function getWarnings(): array {
 		return array_values(array_unique($this->warnings));
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	private function normalizeStringList(mixed $value): array {
 		if($value === null || $value === '') {
 			return [];
@@ -147,7 +155,9 @@ final class McpToolPresetMaterializer {
 		$target['object:' . spl_object_id($object)] = $object;
 	}
 
-	/** @param array<string,mixed> $context */
+	/**
+	 * @param array<string,mixed> $context
+	 */
 	private function warn(string $message, array $context = []): void {
 		$this->warnings[] = $message;
 		$context['scope'] = self::LOG_SCOPE;

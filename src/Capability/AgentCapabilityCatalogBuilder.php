@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -134,7 +134,9 @@ final class AgentCapabilityCatalogBuilder {
 		return $result;
 	}
 
-	/** @param array<string,mixed> $definition @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $definition @return array<string,mixed>
+	 */
 	private function withBatchDescription(array $definition): array {
 		if (
 			($definition['batchable'] ?? false) !== true
@@ -157,7 +159,9 @@ final class AgentCapabilityCatalogBuilder {
 		return $definition;
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	private function normalizeStrings(mixed $values): array {
 		if (!is_array($values)) {
 			return [];
@@ -175,7 +179,9 @@ final class AgentCapabilityCatalogBuilder {
 		return array_keys($result);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function collectMetadata(array $definition): array {
 		$metadata = [];
 		foreach ([

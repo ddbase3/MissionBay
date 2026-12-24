@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -29,7 +29,9 @@ use Base3\AssistantFoundation\Dto\AgentToolResult;
 use Base3\AssistantFoundation\Dto\AiToolCall;
 use Base3\MissionBay\Orchestrator\AgentActionFingerprint;
 
-/** Converts policy review decisions into a transport-neutral suspension. */
+/**
+ * Converts policy review decisions into a transport-neutral suspension.
+ */
 final class AgentActionReviewStage implements IAgentStage {
 
 	public function __construct(
@@ -147,7 +149,9 @@ final class AgentActionReviewStage implements IAgentStage {
 		};
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function createSnapshot(IAgentContext $context): array {
 		return [
 			'iteration' => (int)($context->getVar(AgentToolLoopContextKeys::ITERATION) ?? 0),
@@ -164,13 +168,17 @@ final class AgentActionReviewStage implements IAgentStage {
 		];
 	}
 
-	/** @return array<int,mixed> */
+	/**
+	 * @return array<int,mixed>
+	 */
 	private function arrayValue(IAgentContext $context, string $key): array {
 		$value = $context->getVar($key);
 		return is_array($value) ? $value : [];
 	}
 
-	/** @param array<int,mixed> $values @return array<int,array<string,mixed>> */
+	/**
+	 * @param array<int,mixed> $values @return array<int,array<string,mixed>>
+	 */
 	private function mapObjects(array $values, string $class): array {
 		$result = [];
 		foreach ($values as $value) {

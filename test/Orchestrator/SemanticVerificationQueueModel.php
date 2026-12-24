@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -40,10 +40,14 @@ final class SemanticVerificationQueueModel implements IAiChatModel {
 		return 'semanticverificationqueuemodel';
 	}
 
-	/** @var array<int,mixed> */
+	/**
+	 * @var array<int,mixed>
+	 */
 	private array $responses;
 
-	/** @var array<int,array{0:array<int,array<string,mixed>>,1:array<int,array<string,mixed>>}> */
+	/**
+	 * @var array<int,array{0:array<int,array<string,mixed>>,1:array<int,array<string,mixed>>}>
+	 */
 	private array $calls = [];
 
 	/**

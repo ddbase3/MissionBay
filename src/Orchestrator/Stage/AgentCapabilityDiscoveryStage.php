@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -88,7 +88,9 @@ final class AgentCapabilityDiscoveryStage implements IAgentStage {
 		], $payload);
 	}
 
-	/** @param array<string,mixed> $payload */
+	/**
+	 * @param array<string,mixed> $payload
+	 */
 	private function emit(IAgentContext $context, array $payload): void {
 		$callback = $context->getVar(AgentToolLoopContextKeys::EVENT_CALLBACK);
 		if (!is_callable($callback)) {
@@ -100,7 +102,9 @@ final class AgentCapabilityDiscoveryStage implements IAgentStage {
 		}
 	}
 
-	/** @param array<string,mixed> $detail */
+	/**
+	 * @param array<string,mixed> $detail
+	 */
 	private function failure(string $code, string $message, array $detail = []): AgentStageResult {
 		return AgentStageResult::patch([
 			AgentToolLoopContextKeys::FAILURE_CODE => $code,

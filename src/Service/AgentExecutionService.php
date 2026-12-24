@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -177,7 +177,9 @@ final class AgentExecutionService implements IAgentRuntimeService {
 		];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function normalizeInputs(array $inputs): array {
 		if (!array_key_exists(self::CANONICAL_USER_INPUT, $inputs) && array_key_exists(self::LEGACY_USER_INPUT, $inputs)) {
 			$inputs[self::CANONICAL_USER_INPUT] = $inputs[self::LEGACY_USER_INPUT];
@@ -262,7 +264,9 @@ final class AgentExecutionService implements IAgentRuntimeService {
 		return [$flow, []];
 	}
 
-	/** @param array<string,mixed> $flow */
+	/**
+	 * @param array<string,mixed> $flow
+	 */
 	private function findAssistantNodeIndex(array $flow, string $assistantNodeId): ?int {
 		foreach ($flow['nodes'] ?? [] as $index => $node) {
 			if (!is_array($node)) {

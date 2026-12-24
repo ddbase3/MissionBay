@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -39,7 +39,9 @@ use Base3\MissionBay\Dto\Assistant\PreparedAgentResume;
 use Base3\MissionBay\Orchestrator\AgentActionFingerprint;
 use Base3\MissionBay\Orchestrator\Stage\AgentToolLoopContextKeys;
 
-/** Claims, validates, and consumes a durable one-time agent resume handle. */
+/**
+ * Claims, validates, and consumes a durable one-time agent resume handle.
+ */
 final class AgentActionResumeService {
 
 	private AgentInteractionResponseResolver $responseResolver;
@@ -62,7 +64,9 @@ final class AgentActionResumeService {
 		);
 	}
 
-	/** Releases the same owned claim when preparation or execution terminates before consumption. */
+	/**
+	 * Releases the same owned claim when preparation or execution terminates before consumption.
+	 */
 	public function release(PreparedAgentResume $prepared): void {
 		$this->releaseBestEffort($prepared->getClaim());
 	}
@@ -455,7 +459,9 @@ final class AgentActionResumeService {
 		]);
 	}
 
-	/** @param array<int,mixed> $actions @return array<int,mixed> */
+	/**
+	 * @param array<int,mixed> $actions @return array<int,mixed>
+	 */
 	private function withoutAction(array $actions, string $actionId): array {
 		return array_values(array_filter(
 			$actions,
@@ -536,7 +542,9 @@ final class AgentActionResumeService {
 		}
 	}
 
-	/** @param array<string,mixed> $metadata */
+	/**
+	 * @param array<string,mixed> $metadata
+	 */
 	private function emitAudit(
 		string $type,
 		AgentAction $action,
@@ -648,7 +656,9 @@ final class AgentActionResumeService {
 		}
 	}
 
-	/** @param array<string,mixed> $detail */
+	/**
+	 * @param array<string,mixed> $detail
+	 */
 	private function failure(string $code, string $message, array $detail = []): AgentStageResult {
 		return AgentStageResult::patch([
 			AgentToolLoopContextKeys::FAILURE_CODE => $code,

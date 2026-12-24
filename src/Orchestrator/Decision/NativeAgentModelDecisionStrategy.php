@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -214,7 +214,9 @@ final class NativeAgentModelDecisionStrategy extends AbstractAgentModelDecisionS
 	}
 
 
-	/** @param array<int,array<string,mixed>> $modelResults */
+	/**
+	 * @param array<int,array<string,mixed>> $modelResults
+	 */
 	private function cancelledResult(array $modelResults, string $publishedContent, string $delivery): AgentStageResult {
 		return AgentStageResult::patch([
 			AgentToolLoopContextKeys::MODEL_RESULTS => $modelResults,
@@ -241,7 +243,9 @@ final class NativeAgentModelDecisionStrategy extends AbstractAgentModelDecisionS
 		return $sink instanceof IAgentEventSink && $sink->isCancelled();
 	}
 
-	/** @param array<int,array<string,mixed>> $toolDefinitions */
+	/**
+	 * @param array<int,array<string,mixed>> $toolDefinitions
+	 */
 	private function buildDecisionInstruction(array $toolDefinitions): string {
 		$guidelines = [
 			'<BASE3-TOOL-GUIDELINES>',
@@ -277,7 +281,9 @@ final class NativeAgentModelDecisionStrategy extends AbstractAgentModelDecisionS
 		return implode("\n", $guidelines);
 	}
 
-	/** @param array<int,array<string,mixed>> $toolDefinitions @return array<int,string> */
+	/**
+	 * @param array<int,array<string,mixed>> $toolDefinitions @return array<int,string>
+	 */
 	private function getApprovalToolGuidelines(array $toolDefinitions): array {
 		$result = [];
 		foreach ($toolDefinitions as $definition) {
@@ -301,7 +307,9 @@ final class NativeAgentModelDecisionStrategy extends AbstractAgentModelDecisionS
 		return $result;
 	}
 
-	/** @param array<int,array<string,mixed>> $toolDefinitions @return array<int,array<string,mixed>> */
+	/**
+	 * @param array<int,array<string,mixed>> $toolDefinitions @return array<int,array<string,mixed>>
+	 */
 	private function buildModelToolDefinitions(array $toolDefinitions): array {
 		$result = [];
 		foreach ($toolDefinitions as $definition) {
@@ -335,7 +343,9 @@ final class NativeAgentModelDecisionStrategy extends AbstractAgentModelDecisionS
 		return $result;
 	}
 
-	/** @param array<string,mixed> $definition */
+	/**
+	 * @param array<string,mixed> $definition
+	 */
 	private function getToolDescription(array $definition): string {
 		$function = is_array($definition['function'] ?? null)
 			? $definition['function']
@@ -344,7 +354,9 @@ final class NativeAgentModelDecisionStrategy extends AbstractAgentModelDecisionS
 		return trim((string)($function['description'] ?? ''));
 	}
 
-	/** @param array<string,mixed> $metadata */
+	/**
+	 * @param array<string,mixed> $metadata
+	 */
 	private function containsToolCallMetadata(array $metadata): bool {
 		$event = strtolower(trim((string)($metadata['event'] ?? '')));
 		if (in_array($event, ['toolcall', 'tool_call', 'tool_calls', 'function_call'], true)) {
@@ -354,7 +366,9 @@ final class NativeAgentModelDecisionStrategy extends AbstractAgentModelDecisionS
 		return is_array($metadata['tool_calls'] ?? null) && $metadata['tool_calls'] !== [];
 	}
 
-	/** @param array<int,string> $mutationToolNames */
+	/**
+	 * @param array<int,string> $mutationToolNames
+	 */
 	private function buildExecutionLedgerInstruction(IAgentContext $context, array $mutationToolNames): string {
 		$toolResults = [];
 		foreach ([AgentToolLoopContextKeys::OBSERVATIONS, AgentToolLoopContextKeys::TOOL_RESULTS] as $key) {
@@ -376,7 +390,9 @@ final class NativeAgentModelDecisionStrategy extends AbstractAgentModelDecisionS
 		)->buildFinalResponseInstruction();
 	}
 
-	/** @param array<int,string> $mutationToolNames */
+	/**
+	 * @param array<int,string> $mutationToolNames
+	 */
 	private function canStreamTerminalContent(IAgentContext $context, mixed $eventCallback, array $mutationToolNames): bool {
 		if (!is_callable($eventCallback)) {
 			return false;
@@ -385,7 +401,9 @@ final class NativeAgentModelDecisionStrategy extends AbstractAgentModelDecisionS
 		return !$this->requiresBufferedMutationGuard($context, $mutationToolNames);
 	}
 
-	/** @param array<int,string> $mutationToolNames */
+	/**
+	 * @param array<int,string> $mutationToolNames
+	 */
 	private function requiresBufferedMutationGuard(IAgentContext $context, array $mutationToolNames): bool {
 		$toolResults = [];
 		foreach ([AgentToolLoopContextKeys::OBSERVATIONS, AgentToolLoopContextKeys::TOOL_RESULTS] as $key) {

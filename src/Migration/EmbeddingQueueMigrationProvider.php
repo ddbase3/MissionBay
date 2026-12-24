@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -22,7 +22,9 @@ use Base3\CoreFoundation\Database\Api\IDatabase;
 use Base3\CoreFoundation\Migration\Api\IDatabaseMigrationProvider;
 use Base3\CoreFoundation\State\Api\IStateStore;
 
-/** The single schema owner for MissionBay's shared embedding inventory and queue. */
+/**
+ * The single schema owner for MissionBay's shared embedding inventory and queue.
+ */
 final class EmbeddingQueueMigrationProvider implements IDatabaseMigrationProvider {
 
 	public function __construct(private readonly IContainer $container) {}

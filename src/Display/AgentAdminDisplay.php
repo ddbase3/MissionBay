@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -66,7 +66,9 @@ final class AgentAdminDisplay implements IDisplay {
 	 */
 	private ?array $policyOptions = null;
 
-	/** @var array<string,mixed> */
+	/**
+	 * @var array<string,mixed>
+	 */
 	private array $data = [];
 
 	public function __construct(
@@ -172,7 +174,9 @@ final class AgentAdminDisplay implements IDisplay {
 		return $this->view->loadTemplate();
 	}
 
-	/** Read-only transfer through the existing authorized display and shared report exporters. */
+	/**
+	 * Read-only transfer through the existing authorized display and shared report exporters.
+	 */
 	private function handleExport(bool $final): string {
 		if(!ConfigurationRecordExport::isSameOriginPost($this->request)) {
 			http_response_code(403);
@@ -209,7 +213,9 @@ final class AgentAdminDisplay implements IDisplay {
 		);
 	}
 
-	/** Apply the same predicates and order for the page and the complete authorized export. */
+	/**
+	 * Apply the same predicates and order for the page and the complete authorized export.
+	 */
 	private function filterAndSortRows(array $request): array {
 		$rows = $this->loadRows();
 		$rows = $this->applySearch($rows, $request['search']);
@@ -737,7 +743,9 @@ final class AgentAdminDisplay implements IDisplay {
 		return $this->buildExecutedRunResponse($id, $result);
 	}
 
-	/** @param array<string,mixed> $payload */
+	/**
+	 * @param array<string,mixed> $payload
+	 */
 	private function buildJobReviewResponse(string $id, array $payload): array {
 		$id = $this->normalizeTechnicalKey($id);
 		if ($id === '' || !$this->agentConfigurations->hasAgent($id)) {
@@ -827,7 +835,9 @@ final class AgentAdminDisplay implements IDisplay {
 		return $grants;
 	}
 
-	/** @param array<string,string> $grants */
+	/**
+	 * @param array<string,string> $grants
+	 */
 	private function savePersistentApprovals(string $agentId, array $grants, string $actorId): void {
 		$current = $this->agentConfigurations->getAgent($agentId);
 		if ($current === null) {
@@ -846,7 +856,9 @@ final class AgentAdminDisplay implements IDisplay {
 		$this->agentConfigurations->saveAgent($agentId, $current);
 	}
 
-	/** @param array<string,mixed> $payload */
+	/**
+	 * @param array<string,mixed> $payload
+	 */
 	private function buildRevokeApprovalResponse(string $agentId, array $payload): array {
 		if ($agentId === '' || !$this->agentConfigurations->hasAgent($agentId)) {
 			return $this->buildRunResumeError('hitl_resume_unavailable');
@@ -950,7 +962,9 @@ final class AgentAdminDisplay implements IDisplay {
 		];
 	}
 
-	/** @param array<int,mixed> $requests */
+	/**
+	 * @param array<int,mixed> $requests
+	 */
 	private function buildRunInteractionResponse(
 		string $id,
 		string $status,

@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -23,7 +23,9 @@ use Base3\MissionBay\Api\IRetrievalCollectionConfigRepository;
 use Base3\MissionBay\Api\IRetrievalCollectionSchema;
 use Base3\MissionBay\Api\IRetrievalCollectionReadAccess;
 
-/** Resolves the explicitly selected schema of each collection. */
+/**
+ * Resolves the explicitly selected schema of each collection.
+ */
 final class RetrievalCollectionDefinition implements IRetrievalCollectionReadAccess {
 
 	public function __construct(

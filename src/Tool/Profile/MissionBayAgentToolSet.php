@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -271,7 +271,9 @@ final class MissionBayAgentToolSet implements IAgentConfirmableToolSet {
 		return $this->executeCall($approvedCall, $metadata, true);
 	}
 
-	/** @param array<string,mixed> $metadata */
+	/**
+	 * @param array<string,mixed> $metadata
+	 */
 	private function createCall(string $callId, string $toolName, array $arguments, array $metadata): AiToolCall {
 		$callId = trim($callId);
 		$toolName = trim($toolName);
@@ -281,7 +283,9 @@ final class MissionBayAgentToolSet implements IAgentConfirmableToolSet {
 		], $metadata));
 	}
 
-	/** @param array<string,mixed> $metadata */
+	/**
+	 * @param array<string,mixed> $metadata
+	 */
 	private function executeCall(AiToolCall $call, array $metadata, bool $approvedMutation = false): AgentToolResult {
 		$callId = $call->getId();
 		$toolName = $call->getName();
@@ -407,12 +411,16 @@ final class MissionBayAgentToolSet implements IAgentConfirmableToolSet {
 		);
 	}
 
-	/** @return ?array<string,mixed> */
+	/**
+	 * @return ?array<string,mixed>
+	 */
 	private function findDefinition(string $toolName): ?array {
 		return $this->definitionSemantics->findDefinition($this->catalog->getToolDefinitions(), $toolName);
 	}
 
-	/** @param array<string,mixed> $definition */
+	/**
+	 * @param array<string,mixed> $definition
+	 */
 	private function readRisk(array $definition): string {
 		$annotations = $this->definitionSemantics->getAnnotations($definition);
 		$riskHint = strtolower(trim((string)($annotations['riskHint'] ?? '')));
@@ -425,7 +433,9 @@ final class MissionBayAgentToolSet implements IAgentConfirmableToolSet {
 			: 'medium';
 	}
 
-	/** @return array<string,string> */
+	/**
+	 * @return array<string,string>
+	 */
 	private function buildBinding(): array {
 		$result = [
 			'runtime_id' => $this->readContextString(['runtime_id', 'agent_runtime']),
@@ -464,7 +474,9 @@ final class MissionBayAgentToolSet implements IAgentConfirmableToolSet {
 		$this->context->setVar(AgentToolLoopContextKeys::TRACE, $trace);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function resultMetadata(AiToolCall $call): array {
 		$metadata = $call->getMetadata();
 		return [
@@ -474,7 +486,9 @@ final class MissionBayAgentToolSet implements IAgentConfirmableToolSet {
 		];
 	}
 
-	/** @param array<string,mixed> $metadata @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $metadata @return array<string,mixed>
+	 */
 	private function buildAuditMetadata(string $callId, array $metadata): array {
 		$trace = array_replace($this->buildBaseTrace(), is_array($metadata['trace'] ?? null) ? $metadata['trace'] : []);
 		return [
@@ -487,7 +501,9 @@ final class MissionBayAgentToolSet implements IAgentConfirmableToolSet {
 		];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function buildBaseTrace(): array {
 		$trace = [
 			'runtime_id' => $this->readContextString(['runtime_id', 'agent_runtime']),
@@ -501,7 +517,9 @@ final class MissionBayAgentToolSet implements IAgentConfirmableToolSet {
 		return array_filter($trace, static fn(mixed $value): bool => is_scalar($value) && trim((string)$value) !== '');
 	}
 
-	/** @param array<int,string> $keys */
+	/**
+	 * @param array<int,string> $keys
+	 */
 	private function readContextString(array $keys): string {
 		foreach ($keys as $key) {
 			try {
@@ -521,7 +539,9 @@ final class MissionBayAgentToolSet implements IAgentConfirmableToolSet {
 		return '';
 	}
 
-	/** @param array<string,mixed> $metadata */
+	/**
+	 * @param array<string,mixed> $metadata
+	 */
 	private function readMetadataString(array $metadata, string $key, string $default = ''): string {
 		$value = $metadata[$key] ?? null;
 		if (is_scalar($value) || $value === null) {
@@ -533,7 +553,9 @@ final class MissionBayAgentToolSet implements IAgentConfirmableToolSet {
 		return $default;
 	}
 
-	/** @param array<string,mixed> $metadata */
+	/**
+	 * @param array<string,mixed> $metadata
+	 */
 	private function emitAudit(string $type, AgentAction $action, string $reason, array $metadata = []): void {
 		if (!$this->eventManager instanceof IEventManager) {
 			return;

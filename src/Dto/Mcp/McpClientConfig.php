@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -184,7 +184,9 @@ final class McpClientConfig {
 		return $this->endpoint;
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	public function getSupportedProtocolVersions(): array {
 		if($this->protocolVersion !== self::PROTOCOL_AUTO) {
 			return [$this->protocolVersion];
@@ -225,7 +227,9 @@ final class McpClientConfig {
 		return $this->clientVersion;
 	}
 
-	/** @return array<string,string> */
+	/**
+	 * @return array<string,string>
+	 */
 	public function getConnectionHeaders(): array {
 		$headers = $this->headers;
 
@@ -283,7 +287,9 @@ final class McpClientConfig {
 		return $text;
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	public function toDiagnosticArray(): array {
 		$parts = parse_url($this->endpoint);
 
@@ -301,7 +307,9 @@ final class McpClientConfig {
 		];
 	}
 
-	/** @return array<string,string> */
+	/**
+	 * @return array<string,string>
+	 */
 	private static function normalizeHeaders(mixed $headers): array {
 		if($headers === null || $headers === '') {
 			return [];

@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -169,7 +169,9 @@ final class ConfiguredAiModelConfigurationProvider implements IAiModelConfigurat
 		);
 	}
 
-	/** @param array<string,mixed> $options @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $options @return array<string,mixed>
+	 */
 	private function normalizeProviderOptions(array $options): array {
 		$result = $options;
 		if (array_key_exists('maxTokens', $result)) {
@@ -190,7 +192,9 @@ final class ConfiguredAiModelConfigurationProvider implements IAiModelConfigurat
 		return $result;
 	}
 
-	/** @param array<string,mixed> $options */
+	/**
+	 * @param array<string,mixed> $options
+	 */
 	private function resolveChatCompletionPath(string $driver, array $options): string {
 		$path = trim((string)($options['chatCompletionPath'] ?? ($options['chat_completion_path'] ?? ($options['path'] ?? ''))));
 

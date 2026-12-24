@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -460,7 +460,9 @@ final class ConfiguredServiceTestExecutionBehaviorTest extends TestCase {
 		$this->assertArrayNotHasKey('audioBytes', $result['details']);
 	}
 
-	/** @param array<int,array<int,float>> $vectors */
+	/**
+	 * @param array<int,array<int,float>> $vectors
+	 */
 	private function embeddingModel(array $vectors): IAiEmbeddingModel {
 		$model = $this->createStub(IAiEmbeddingModel::class);
 		$model->method('embedResult')->willReturn(new AiEmbeddingResult($vectors, $this->metadata()));
@@ -473,14 +475,18 @@ final class ConfiguredServiceTestExecutionBehaviorTest extends TestCase {
 		return $model;
 	}
 
-	/** @param array<int,array<string,mixed>> $images */
+	/**
+	 * @param array<int,array<string,mixed>> $images
+	 */
 	private function imageModel(array $images): IImageGenerationModel {
 		$model = $this->createStub(IImageGenerationModel::class);
 		$model->method('generateResult')->willReturn(new AiImageResult($images, $this->metadata()));
 		return $model;
 	}
 
-	/** @param array<int,array<string,mixed>> $results @param array<int,array<string,mixed>> $citations */
+	/**
+	 * @param array<int,array<string,mixed>> $results @param array<int,array<string,mixed>> $citations
+	 */
 	private function searchModel(string $answer, array $results = [], array $citations = []): ISearchService {
 		$model = $this->createStub(ISearchService::class);
 		$model->method('searchResult')->willReturn(new AiSearchResult('OpenAI', $answer, $results, $citations, $this->metadata()));
@@ -488,7 +494,9 @@ final class ConfiguredServiceTestExecutionBehaviorTest extends TestCase {
 	}
 
 
-	/** @param array<string,mixed> $health */
+	/**
+	 * @param array<string,mixed> $health
+	 */
 	private function vectorStore(array $health): ConfiguredServiceTestVectorStoreDouble {
 		return new ConfiguredServiceTestVectorStoreDouble(
 			$this->createStub(IRetrievalCollectionDefinition::class),
@@ -509,7 +517,9 @@ final class ConfiguredServiceTestExecutionBehaviorTest extends TestCase {
 		);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function config(string $type, string $id = 'service', string $model = 'model-v1'): array {
 		$driver = match($type) {
 			'llm' => 'openai-chat',
@@ -529,7 +539,9 @@ final class ConfiguredServiceTestExecutionBehaviorTest extends TestCase {
 		]];
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function bearerConnection(bool $withSecret = true): array {
 		$auth = ['type' => 'bearer'];
 		if($withSecret) {
@@ -544,7 +556,9 @@ final class ConfiguredServiceTestExecutionBehaviorTest extends TestCase {
 		);
 	}
 
-	/** @param array<string,mixed>|null $connection */
+	/**
+	 * @param array<string,mixed>|null $connection
+	 */
 	private function tester(object $runtimeService, ?ILogger $logger = null, ?array $connection = null): ConfiguredServiceTestService {
 		$map = $this->createStub(IClassMap::class);
 		$map->method('getInstancesByInterface')->willReturn([

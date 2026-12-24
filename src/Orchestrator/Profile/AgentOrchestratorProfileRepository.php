@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -41,7 +41,9 @@ final class AgentOrchestratorProfileRepository {
 		private readonly FixedSettingsDefinitionAvailability $availability
 	) {}
 
-	/** @return array<string,AgentOrchestratorProfile> */
+	/**
+	 * @return array<string,AgentOrchestratorProfile>
+	 */
 	public function getProfiles(): array {
 		$definitions = $this->getBuiltinDefinitions();
 		$profiles = [];
@@ -145,7 +147,9 @@ final class AgentOrchestratorProfileRepository {
 		return isset($this->getBuiltinDefinitions()[$id]);
 	}
 
-	/** @param array<string,mixed> $settings */
+	/**
+	 * @param array<string,mixed> $settings
+	 */
 	public function save(string $id, array $settings): AgentOrchestratorProfile {
 		$id = self::normalizeId($id);
 		if ($id === '' || $id === self::AUTO_PROFILE_ID) {
@@ -175,7 +179,9 @@ final class AgentOrchestratorProfileRepository {
 		$this->settingsStore->reload();
 	}
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
 	public function getOptions(): array {
 		$options = [];
 		foreach ($this->getProfiles() as $profile) {
@@ -195,7 +201,9 @@ final class AgentOrchestratorProfileRepository {
 	}
 
 
-	/** @return array<string,IAgentOrchestratorProfile> */
+	/**
+	 * @return array<string,IAgentOrchestratorProfile>
+	 */
 	private function getBuiltinDefinitions(): array {
 		$definitions = [];
 		foreach ($this->classMap->getInstancesByInterface(IAgentOrchestratorProfile::class) as $definition) {
@@ -217,7 +225,9 @@ final class AgentOrchestratorProfileRepository {
 		return $definitions;
 	}
 
-	/** @param array<string,mixed> $settings */
+	/**
+	 * @param array<string,mixed> $settings
+	 */
 	private function fromArray(string $id, array $settings, bool $builtin): AgentOrchestratorProfile {
 		$mode = strtolower(trim((string)($settings['mode'] ?? AgentOrchestratorProfile::MODE_STANDARD)));
 		$defaults = $this->defaultsForMode($mode);
@@ -274,7 +284,9 @@ final class AgentOrchestratorProfileRepository {
 		);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function defaultsForMode(string $mode): array {
 		return match ($mode) {
 			AgentOrchestratorProfile::MODE_SIMPLE => [

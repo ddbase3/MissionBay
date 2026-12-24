@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -38,10 +38,14 @@ final class EmbeddingQueueExtractorAgentResource extends AbstractAgentResource i
 	private const LOCK_MINUTES = 10;
 	private const MAX_ATTEMPTS = 5;
 
-	/** canonical delete/replace key */
+	/**
+	 * canonical delete/replace key
+	 */
 	private const META_CONTENT_UUID = 'content_uuid';
 
-	/** explicit filterable content type (indexed top-level as payload.type) */
+	/**
+	 * explicit filterable content type (indexed top-level as payload.type)
+	 */
 	private const META_TYPE = 'type';
 
 	private int $claimLimit = self::DEFAULT_CLAIM_LIMIT;
@@ -391,7 +395,9 @@ final class EmbeddingQueueExtractorAgentResource extends AbstractAgentResource i
 		return strlen($hex) === 32 && ctype_xdigit($hex);
 	}
 
-	/** The scope and token are both required, including for acknowledgements. */
+	/**
+	 * The scope and token are both required, including for acknowledgements.
+	 */
 	private function claimCondition(string $alias = ''): string {
 		if ($this->orchestratorId === '' || $this->claimToken === '') {
 			throw new \RuntimeException('No embedding queue claim is active.');
@@ -429,7 +435,9 @@ final class EmbeddingQueueExtractorAgentResource extends AbstractAgentResource i
 		);
 	}
 
-	/** A delete acknowledgement and its inventory marker change atomically. */
+	/**
+	 * A delete acknowledgement and its inventory marker change atomically.
+	 */
 	private function markDeleteDone(int $jobId, string $uuidHex): void {
 		$this->exec(
 			"UPDATE base3_embedding_job j
@@ -448,7 +456,9 @@ final class EmbeddingQueueExtractorAgentResource extends AbstractAgentResource i
 		$this->markFailed((int)$job['job_id'], (int)($job['attempts'] ?? 0), $msg, $retryHint);
 	}
 
-	/** @return array<string,IEmbeddingContentProvider> */
+	/**
+	 * @return array<string,IEmbeddingContentProvider>
+	 */
 	private function getProvidersByKind(IEmbeddingSourceDefinition $source): array {
 		$out = [];
 		foreach ($this->classMap->getInstancesByInterface(IEmbeddingContentProvider::class) as $provider) {

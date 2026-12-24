@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -38,10 +38,14 @@ use Base3\MissionBay\Orchestrator\Service\AgentToolContractValidationService;
  */
 final class AgentActionPolicyStage implements IAgentStage {
 
-	/** @var array<int,IAgentActionPolicy>|null */
+	/**
+	 * @var array<int,IAgentActionPolicy>|null
+	 */
 	private ?array $resolvedPolicies = null;
 
-	/** @param array<int,string> $policyIds */
+	/**
+	 * @param array<int,string> $policyIds
+	 */
 	public function __construct(
 		private readonly IAgentActionPolicyResolver $policyResolver,
 		private readonly AgentActionFingerprint $fingerprint,
@@ -244,7 +248,9 @@ final class AgentActionPolicyStage implements IAgentStage {
 		return new AiToolCall($action->getId(), $call->getName(), $call->getArguments(), $metadata);
 	}
 
-	/** @param array<string,string> $preapproved @return array{final:AgentActionDecision,decisions:array<int,AgentActionDecision>} */
+	/**
+	 * @param array<string,string> $preapproved @return array{final:AgentActionDecision,decisions:array<int,AgentActionDecision>}
+	 */
 	private function evaluateAction(AgentAction $action, IAgentContext $context, array $preapproved): array {
 		$lastAllow = AgentActionDecision::allow($action->getId(), 'No blocking action policy decision.');
 		$decisions = [];
@@ -355,7 +361,9 @@ final class AgentActionPolicyStage implements IAgentStage {
 		);
 	}
 
-	/** @return array<int,IAgentActionPolicy> */
+	/**
+	 * @return array<int,IAgentActionPolicy>
+	 */
 	private function getPolicies(): array {
 		if ($this->resolvedPolicies === null) {
 			$this->resolvedPolicies = $this->policyResolver->resolve($this->policyIds);
@@ -363,7 +371,9 @@ final class AgentActionPolicyStage implements IAgentStage {
 		return $this->resolvedPolicies;
 	}
 
-	/** @param array<string,mixed> $detail */
+	/**
+	 * @param array<string,mixed> $detail
+	 */
 	private function failure(string $code, string $message, array $detail): AgentStageResult {
 		return AgentStageResult::patch([
 			AgentToolLoopContextKeys::FAILURE_CODE => $code,

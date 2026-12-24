@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -30,7 +30,9 @@ class MistralChatModel extends AbstractChatCompletionModel implements IAiFileCap
 
 	private const MAX_FILE_BYTES = 512 * 1024 * 1024;
 
-	/** @var array<int,AiProviderFileReference> */
+	/**
+	 * @var array<int,AiProviderFileReference>
+	 */
 	private array $fileReferences = [];
 
 	public static function getName(): string {

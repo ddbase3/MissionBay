@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -174,7 +174,9 @@ abstract class AbstractAgentCapabilitySelectionStage implements IAgentStage {
 		return $this->limitContextText(implode("\n", $parts));
 	}
 
-	/** @param array<int,mixed> $messages @return array<int,mixed> */
+	/**
+	 * @param array<int,mixed> $messages @return array<int,mixed>
+	 */
 	private function currentTurnMessages(array $messages): array {
 		for ($index = count($messages) - 1; $index >= 0; $index--) {
 			$message = $messages[$index] ?? null;
@@ -202,7 +204,9 @@ abstract class AbstractAgentCapabilitySelectionStage implements IAgentStage {
 		return substr($text, 0, $headLength) . $separator . substr($text, -$tailLength);
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	private function recentToolNames(IAgentContext $context): array {
 		$calls = $context->getVar(AgentToolLoopContextKeys::EXECUTED_TOOL_CALLS);
 		$result = [];
@@ -218,7 +222,9 @@ abstract class AbstractAgentCapabilitySelectionStage implements IAgentStage {
 		return array_keys($result);
 	}
 
-	/** @param array<string,mixed> $payload */
+	/**
+	 * @param array<string,mixed> $payload
+	 */
 	private function emitSelection(IAgentContext $context, array $payload): void {
 		$callback = $context->getVar(AgentToolLoopContextKeys::EVENT_CALLBACK);
 		if (!is_callable($callback)) {

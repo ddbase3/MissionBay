@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -23,7 +23,9 @@ use Base3\UiFoundation\Settings\AbstractFeatureSettingsTab;
 
 final class AgentadminSettingsTab extends AbstractFeatureSettingsTab {
 
-	/** @param array<string,mixed> $agentAdminDisplayData Host-independent FileManager settings from MissionBay composition. */
+	/**
+	 * @param array<string,mixed> $agentAdminDisplayData Host-independent FileManager settings from MissionBay composition.
+	 */
 	public function __construct(
 		ITranslation $translation,
 		IAuthorizationService $authorization,

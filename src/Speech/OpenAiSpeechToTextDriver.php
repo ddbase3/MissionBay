@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -145,7 +145,9 @@ final class OpenAiSpeechToTextDriver implements ISpeechToTextDriver {
 		);
 	}
 
-	/** @param array<string,mixed> $payload @return array<string,mixed> */
+	/**
+	 * @param array<string,mixed> $payload @return array<string,mixed>
+	 */
 	private function postJson(
 		string $url,
 		array $payload,
@@ -207,7 +209,9 @@ final class OpenAiSpeechToTextDriver implements ISpeechToTextDriver {
 		);
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function decodeJsonResponse(string $responseBody, int $statusCode, string $errorPrefix): array {
 		$decoded = json_decode($responseBody, true);
 		if(!is_array($decoded)) {
@@ -242,7 +246,9 @@ final class OpenAiSpeechToTextDriver implements ISpeechToTextDriver {
 		return $context;
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	private function normalizeLanguages(mixed $value): array {
 		$languages = [];
 		foreach($this->normalizeStringList($value) as $language) {
@@ -254,7 +260,9 @@ final class OpenAiSpeechToTextDriver implements ISpeechToTextDriver {
 		return array_values(array_unique($languages));
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	private function normalizeStringList(mixed $value): array {
 		if(is_string($value)) {
 			$value = preg_split('/[\r\n,]+/', $value) ?: [];

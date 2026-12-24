@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -25,7 +25,9 @@ use Base3\MissionBay\Api\IAgentComponentPresetRepository;
 use DomainException;
 use LogicException;
 
-/** Resolves code-defined and operator-managed presets in the existing settings group. */
+/**
+ * Resolves code-defined and operator-managed presets in the existing settings group.
+ */
 class AgentComponentPresetRepository implements IAgentComponentPresetRepository {
 
 	private const GROUP = 'agent-component-preset';
@@ -110,7 +112,9 @@ class AgentComponentPresetRepository implements IAgentComponentPresetRepository 
 		$this->settingsStore->save();
 	}
 
-	/** @return array<string,IAgentComponentPresetDefinition> */
+	/**
+	 * @return array<string,IAgentComponentPresetDefinition>
+	 */
 	private function getDefinitions(): array {
 		$definitions = [];
 		foreach ($this->classMap->getInstancesByInterface(IAgentComponentPresetDefinition::class) as $definition) {
@@ -128,7 +132,9 @@ class AgentComponentPresetRepository implements IAgentComponentPresetRepository 
 		return $definitions;
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function effectiveSettings(IAgentComponentPresetDefinition $definition, array $stored): array {
 		$id = $definition->getId();
 		$defaults = $definition->getDefaultSettings();
@@ -153,7 +159,9 @@ class AgentComponentPresetRepository implements IAgentComponentPresetRepository 
 		]);
 	}
 
-	/** Ownership metadata is never trusted from or written to the SettingsStore. */
+	/**
+	 * Ownership metadata is never trusted from or written to the SettingsStore.
+	 */
 	private function customSettings(string $id, array $preset): array {
 		unset($preset['fixed'], $preset['editable']);
 		$preset['id'] = (string)($preset['id'] ?? $id);

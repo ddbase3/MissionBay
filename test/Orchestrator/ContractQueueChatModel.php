@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -45,13 +45,19 @@ final class ContractQueueChatModel implements IAiChatModel {
 		return 'contractqueuechatmodel';
 	}
 
-	/** @var array<int,mixed> */
+	/**
+	 * @var array<int,mixed>
+	 */
 	private array $responses;
 
-	/** @var array<int,array{0:array,1:array}> */
+	/**
+	 * @var array<int,array{0:array,1:array}>
+	 */
 	private array $calls = [];
 
-	/** @param array<int,mixed> $responses */
+	/**
+	 * @param array<int,mixed> $responses
+	 */
 	public function __construct(array $responses) {
 		$this->responses = $responses;
 		$this->initializeProviderRequestEvents(new AiProviderRequestEventDispatcher(new EventManager()));
@@ -77,7 +83,9 @@ final class ContractQueueChatModel implements IAiChatModel {
 		return [];
 	}
 
-	/** @return array<int,array{0:array,1:array}> */
+	/**
+	 * @return array<int,array{0:array,1:array}>
+	 */
 	public function getCalls(): array {
 		return $this->calls;
 	}

@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -160,14 +160,18 @@ final class AgentActionResumeStageTest extends TestCase {
 		return new AgentInteractionRequest('request-1', $kind, $action, $fingerprint, 'Title', 'Message', [], 'medium', ['tool_call' => $toolCall->toArray()]);
 	}
 
-	/** @param array<int,AgentInteractionResponse> $responses @param array<int,AgentInteractionRequest> $requests */
+	/**
+	 * @param array<int,AgentInteractionResponse> $responses @param array<int,AgentInteractionRequest> $requests
+	 */
 	private function prepared(array $responses, array $requests): PreparedAgentResume {
 		$suspension = new AgentSuspension('suspension-1', AgentExecutionStatus::AWAITING_APPROVAL, $requests, [], '2026-01-01T00:00:00+00:00');
 		$claim = new AgentSuspensionClaim('opaque-handle', 'claim-token', $suspension);
 		return new PreparedAgentResume(new AgentResume('opaque-handle', $responses), $claim);
 	}
 
-	/** @param array<string,mixed> $patch */
+	/**
+	 * @param array<string,mixed> $patch
+	 */
 	private function assertFailure(array $patch, string $code): void {
 		$this->assertSame($code, $patch[Keys::FAILURE_CODE]);
 		$this->assertSame(Keys::PHASE_FAILED, $patch[Keys::PHASE]);
@@ -176,7 +180,9 @@ final class AgentActionResumeStageTest extends TestCase {
 		$this->assertSame(false, $patch[Keys::SUSPENDED]);
 	}
 
-	/** @param array<string,mixed> $values */
+	/**
+	 * @param array<string,mixed> $values
+	 */
 	private function context(array $values): IAgentContext {
 		$context = $this->createStub(IAgentContext::class);
 		$context->method('getVar')->willReturnCallback(static fn(string $key): mixed => $values[$key] ?? null);

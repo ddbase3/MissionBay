@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -38,7 +38,9 @@ use PHPUnit\Framework\TestCase;
 
 final class DiscoveryCapabilityProvider implements IAgentCapabilityProvider {
 
-	/** @param array<int,IAgentTool> $tools @param array<int,IAgentResourceProvider> $resources @param array<int,IAgentPromptProvider> $prompts */
+	/**
+	 * @param array<int,IAgentTool> $tools @param array<int,IAgentResourceProvider> $resources @param array<int,IAgentPromptProvider> $prompts
+	 */
 	public function __construct(private string $id, private array $toolValues, private array $resources, private array $prompts) {}
 	public static function getName(): string { return 'discoverycapabilityprovider'; }
 	public function id(): string { return $this->id; }

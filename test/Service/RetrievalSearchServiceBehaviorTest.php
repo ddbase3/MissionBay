@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -283,19 +283,25 @@ final class RetrievalSearchServiceBehaviorTest extends TestCase {
 		$this->fail('Expected ' . $type . ': ' . $message);
 	}
 
-	/** @param array<string,mixed> $preset @param array<int,array<string,mixed>> $definitions */
+	/**
+	 * @param array<string,mixed> $preset @param array<int,array<string,mixed>> $definitions
+	 */
 	private function singlePreset(array $preset, array $definitions): RetrievalSearchService {
 		return $this->service(['example' => $preset], [
 			'example' => $this->materialization($this->tool($definitions))
 		]);
 	}
 
-	/** @param array<int,array<string,mixed>> $definitions */
+	/**
+	 * @param array<int,array<string,mixed>> $definitions
+	 */
 	private function tool(array $definitions): IAgentTool {
 		return new ProfileToolsTestAgentTool($definitions);
 	}
 
-	/** @param array<int,string> $properties @return array<string,mixed> */
+	/**
+	 * @param array<int,string> $properties @return array<string,mixed>
+	 */
 	private function definition(string $name, array $properties = []): array {
 		$schema = [];
 		foreach($properties as $key) {
@@ -311,7 +317,9 @@ final class RetrievalSearchServiceBehaviorTest extends TestCase {
 		];
 	}
 
-	/** @param array<int,string> $warnings */
+	/**
+	 * @param array<int,string> $warnings
+	 */
 	private function materialization(?IAgentTool $tool, array $warnings = []): AgentComponentPresetMaterialization {
 		return new AgentComponentPresetMaterialization('example', [], null, $tool, null, null, [], $warnings);
 	}

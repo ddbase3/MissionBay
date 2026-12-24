@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -52,7 +52,9 @@ class AgentConfigFormService implements IAgentRuntimeConfigFormService {
 	 */
 	protected ?array $resourceCapabilitiesByType = null;
 
-	/** @var array<string,string>|null */
+	/**
+	 * @var array<string,string>|null
+	 */
 	protected ?array $translations = null;
 
 	public function __construct(
@@ -285,7 +287,9 @@ class AgentConfigFormService implements IAgentRuntimeConfigFormService {
 		];
 	}
 
-	/** @return list<array{id:string,name:string}> Enabled configured workspace services. */
+	/**
+	 * @return list<array{id:string,name:string}> Enabled configured workspace services.
+	 */
 	public function workspaceOptions(): array {
 		return $this->workspaceResolver->listServiceOptions('service-workspace', 'workspace');
 	}
@@ -325,7 +329,9 @@ class AgentConfigFormService implements IAgentRuntimeConfigFormService {
 		];
 	}
 
-	/** @return array<string,string> */
+	/**
+	 * @return array<string,string>
+	 */
 	protected function getTranslations(): array {
 		if ($this->translations !== null) {
 			return $this->translations;
@@ -350,7 +356,9 @@ class AgentConfigFormService implements IAgentRuntimeConfigFormService {
 		return is_scalar($value) && trim((string)$value) !== '' ? trim((string)$value) : $fallback;
 	}
 
-	/** @return array<string,string> */
+	/**
+	 * @return array<string,string>
+	 */
 	protected function readTranslationFile(string $filename): array {
 		if (!is_file($filename) || !is_readable($filename)) {
 			return [];
@@ -383,7 +391,9 @@ class AgentConfigFormService implements IAgentRuntimeConfigFormService {
 		]);
 	}
 
-	/** @return array<string,array<string,mixed>> */
+	/**
+	 * @return array<string,array<string,mixed>>
+	 */
 	protected function normalizeContextProfileExportGroup(): array {
 		$result = [];
 		foreach ($this->contextProfileResolver->getOptions() as $option) {
@@ -402,7 +412,9 @@ class AgentConfigFormService implements IAgentRuntimeConfigFormService {
 		return $result;
 	}
 
-	/** @return array<string,array<string,mixed>> */
+	/**
+	 * @return array<string,array<string,mixed>>
+	 */
 	protected function normalizeExportGroup(string $group): array {
 		$records = $this->settingsStore->getGroup($group);
 		$result = [];
@@ -445,7 +457,9 @@ class AgentConfigFormService implements IAgentRuntimeConfigFormService {
 		return ConfigurationRecordExport::isSensitiveKey($key);
 	}
 
-	/** @return array<int,string> */
+	/**
+	 * @return array<int,string>
+	 */
 	protected function normalizeTechnicalKeyList(mixed $value): array {
 		if (is_string($value)) {
 			$value = preg_split('/[\r\n,]+/', $value) ?: [];
@@ -464,7 +478,9 @@ class AgentConfigFormService implements IAgentRuntimeConfigFormService {
 	}
 
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	protected function normalizeCapabilitySources(mixed $value): array {
 		if (is_string($value)) {
 			$decoded = json_decode($value, true);
@@ -507,7 +523,9 @@ class AgentConfigFormService implements IAgentRuntimeConfigFormService {
 		}
 	}
 
-	/** @return array<string,array<int,array<string,mixed>>> */
+	/**
+	 * @return array<string,array<int,array<string,mixed>>>
+	 */
 	protected function listCapabilityComponentOptions(): array {
 		return [
 			'tools' => $this->listConfiguredComponentOptions(IAgentTool::class),

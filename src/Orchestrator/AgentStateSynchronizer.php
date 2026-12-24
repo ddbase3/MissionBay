@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -309,14 +309,18 @@ final class AgentStateSynchronizer {
 			: AgentExecutionStatus::RUNNING;
 	}
 
-	/** @return array<int|string,mixed> */
+	/**
+	 * @return array<int|string,mixed>
+	 */
 	private function readArray(IAgentContext $context, string $key): array {
 		$value = $context->getVar($key);
 
 		return is_array($value) ? $value : [];
 	}
 
-	/** @return array<string,mixed>|null */
+	/**
+	 * @return array<string,mixed>|null
+	 */
 	private function readNullableArray(IAgentContext $context, string $key): ?array {
 		$value = $context->getVar($key);
 

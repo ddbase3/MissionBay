@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -17,7 +17,9 @@
 
 namespace Base3\MissionBay\Api;
 
-/** Composes the existing indexing node with one source and configured presets. */
+/**
+ * Composes the existing indexing node with one source and configured presets.
+ */
 interface IEmbeddingFlowDefinitionFactory {
 
 	/**

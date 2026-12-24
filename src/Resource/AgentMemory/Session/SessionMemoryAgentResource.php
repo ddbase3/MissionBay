@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -488,7 +488,9 @@ class SessionMemoryAgentResource extends AbstractAgentResource implements IAgent
 		}
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function channel(): array {
 		$channel = $this->readStore()['channels'][$this->channelKey()] ?? null;
 		if (is_array($channel)) {
@@ -505,7 +507,9 @@ class SessionMemoryAgentResource extends AbstractAgentResource implements IAgent
 		];
 	}
 
-	/** @param array<string,mixed> $channel */
+	/**
+	 * @param array<string,mixed> $channel
+	 */
 	private function setChannel(array $channel): void {
 		$store = $this->readStore();
 		$store['channels'][$this->channelKey()] = $channel;
@@ -522,7 +526,9 @@ class SessionMemoryAgentResource extends AbstractAgentResource implements IAgent
 		]));
 	}
 
-	/** @return array<string,mixed> */
+	/**
+	 * @return array<string,mixed>
+	 */
 	private function readStore(): array {
 		if (!$this->session->has(self::SESSION_KEY)) {
 			return ['channels' => []];
@@ -536,7 +542,9 @@ class SessionMemoryAgentResource extends AbstractAgentResource implements IAgent
 		return $store;
 	}
 
-	/** @param array<string,mixed> $store */
+	/**
+	 * @param array<string,mixed> $store
+	 */
 	private function writeStore(array $store): void {
 		$this->session->set(self::SESSION_KEY, $store);
 	}
@@ -608,7 +616,9 @@ class SessionMemoryAgentResource extends AbstractAgentResource implements IAgent
 		return (new \DateTimeImmutable())->format('Y-m-d H:i:s.u');
 	}
 
-	/** @param array<int,mixed> $history */
+	/**
+	 * @param array<int,mixed> $history
+	 */
 	private function trimNodeHistory(array &$history): void {
 		if ($this->trimHistory && count($history) > $this->max) {
 			$history = array_values(array_slice($history, -$this->max));

@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -110,7 +110,9 @@ final class AgentToolContractValidationService {
 		];
 	}
 
-	/** @return array{input:mixed,output:mixed,fingerprint:string}|null */
+	/**
+	 * @return array{input:mixed,output:mixed,fingerprint:string}|null
+	 */
 	public function getProgramContractForDefinition(string $name, IAgentTool $tool, array $definition): ?array {
 		if ($tool instanceof IAgentBatchTool && $tool->isBatchFunction($name)) {
 			return null;
@@ -134,12 +136,16 @@ final class AgentToolContractValidationService {
 		];
 	}
 
-	/** Validate the same resolved definition that was advertised to the caller. */
+	/**
+	 * Validate the same resolved definition that was advertised to the caller.
+	 */
 	public function validateResolvedInput(AiToolCall $call, IAgentTool $tool, array $definition): AgentToolContractValidation {
 		return $this->validateResolved($call, $call->getArguments(), $tool, $definition, AgentToolContractValidation::DIRECTION_INPUT);
 	}
 
-	/** Validate the output of the same resolved definition that was executed. */
+	/**
+	 * Validate the output of the same resolved definition that was executed.
+	 */
 	public function validateResolvedOutput(AiToolCall $call, mixed $output, IAgentTool $tool, array $definition): AgentToolContractValidation {
 		return $this->validateResolved($call, $output, $tool, $definition, AgentToolContractValidation::DIRECTION_OUTPUT);
 	}
@@ -244,7 +250,9 @@ final class AgentToolContractValidationService {
 		return $this->resolveDefinitions([$name], $tools)[$name];
 	}
 
-	/** @return array<string,array{tool:?IAgentTool,definition:array<string,mixed>,error:string}> */
+	/**
+	 * @return array<string,array{tool:?IAgentTool,definition:array<string,mixed>,error:string}>
+	 */
 	private function resolveDefinitions(array $names, array $tools): array {
 		$wanted = array_fill_keys($names, true);
 		$result = [];

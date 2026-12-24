@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -23,14 +23,20 @@ use Base3\MissionBay\Api\IAgentTool;
 
 final class ConfiguredAgentToolCoverageTool implements IAgentTool, IOutputSchemaProvider {
 
-	/** @var array<int,array<string,mixed>|string> */
+	/**
+	 * @var array<int,array<string,mixed>|string>
+	 */
 	public array $definitions = [
 		['type' => 'function', 'label' => 'Read', 'function' => ['name' => 'lookup', 'description' => 'Read item', 'parameters' => ['type' => 'object']]],
 		['type' => 'function', 'function' => ['name' => 'ping', 'parameters' => ['type' => 'object']]]
 	];
-	/** @var array<string,array<string,mixed>> */
+	/**
+	 * @var array<string,array<string,mixed>>
+	 */
 	public array $schemas = ['lookup' => ['type' => 'string'], 'ping' => ['type' => 'boolean'], 'not_visible' => ['type' => 'null']];
-	/** @var array<int,array{string,array}> */
+	/**
+	 * @var array<int,array{string,array}>
+	 */
 	public array $calls = [];
 	public bool $throwOnCall = false;
 

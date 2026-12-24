@@ -8,7 +8,7 @@
  * It provides declarative execution for AI-driven workflows.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/missionbay
@@ -49,7 +49,9 @@ use PHPUnit\Framework\TestCase;
 
 final class ComponentPresetTestActionPolicyResolver implements IAgentActionPolicyResolver {
 
-	/** @return array<int,IAgentActionPolicy> */
+	/**
+	 * @return array<int,IAgentActionPolicy>
+	 */
 	public function resolve(array $policyIds): array {
 		return [
 			new MutationApprovalAgentActionPolicy(new \Base3\MissionBay\Test\Policy\Fixture\PolicyTestAgentConfigurations(), new \Base3\MissionBay\Orchestrator\AgentActionFingerprint(), new \Base3\MissionBay\Test\Orchestrator\ApprovalMemoryStateStore()),
