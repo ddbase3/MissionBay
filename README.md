@@ -697,8 +697,15 @@ the owning workspace storage's paginated input listing) from published output
 artifacts (default). The Input tab downloads only canonical `input/` files
 with the listed exact ETag and verified transfer size; the Output tab uses
 artifact identity and immutable revision as before. Both reauthorize via
-the existing conversation workspace binding and provider. Unpublished
-`output/` files and `work/` contents do not become host downloads automatically.
+the existing conversation workspace binding and provider. The host's explicit
+`delete` action is limited to `area=input` and a non-root canonical input file
+at its exact listed ETag. It uses the existing write decision and
+`IWorkspaceStorage::deleteWithRevision()` (non-recursive); it never allocates a
+workspace. The existing provider sends DELETE to /files/content with If-Match,
+and a confirmed 204 removes the input file. No change to AgentSandbox, Caddy,
+credentials or tool profiles is needed for this documented operation. Agents
+still cannot write or delete input files. Unpublished `output/` files and
+`work/` contents do not become host downloads or delete targets automatically.
 
 Every workspace file tool function declares its actual output schema through
 `IOutputSchemaProvider`. The Program-Tool-Loop uses the existing contract

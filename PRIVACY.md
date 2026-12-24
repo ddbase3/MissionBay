@@ -1727,3 +1727,13 @@ path and exact revision before streaming, with verified transfer size.
 Only published artifacts continue to be exposed as Output downloads; raw
 work/output files are excluded. There is no new external recipient, persistent
 storage, retention period or automatic artifact publication.
+
+A confirmed host input-file deletion reuses the same conversation binding,
+current actor and write authorization. It transmits the canonical input path
+and listed strong ETag to the configured provider using the existing authenticated
+DELETE /files/content operation. Only the matching regular file is removed;
+stale revisions, busy workspaces, denials, missing files and provider failures
+are not reported as deletion success. Previously issued input download links
+are reauthorized and fail for a removed revision. No new storage or recipient
+is introduced; logs, backup retention, model processing, copies in work/output,
+published artifacts and installed skills are not automatically erased.

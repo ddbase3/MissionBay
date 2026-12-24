@@ -43,6 +43,13 @@ One workspace lease serializes ordinary file operations with execution. Queued/r
 Paths are bounded canonical relative UTF-8 paths, using slash and URL query encoding; no absolute paths, traversal, backslash, controls, symlink or special-file access. Roots cannot be replaced. The storage owner enforces quotas, including staging and inodes. Host uploads are create-only (`If-None-Match: *`) or explicitly revision-bound (`If-Match`); the agent's file tools cannot write to input. Zero-length files are valid. Atomic file staging/commit retains old content on failure. Resumable uploads use exact byte offsets, declared length and SHA-256; commit revalidates the target revision. Streams are owned and closed by the caller. Range requests and full downloads must match the requested revision; partial failed streams are invalid.
 
 `IWorkspaceStorage` extends the existing ResourceFoundation `IFileStorage` with paginated metadata and streamed binary transfer; unchanged Foundation storage contracts remain usable. String operations are bounded. `stat`/`exists` only report absent files on an explicit file-not-found response in the authorized workspace, never on a denied or unavailable workspace. No additional storage provider or local workspace database is introduced.
+For explicit host removal of a listed input file, the existing conversation
+endpoint uses the existing binding and write permission, then
+`deleteWithRevision(path, etag)`. The documented DELETE /files/content
+operation accepts canonical non-root input paths and requires If-Match with
+the listed strong ETag (204 on success, failure on conflict). No allocation,
+recursive deletion, agent input-write permission or new server API is added.
+Existing file-operation leases continue to reject incompatible active execution.
 
 ## Execution, artifacts and skills
 

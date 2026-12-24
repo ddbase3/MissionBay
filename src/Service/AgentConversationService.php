@@ -112,16 +112,21 @@ final class AgentConversationService implements IAgentConversationRuntimeService
 		}
 		$area = $arguments['area'] ?? 'output';
 		if (!in_array($area, ['input', 'output'], true)
-			|| ($area === 'input' && !in_array($action, ['list', 'download'], true))) {
+			|| ($area === 'input' && !in_array($action, ['list', 'download', 'delete'], true))
+			|| ($action === 'delete' && $area !== 'input')) {
 			throw new \InvalidArgumentException('Invalid conversation workspace area.');
 		}
 		$permission = match ($action) {
 			'list', 'download' => 'read',
-			'upload' => 'write',
+			'upload', 'delete' => 'write',
 			'install', 'install_artifact' => 'install',
 			default => throw new \InvalidArgumentException('Unsupported conversation workspace action.')
 		};
-		$binding = $this->bindWorkspace($request, $conversationId, $action !== 'download');
+		$binding = $this->bindWorkspace(
+			$request,
+			$conversationId,
+			!in_array($action, ['download', 'delete'], true)
+		);
 		$provider = $this->workspaceLifecycle->access($binding, $permission);
 		$workspace = $binding->workspace;
 		$protocol = \Base3\MissionBay\Workspace\WorkspaceProtocol::class;
@@ -147,7 +152,15 @@ final class AgentConversationService implements IAgentConversationRuntimeService
 			}
 			$path = $protocol::file($arguments['path'] ?? '');
 			$etag = $protocol::etag($arguments['etag'] ?? '');
-			if (!str_starts_with($path, 'input/') || !is_resource($stream)) {
+			if (!str_starts_with($path, 'input/')) {
+				throw new \InvalidArgumentException('Invalid input file path.');
+			}
+			if ($action === 'delete') {
+				// The storage owner atomically checks the exact listed ETag and regular file type.
+				$storage->deleteWithRevision($path, $etag);
+				return ['deleted' => true, 'path' => $path];
+			}
+			if (!is_resource($stream)) {
 				throw new \InvalidArgumentException('Invalid input file download.');
 			}
 			$file = $storage->stat($path);

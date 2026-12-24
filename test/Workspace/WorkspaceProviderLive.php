@@ -20,6 +20,7 @@ use Base3\Core\ServiceLocator;
 use Base3\MissionBay\Api\IWorkspaceService;
 use Base3\MissionBay\Dto\SandboxReference;
 use Base3\MissionBay\Dto\WorkspaceReference;
+use Base3\MissionBay\Exception\WorkspaceApiException;
 use Base3\MissionBay\Service\ConfiguredServiceRuntimeResolver;
 use Base3\MissionBay\Workspace\WorkspaceProtocol;
 
@@ -117,6 +118,23 @@ try {
 		fclose($target);
 	}
 	echo 'PASS: immutable artifact download' . PHP_EOL;
+	$uploaded = $storage->stat('input/probe.bin');
+	check($uploaded !== null && $uploaded['type'] === 'file', 'Uploaded file missing.');
+	try {
+		$storage->deleteWithRevision('input/probe.bin', '"' . WorkspaceProtocol::uuid() . '"');
+		throw new RuntimeException('Unexpected stale revision deletion.');
+	} catch (WorkspaceApiException $error) {
+		check($error->status === 412, 'Expected stale revision rejection.');
+	}
+	check($storage->read('input/probe.bin') === $bytes, 'Failed deletion changed uploaded bytes.');
+	$storage->deleteWithRevision('input/probe.bin', $uploaded['etag']);
+	check($storage->stat('input/probe.bin') === null, 'Deleted input still exists.');
+	check($storage->read('output/result.bin') === $bytes, 'Input deletion changed output bytes.');
+	check(
+		$service->getArtifact($workspace, $artifact['id'])['id'] === $artifact['id'],
+		'Input deletion changed artifact.'
+	);
+	echo 'PASS: revision-bound input deletion' . PHP_EOL;
 } finally {
 	if ($workspace !== null) {
 		if ($executionId !== null) {

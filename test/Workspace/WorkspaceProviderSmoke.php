@@ -532,11 +532,15 @@ $actor->actor = \Base3\CoreFoundation\Usermanager\User::fromArray(['id'=>'42']);
 $queueDownload();
 check($download($query) === [200,'',"a\0b"], 'Authorized download remains available after denied requests');
 // The same host endpoint lists the real input directory independently of the immutable artifact catalog.
-$post = static function(array $params) use ($request, $output): array {
+$post = static function(
+	array $params,
+	string $site = 'same-origin',
+	string $header = '1'
+) use ($request, $output): array {
 	$_GET = []; $_POST = $params; $request->body = [];
 	$_SERVER['REQUEST_METHOD'] = 'POST';
-	$_SERVER['HTTP_SEC_FETCH_SITE'] = 'same-origin';
-	$_SERVER['HTTP_X_BASE3_WORKSPACE'] = '1';
+	$_SERVER['HTTP_SEC_FETCH_SITE'] = $site;
+	$_SERVER['HTTP_X_BASE3_WORKSPACE'] = $header;
 	$request->initFromGlobals();
 	http_response_code(200);
 	$response = $output->getOutput('json', true);
@@ -547,6 +551,7 @@ $inputDirectory = array_replace($file, ['path' => 'input/nested', 'name' => 'nes
 $inputParams = array_diff_key($query, array_flip(['artifact_id', 'etag'])) + ['area' => 'input'];
 $listInput = array_replace($inputParams, ['workspace_action' => 'list']);
 $transport->enqueue('GET', $wp, 200, $wi);
+$transport->enqueue('GET', $wp, 200, $wi);
 $transport->enqueue('GET', $wp . '/files?path=input&recursive=true&limit=50', 200, [
 	'items' => [$inputFile, $inputDirectory], 'next_cursor' => 'next-input', 'limit' => 50
 ]);
@@ -555,6 +560,7 @@ check($code === 200 && $inputList['ok'] && $inputList['data'] === [
 	'items' => [['path' => 'input/import.csv', 'filename' => 'import.csv', 'size_bytes' => 3, 'etag' => '"r1"']],
 	'next_cursor' => 'next-input', 'limit' => 50
 ], 'Input listing projection, separate pagination and directory exclusion');
+$transport->enqueue('GET', $wp, 200, $wi);
 $transport->enqueue('GET', $wp, 200, $wi);
 $transport->enqueue('GET', $wp . '/files?path=input&recursive=true&cursor=next-input&limit=50', 200, [
 	'items' => [array_replace($inputFile, ['path' => 'input/nested/import.csv'])], 'next_cursor' => null, 'limit' => 50
@@ -568,14 +574,17 @@ $transport->enqueue('GET', $sp, 200, $si);
 check($code === 200 && $published['data']['items'][0]['id'] === $aid && $published['data']['catalog_etag'] === '"catalog-1"', 'Output remains the published artifact catalog');
 $inputDownload = array_replace($inputParams, ['workspace_action' => 'download', 'path' => 'input/import.csv', 'etag' => '"r1"']);
 $transport->enqueue('GET', $wp, 200, $wi);
+$transport->enqueue('GET', $wp, 200, $wi);
 $transport->enqueue('GET', $wp . '/files/stat?path=input%2Fimport.csv', 200, $inputFile);
 $transport->enqueue('GET', $wp . '/files/content?path=input%2Fimport.csv', 200, "a\0b", ['etag' => '"r1"'], ['If-Match' => '"r1"']);
 check($download($inputDownload) === [200, '', "a\0b"], 'Exact input revision bytes via existing host output');
+$transport->enqueue('GET', $wp, 200, $wi);
 $transport->enqueue('GET', $wp, 200, $wi);
 $transport->enqueue('GET', $wp . '/files/stat?path=input%2Fimport.csv', 200, $inputFile);
 $staleInput = $download(array_replace($inputDownload, ['etag' => '"stale"']));
 check($staleInput[0] === 400 && $staleInput[2] === '', 'Stale input revision denied without bytes');
 foreach (['input/../output/result.txt', 'output/result.txt', 'work/secret.txt'] as $invalidPath) {
+	$transport->enqueue('GET', $wp, 200, $wi);
 	$transport->enqueue('GET', $wp, 200, $wi);
 	$result = $download(array_replace($inputDownload, ['path' => $invalidPath]));
 	check($result[0] === 400 && $result[2] === '', 'Raw non-input path denied');
@@ -586,6 +595,92 @@ $auth->decision = AuthorizationDecision::allow();
 $actor->actor = \Base3\CoreFoundation\Usermanager\User::fromArray(['id' => '43']);
 check($download($inputDownload)[0] === 400 && $post($listInput)[0] === 400, 'Other actor cannot read input');
 $actor->actor = \Base3\CoreFoundation\Usermanager\User::fromArray(['id' => '42']);
+
+// Explicit host deletion uses the current input revision and existing write authorization.
+$inputDelete = array_replace($inputDownload, ['workspace_action' => 'delete']);
+$queueInputStorage = static function() use ($transport, $wp, $wi): void {
+	$transport->enqueue('GET', $wp, 200, $wi);
+	$transport->enqueue('GET', $wp, 200, $wi);
+};
+$deletePath = $wp . '/files/content?path=input%2Fimport.csv';
+check($download($inputDelete)[0] === 400, 'GET cannot delete input');
+check($post($inputDelete, 'cross-site')[0] === 400, 'Cross-site input deletion denied');
+check($post($inputDelete, 'same-origin', '')[0] === 400, 'Mutation header required');
+foreach (['output', 'work', ''] as $invalidArea) {
+	check($post(array_replace($inputDelete, ['area' => $invalidArea]))[0] === 400, 'Only explicit input deletion');
+}
+foreach (['input', 'input/../output/result.txt', 'output/result.txt', 'work/counter.txt'] as $invalidPath) {
+	$queueInputStorage();
+	check($post(array_replace($inputDelete, ['path' => $invalidPath]))[0] === 400, 'Non-input/root path denied');
+}
+foreach (['', '*', 'W/"r1"'] as $invalidEtag) {
+	$queueInputStorage();
+	check($post(array_replace($inputDelete, ['etag' => $invalidEtag]))[0] === 400, 'Strong exact revision required');
+}
+$auth->decision = AuthorizationDecision::deny();
+check($post($inputDelete)[0] === 400, 'Revoked input deletion denied');
+$auth->decision = AuthorizationDecision::allow();
+$auth->deniedOperation = 'write';
+$transport->enqueue('GET', $wp, 200, $wi);
+check($post($inputDelete)[0] === 400, 'Read/access permission alone cannot delete');
+$auth->deniedOperation = null;
+$actor->actor = \Base3\CoreFoundation\Usermanager\User::fromArray(['id' => '43']);
+check($post($inputDelete)[0] === 400, 'Other actor cannot delete input');
+$actor->actor = \Base3\CoreFoundation\Usermanager\User::fromArray(['id' => '42']);
+check($post(array_replace($inputDelete, ['conversation_id' => 'missing']))[0] === 400, 'Unknown chat denied');
+$conversations->createConversation($memoryWorkspaceRequest, 'unallocated', 'No workspace');
+check($post(array_replace($inputDelete, ['conversation_id' => 'unallocated']))[0] === 400, 'Delete never allocates');
+$conversations->deleteConversation($memoryWorkspaceRequest, 'unallocated');
+$queueInputStorage();
+$transport->enqueue('DELETE', $deletePath, 412, ['code' => 'revision_conflict'], [], ['If-Match' => '"stale"']);
+check($post(array_replace($inputDelete, ['etag' => '"stale"']))[0] === 400, 'Provider rejects changed revision');
+foreach ([403 => 'forbidden', 409 => 'workspace_busy'] as $status => $problem) {
+	$queueInputStorage();
+	$transport->enqueue('DELETE', $deletePath, $status, ['code' => $problem], [], ['If-Match' => '"r1"']);
+	check($post($inputDelete)[0] === 400, 'Provider denial or busy state must not report deletion');
+}
+$queueInputStorage();
+$transport->enqueue(
+	'DELETE',
+	$wp . '/files/content?path=input%2Fnested',
+	422,
+	['code' => 'not_regular_file'],
+	[],
+	['If-Match' => '"r1"']
+);
+check($post(array_replace($inputDelete, ['path' => 'input/nested']))[0] === 400, 'Directory deletion rejected');
+$queueInputStorage();
+$transport->enqueue('DELETE', $deletePath, 204, '', [], ['If-Match' => '"r1"']);
+check($post($inputDelete) === [200, ['ok' => true, 'data' => [
+	'deleted' => true,
+	'path' => 'input/import.csv'
+]]], 'Host deletes exactly the listed input revision');
+check(
+	$auth->requests[array_key_last($auth->requests)]->parameters['operation'] === 'write',
+	'Deletion checks the existing write permission'
+);
+$queueInputStorage();
+$transport->enqueue('DELETE', $deletePath, 404, ['code' => 'file_not_found'], [], ['If-Match' => '"r1"']);
+check($post($inputDelete)[0] === 400, 'Missing input is not a successful deletion');
+$queueInputStorage();
+$transport->enqueue('GET', $wp . '/files/stat?path=input%2Fimport.csv', 404, ['code' => 'file_not_found']);
+check($download($inputDownload)[0] === 400, 'Old download link no longer works');
+$queueInputStorage();
+$transport->enqueue('GET', $wp . '/files?path=input&recursive=true&limit=50', 200, [
+	'items' => [],
+	'next_cursor' => null,
+	'limit' => 50
+]);
+check($post($listInput)[1]['data']['items'] === [], 'Deleted file absent from input list');
+$queueDownload();
+check($download($query) === [200, '', "a\0b"], 'Published output remains available after input deletion');
+$transport->enqueue('GET', $wp, 200, $wi);
+denied(
+	fn() => $files->callTool('workspace_delete', ['path' => 'input/import.csv', 'expected_etag' => '"r1"'], $ctx),
+	'restricted'
+);
+check($transport->queue === [], 'Input deletion used only expected provider operations');
+
 $transport->enqueue('GET', $wp, 200, $wi);
 check($conversations->bindWorkspace($memoryWorkspaceRequest, 'with-memory')->workspace->workspaceId === $wid, 'Existing conversation reuses workspace');
 $actor->actor = \Base3\CoreFoundation\Usermanager\User::fromArray(['id' => '43']);
@@ -619,6 +714,10 @@ $sessionUrl = $files->callTool('workspace_artifacts',[],$sessionCtx)['items'][0]
 parse_str(parse_url($sessionUrl,PHP_URL_QUERY),$sessionQuery);
 $queueDownload();
 check($download($sessionQuery) === [200,'',"a\0b"], 'Session-only workspace download');
+$sessionDelete = array_replace($inputDelete, ['conversation_id' => 'session-chat']);
+$queueInputStorage();
+$transport->enqueue('DELETE', $deletePath, 204, '', [], ['If-Match' => '"r1"']);
+check($post($sessionDelete)[1]['data']['deleted'] === true, 'Session-only input deletion');
 $auth->decision = AuthorizationDecision::deny();
 denied(fn() => $conversations->bindWorkspace($noMemoryRequest, 'session-chat'), 'denied');
 $auth->decision = AuthorizationDecision::allow();
@@ -626,6 +725,7 @@ $deleteWorkspace();
 check($conversations->workspaceAction($noMemoryRequest, 'session-chat', 'release')['released'], 'Release without memory');
 $draftStore->remove($channel, str_repeat('d', 48));
 check($download($sessionQuery)[0] === 400, 'Released session link denied');
+check($post($sessionDelete)[0] === 400, 'Released session cannot delete input');
 denied(fn() => $draftStore->requireScopeContext($channel, 'session-chat'), 'identity not found');
 // Scheduled runs have their own sandbox identity and never resolve a memory profile.
 $jobId = 'daily-job';

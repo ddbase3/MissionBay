@@ -25,6 +25,7 @@ use Base3\CoreFoundation\Authorization\Dto\AuthorizationRequest;
 final class AgentAdminHitlAuthorization implements IAuthorizationService {
 
 	public ?AuthorizationDecision $decision = null;
+	public ?string $deniedOperation = null;
 	/**
 	 * @var array<int,AuthorizationRequest>
 	 */
@@ -38,6 +39,9 @@ final class AgentAdminHitlAuthorization implements IAuthorizationService {
 		$this->requests[] = $request;
 		if ($this->decision === null) {
 			throw new \LogicException('Explicit authorization decision required for public AgentAdmin requests.');
+		}
+		if ($this->deniedOperation !== null && ($request->parameters['operation'] ?? null) === $this->deniedOperation) {
+			return AuthorizationDecision::deny();
 		}
 		return $this->decision;
 	}
