@@ -692,6 +692,14 @@ already using that lifecycle. Never change server credentials for this patch.
 
 ### Workspace file contracts and download links
 
+The host workspace list distinguishes actual input files (`area=input`, using
+the owning workspace storage's paginated input listing) from published output
+artifacts (default). The Input tab downloads only canonical `input/` files
+with the listed exact ETag and verified transfer size; the Output tab uses
+artifact identity and immutable revision as before. Both reauthorize via
+the existing conversation workspace binding and provider. Unpublished
+`output/` files and `work/` contents do not become host downloads automatically.
+
 Every workspace file tool function declares its actual output schema through
 `IOutputSchemaProvider`. The Program-Tool-Loop uses the existing contract
 validator, including for `workspace_stat` (file metadata, directory metadata,

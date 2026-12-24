@@ -110,6 +110,11 @@ final class AgentConversationService implements IAgentConversationRuntimeService
 			$this->workspaceLifecycle->deleteConversation((string)$request->getContext()['conversation_channel_id'], $conversationId, true, static function(): void {});
 			return ['released' => true];
 		}
+		$area = $arguments['area'] ?? 'output';
+		if (!in_array($area, ['input', 'output'], true)
+			|| ($area === 'input' && !in_array($action, ['list', 'download'], true))) {
+			throw new \InvalidArgumentException('Invalid conversation workspace area.');
+		}
 		$permission = match ($action) {
 			'list', 'download' => 'read',
 			'upload' => 'write',
@@ -120,6 +125,41 @@ final class AgentConversationService implements IAgentConversationRuntimeService
 		$provider = $this->workspaceLifecycle->access($binding, $permission);
 		$workspace = $binding->workspace;
 		$protocol = \Base3\MissionBay\Workspace\WorkspaceProtocol::class;
+		if ($area === 'input') {
+			$storage = $provider->openStorage($workspace);
+			if ($action === 'list') {
+				$page = $storage->listPage('input', $arguments['cursor'] ?? null, 50, true);
+				$items = [];
+				foreach ($page['items'] as $item) {
+					if (!str_starts_with($item['path'], 'input/')) {
+						throw new \RuntimeException('Unexpected input file path.');
+					}
+					if ($item['type'] === 'file') {
+						$items[] = [
+							'path' => $item['path'],
+							'filename' => substr($item['path'], strlen('input/')),
+							'size_bytes' => $item['size_bytes'],
+							'etag' => $item['etag']
+						];
+					}
+				}
+				return ['items' => $items, 'next_cursor' => $page['next_cursor'], 'limit' => $page['limit']];
+			}
+			$path = $protocol::file($arguments['path'] ?? '');
+			$etag = $protocol::etag($arguments['etag'] ?? '');
+			if (!str_starts_with($path, 'input/') || !is_resource($stream)) {
+				throw new \InvalidArgumentException('Invalid input file download.');
+			}
+			$file = $storage->stat($path);
+			if ($file === null || $file['type'] !== 'file' || !hash_equals($file['etag'], $etag)) {
+				throw new \RuntimeException('Input file revision changed.');
+			}
+			$transfer = $storage->readToStream($path, $stream, null, null, $etag);
+			if ($transfer['bytes'] !== $file['size_bytes'] || $transfer['etag'] !== $etag) {
+				throw new \RuntimeException('Input file transfer mismatch.');
+			}
+			return ['name' => basename($path), 'size_bytes' => $transfer['bytes']];
+		}
 		if ($action === 'list') {
 			$page = $provider->listArtifacts($workspace, $arguments['cursor'] ?? null, 50);
 			$sandbox = $provider->getSandbox($workspace->sandbox);

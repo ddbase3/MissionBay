@@ -1719,3 +1719,11 @@ secrets, remote provider addresses or file bytes. A new authorization decision
 is mandatory on each download. Existing retention and deletion controls apply;
 headless executions do not receive a host URL. No new storage or recipients
 are introduced by this change.
+
+The host's input-file view reads the existing authorized workspace storage
+directory, transferring only file path/name, size and ETag in bounded pages.
+A user-initiated download rechecks the conversation, read permission, input
+path and exact revision before streaming, with verified transfer size.
+Only published artifacts continue to be exposed as Output downloads; raw
+work/output files are excluded. There is no new external recipient, persistent
+storage, retention period or automatic artifact publication.

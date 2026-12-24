@@ -531,6 +531,61 @@ check($download($query)[0] === 400,'Another actor cannot use the link');
 $actor->actor = \Base3\CoreFoundation\Usermanager\User::fromArray(['id'=>'42']);
 $queueDownload();
 check($download($query) === [200,'',"a\0b"], 'Authorized download remains available after denied requests');
+// The same host endpoint lists the real input directory independently of the immutable artifact catalog.
+$post = static function(array $params) use ($request, $output): array {
+	$_GET = []; $_POST = $params; $request->body = [];
+	$_SERVER['REQUEST_METHOD'] = 'POST';
+	$_SERVER['HTTP_SEC_FETCH_SITE'] = 'same-origin';
+	$_SERVER['HTTP_X_BASE3_WORKSPACE'] = '1';
+	$request->initFromGlobals();
+	http_response_code(200);
+	$response = $output->getOutput('json', true);
+	return [http_response_code(), json_decode($response, true, 512, JSON_THROW_ON_ERROR)];
+};
+$inputFile = array_replace($file, ['path' => 'input/import.csv', 'name' => 'import.csv']);
+$inputDirectory = array_replace($file, ['path' => 'input/nested', 'name' => 'nested', 'type' => 'directory', 'size_bytes' => null]);
+$inputParams = array_diff_key($query, array_flip(['artifact_id', 'etag'])) + ['area' => 'input'];
+$listInput = array_replace($inputParams, ['workspace_action' => 'list']);
+$transport->enqueue('GET', $wp, 200, $wi);
+$transport->enqueue('GET', $wp . '/files?path=input&recursive=true&limit=50', 200, [
+	'items' => [$inputFile, $inputDirectory], 'next_cursor' => 'next-input', 'limit' => 50
+]);
+[$code, $inputList] = $post($listInput);
+check($code === 200 && $inputList['ok'] && $inputList['data'] === [
+	'items' => [['path' => 'input/import.csv', 'filename' => 'import.csv', 'size_bytes' => 3, 'etag' => '"r1"']],
+	'next_cursor' => 'next-input', 'limit' => 50
+], 'Input listing projection, separate pagination and directory exclusion');
+$transport->enqueue('GET', $wp, 200, $wi);
+$transport->enqueue('GET', $wp . '/files?path=input&recursive=true&cursor=next-input&limit=50', 200, [
+	'items' => [array_replace($inputFile, ['path' => 'input/nested/import.csv'])], 'next_cursor' => null, 'limit' => 50
+]);
+[$code, $nextInput] = $post($listInput + ['cursor' => 'next-input']);
+check($code === 200 && $nextInput['data']['items'][0]['filename'] === 'nested/import.csv', 'Input listing supports nested files and opaque continuation');
+$transport->enqueue('GET', $wp, 200, $wi);
+$transport->enqueue('GET', $wp . '/artifacts?limit=50', 200, ['items' => [$artifact], 'limit' => 50, 'next_cursor' => null]);
+$transport->enqueue('GET', $sp, 200, $si);
+[$code, $published] = $post(array_replace($listInput, ['area' => 'output']));
+check($code === 200 && $published['data']['items'][0]['id'] === $aid && $published['data']['catalog_etag'] === '"catalog-1"', 'Output remains the published artifact catalog');
+$inputDownload = array_replace($inputParams, ['workspace_action' => 'download', 'path' => 'input/import.csv', 'etag' => '"r1"']);
+$transport->enqueue('GET', $wp, 200, $wi);
+$transport->enqueue('GET', $wp . '/files/stat?path=input%2Fimport.csv', 200, $inputFile);
+$transport->enqueue('GET', $wp . '/files/content?path=input%2Fimport.csv', 200, "a\0b", ['etag' => '"r1"'], ['If-Match' => '"r1"']);
+check($download($inputDownload) === [200, '', "a\0b"], 'Exact input revision bytes via existing host output');
+$transport->enqueue('GET', $wp, 200, $wi);
+$transport->enqueue('GET', $wp . '/files/stat?path=input%2Fimport.csv', 200, $inputFile);
+$staleInput = $download(array_replace($inputDownload, ['etag' => '"stale"']));
+check($staleInput[0] === 400 && $staleInput[2] === '', 'Stale input revision denied without bytes');
+foreach (['input/../output/result.txt', 'output/result.txt', 'work/secret.txt'] as $invalidPath) {
+	$transport->enqueue('GET', $wp, 200, $wi);
+	$result = $download(array_replace($inputDownload, ['path' => $invalidPath]));
+	check($result[0] === 400 && $result[2] === '', 'Raw non-input path denied');
+}
+$auth->decision = AuthorizationDecision::deny();
+check($download($inputDownload)[0] === 400 && $post($listInput)[0] === 400, 'Revoked input access denied');
+$auth->decision = AuthorizationDecision::allow();
+$actor->actor = \Base3\CoreFoundation\Usermanager\User::fromArray(['id' => '43']);
+check($download($inputDownload)[0] === 400 && $post($listInput)[0] === 400, 'Other actor cannot read input');
+$actor->actor = \Base3\CoreFoundation\Usermanager\User::fromArray(['id' => '42']);
 $transport->enqueue('GET', $wp, 200, $wi);
 check($conversations->bindWorkspace($memoryWorkspaceRequest, 'with-memory')->workspace->workspaceId === $wid, 'Existing conversation reuses workspace');
 $actor->actor = \Base3\CoreFoundation\Usermanager\User::fromArray(['id' => '43']);
