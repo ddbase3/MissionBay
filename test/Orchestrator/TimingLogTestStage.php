@@ -38,14 +38,14 @@ use PHPUnit\Framework\TestCase;
 
 final class TimingLogTestStage implements IAgentStage {
 
-	public function __construct(private bool $fails = false) {}
+	public function __construct(private bool $fails = false, private bool $recover = false) {}
 
 	public static function getName(): string {
 		return 'timinglogteststage';
 	}
 
 	public function id(): string {
-		return 'timing-test-stage';
+		return $this->recover ? 'model-decision' : 'timing-test-stage';
 	}
 
 	public function name(): string {
@@ -76,6 +76,9 @@ final class TimingLogTestStage implements IAgentStage {
 				'duration_ms' => 31.25,
 				'extra' => ['secret' => 'private model metadata']
 			]]
-		], ['secret' => 'private stage metadata']);
+		] + ($this->recover ? [AgentToolLoopContextKeys::FINAL_RESPONSE_MODE => AgentToolLoopContextKeys::FINAL_RESPONSE_PARTIAL] : []),
+			['secret' => 'private stage metadata'] + ($this->recover ? [
+				'recovered_from_model_error' => true, 'error_message' => 'private model error'
+			] : []));
 	}
 }

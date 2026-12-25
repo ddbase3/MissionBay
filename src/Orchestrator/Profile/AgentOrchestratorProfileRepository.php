@@ -238,7 +238,7 @@ final class AgentOrchestratorProfileRepository {
 		// Preserve the previous normalization for non-zero and malformed limits.
 		$maxToolLoops = is_numeric($loopLimit) && (float)$loopLimit === 0.0
 			? 0
-			: max(1, min(100, (int)$loopLimit));
+			: max(1, min(AgentOrchestratorProfile::MAX_TOOL_LOOPS, (int)$loopLimit));
 		if ($maxToolLoops === 0) {
 			$optional = array_fill_keys(array_keys($defaults['optional_stages']), false);
 			$selection['selection_unit'] = AgentCapabilitySelectionConfig::SELECTION_UNIT_FUNCTION;

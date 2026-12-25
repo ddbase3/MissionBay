@@ -36,7 +36,20 @@ use Base3\CoreFoundation\Api\IBase;
  * batchIndependent=true and maxBatchSize when the generic batch coordinator
  * may repeat it without changing the tool's normal input schema or callTool().
  * These annotations are evaluated per function; implementing IAgentTool does
- * not make the complete class read-only or mutating.
+ * not make the complete class read-only or mutating. A live read whose result
+ * can change without another agent action (for example polling a remote job)
+ * declares volatileResult=true. It remains read-only, but repeated identical
+ * results cannot establish a stalled loop and must never be reused from the
+ * tool-result cache, even when a cache rule matches. Omitted means false.
+ * Only declare this for genuinely live observations; ordinary duplicate reads
+ * remain subject to loop detection. All calls still count towards existing budgets.
+ *
+ * A function whose successful output must retain its exact structure or
+ * content for subsequent actions (for example file ranges, identifiers,
+ * instructions or cursor-bearing results) declares preserveExactResult=true.
+ * The context compaction stage must not replace that output with an AI summary.
+ * Omitted means false. This does not bypass budgets, size limits, provider
+ * authorization or any other tool policy. Return only bounded, necessary data.
  *
  * Mutating functions with commitGuardRequired=true must be provided by a tool
  * that also implements IAgentMutationGuardedTool. That capability captures the

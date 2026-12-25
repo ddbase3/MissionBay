@@ -101,6 +101,7 @@ final class AgentOrchestratorProfileAdminDisplay implements IDisplay {
 			['id' => AgentModelDecisionConfig::STRATEGY_NATIVE_CAPABILITY, 'label' => 'Agent-selected native model decision (live)'],
 			['id' => AgentModelDecisionConfig::STRATEGY_SIMPLE, 'label' => 'Legacy compatibility model decision (text sentinel)']
 		]);
+		$this->view->assign('max_tool_loop_limit', AgentOrchestratorProfile::MAX_TOOL_LOOPS);
 		$this->view->assign('mode_options', [
 			['id' => AgentOrchestratorProfile::MODE_SIMPLE, 'label' => 'Simple tool agent'],
 			['id' => AgentOrchestratorProfile::MODE_STANDARD, 'label' => 'Standard agent'],
@@ -300,7 +301,7 @@ final class AgentOrchestratorProfileAdminDisplay implements IDisplay {
 		$loopLimit = $payload['max_tool_loops'] ?? 10;
 		$maxToolLoops = is_numeric($loopLimit) && (float)$loopLimit === 0.0
 			? 0
-			: max(1, min(100, (int)$loopLimit));
+			: max(1, min(AgentOrchestratorProfile::MAX_TOOL_LOOPS, (int)$loopLimit));
 		$capabilitySelectionEnabled = $maxToolLoops > 0 && $this->toBool($payload['capability_selection'] ?? false);
 		$aiCapabilitySelectionEnabled = $maxToolLoops > 0 && $this->toBool($payload['ai_capability_selection'] ?? false);
 		if ($capabilitySelectionEnabled && $aiCapabilitySelectionEnabled) {

@@ -27,13 +27,16 @@ use Base3\MissionBay\Exception\WorkspaceApiException;
  */
 final class WorkspaceHttpTransport implements IWorkspaceHttpTransport {
 
-	public function request(string $url, array $headers, string $method, ?string $body, mixed $source, ?int $length, mixed $target, array $successStatuses, int $maxBytes, int $timeoutSeconds, int $connectTimeoutSeconds): WorkspaceHttpResponse {
+	public function request(string $url, array $headers, string $method, ?string $body, mixed $source, ?int $length, mixed $target, array $successStatuses, int $maxBytes, int $timeoutSeconds, int $connectTimeoutSeconds, ?int $timeoutMilliseconds = null): WorkspaceHttpResponse {
 		if (!extension_loaded('curl')) {
 			throw new WorkspaceApiException(0, 'curl_unavailable');
 		}
 		if ($maxBytes < 0 || ($source !== null && (!is_resource($source) || $length === null || $length < 0 || $body !== null))
 			|| ($target !== null && !is_resource($target))) {
 			throw new \InvalidArgumentException('Invalid workspace stream.');
+		}
+		if ($timeoutMilliseconds !== null && $timeoutMilliseconds < 1) {
+			throw new \InvalidArgumentException('Invalid workspace HTTP request timeout cap.');
 		}
 		$parsed = parse_url($url);
 		if ($parsed === false || ($parsed['scheme'] ?? '') !== 'https' || empty($parsed['host'])
@@ -114,6 +117,12 @@ final class WorkspaceHttpTransport implements IWorkspaceHttpTransport {
 				return $size;
 			}
 		];
+		if ($timeoutMilliseconds !== null) {
+			// These options use millisecond precision and replace the seconds options.
+			unset($options[CURLOPT_TIMEOUT], $options[CURLOPT_CONNECTTIMEOUT]);
+			$options[CURLOPT_TIMEOUT_MS] = min($timeoutSeconds * 1000, $timeoutMilliseconds);
+			$options[CURLOPT_CONNECTTIMEOUT_MS] = min($connectTimeoutSeconds * 1000, $options[CURLOPT_TIMEOUT_MS]);
+		}
 		if ($method === 'HEAD') {
 			$options[CURLOPT_NOBODY] = true;
 		}

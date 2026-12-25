@@ -123,51 +123,57 @@ class SessionMemoryAgentResource extends AbstractAgentResource implements IAgent
 	}
 
 	public function bindConversationScope(AgentConversationScope $scope): void {
-		$this->ensureStarted();
-		if ($scope->getOwnerType() !== AgentConversationScope::OWNER_SESSION
-			|| $scope->getOwnerId() !== $this->resolveOwnerId()) {
-			throw new \RuntimeException('Session memory can only access the current anonymous session.');
-		}
-		$this->scope = $scope;
+		$this->session->withSession(function() use ($scope) {
+			$this->ensureStarted();
+			if ($scope->getOwnerType() !== AgentConversationScope::OWNER_SESSION
+				|| $scope->getOwnerId() !== $this->resolveOwnerId()) {
+				throw new \RuntimeException('Session memory can only access the current anonymous session.');
+			}
+			$this->scope = $scope;
 
-		if ($scope->hasConversationId()) {
-			$conversation = $this->getConversation($scope->getConversationId());
-			if ($conversation === null) {
-				$this->createConversation($scope->getConversationId());
+			if ($scope->hasConversationId()) {
+				$conversation = $this->getConversation($scope->getConversationId());
+				if ($conversation === null) {
+					$this->createConversation($scope->getConversationId());
+				}
+				else {
+					$this->activateConversation($scope->getConversationId());
+				}
 			}
-			else {
-				$this->activateConversation($scope->getConversationId());
-			}
-		}
+		});
 	}
 
 	public function listConversations(): array {
-		$channel = $this->channel();
-		$rows = is_array($channel['conversations'] ?? null) ? $channel['conversations'] : [];
-		$conversations = [];
+		return $this->session->withSession(function() {
+			$channel = $this->channel();
+			$rows = is_array($channel['conversations'] ?? null) ? $channel['conversations'] : [];
+			$conversations = [];
 
-		foreach ($rows as $row) {
-			if (!is_array($row)) {
-				continue;
+			foreach ($rows as $row) {
+				if (!is_array($row)) {
+					continue;
+				}
+				$conversations[] = AgentConversation::fromArray($row);
 			}
-			$conversations[] = AgentConversation::fromArray($row);
-		}
 
-		usort($conversations, static function(AgentConversation $left, AgentConversation $right): int {
-			$result = strcmp($right->getLastActiveAt(), $left->getLastActiveAt());
-			if ($result !== 0) return $result;
-			$result = strcmp($right->getCreatedAt(), $left->getCreatedAt());
-			return $result !== 0 ? $result : strcmp($right->getId(), $left->getId());
+			usort($conversations, static function(AgentConversation $left, AgentConversation $right): int {
+				$result = strcmp($right->getLastActiveAt(), $left->getLastActiveAt());
+				if ($result !== 0) return $result;
+				$result = strcmp($right->getCreatedAt(), $left->getCreatedAt());
+				return $result !== 0 ? $result : strcmp($right->getId(), $left->getId());
+			});
+
+			return $conversations;
 		});
-
-		return $conversations;
 	}
 
 	public function getConversation(string $conversationId): ?AgentConversation {
-		$conversationId = $this->requireConversationId($conversationId);
-		$row = $this->channel()['conversations'][$conversationId] ?? null;
+		return $this->session->withSession(function() use ($conversationId) {
+			$conversationId = $this->requireConversationId($conversationId);
+			$row = $this->channel()['conversations'][$conversationId] ?? null;
 
-		return is_array($row) ? AgentConversation::fromArray($row) : null;
+			return is_array($row) ? AgentConversation::fromArray($row) : null;
+		});
 	}
 
 	public function getActiveConversation(): ?AgentConversation {
@@ -180,33 +186,35 @@ class SessionMemoryAgentResource extends AbstractAgentResource implements IAgent
 		string $titleSource = AgentConversation::TITLE_SOURCE_TEMPORARY,
 		string $openingMessage = ''
 	): AgentConversation {
-		$conversationId = $conversationId === null || trim($conversationId) === ''
-			? $this->createPublicId('conversation')
-			: $this->requireConversationId($conversationId);
+		return $this->session->withSession(function() use ($conversationId, $title, $titleSource, $openingMessage) {
+			$conversationId = $conversationId === null || trim($conversationId) === ''
+				? $this->createPublicId('conversation')
+				: $this->requireConversationId($conversationId);
 
-		if ($this->getConversation($conversationId) !== null) {
-			throw new \RuntimeException('Conversation already exists: ' . $conversationId);
-		}
+			if ($this->getConversation($conversationId) !== null) {
+				throw new \RuntimeException('Conversation already exists: ' . $conversationId);
+			}
 
-		$now = $this->now();
-		$row = [
-			'id' => $conversationId,
-			'title' => $this->normalizeTitle($title, $now),
-			'title_source' => $titleSource,
-			'opening_message' => $openingMessage,
-			'created_at' => $now,
-			'updated_at' => $now,
-			'last_active_at' => $now,
-			'nodes' => []
-		];
-		$conversation = AgentConversation::fromArray($row);
-		$channel = $this->channel();
-		$channel['conversations'][$conversationId] = $row;
-		$this->setChannel($channel);
-		$this->scope = $this->requireScope()->withConversationId($conversationId);
-		$this->log('created conversation ' . $conversationId);
+			$now = $this->now();
+			$row = [
+				'id' => $conversationId,
+				'title' => $this->normalizeTitle($title, $now),
+				'title_source' => $titleSource,
+				'opening_message' => $openingMessage,
+				'created_at' => $now,
+				'updated_at' => $now,
+				'last_active_at' => $now,
+				'nodes' => []
+			];
+			$conversation = AgentConversation::fromArray($row);
+			$channel = $this->channel();
+			$channel['conversations'][$conversationId] = $row;
+			$this->setChannel($channel);
+			$this->scope = $this->requireScope()->withConversationId($conversationId);
+			$this->log('created conversation ' . $conversationId);
 
-		return $conversation;
+			return $conversation;
+		});
 	}
 
 	public function activateConversation(string $conversationId): AgentConversation {
@@ -218,155 +226,169 @@ class SessionMemoryAgentResource extends AbstractAgentResource implements IAgent
 		string $title,
 		string $titleSource = AgentConversation::TITLE_SOURCE_MANUAL
 	): AgentConversation {
-		$conversationId = $this->requireConversationId($conversationId);
-		$conversation = $this->getConversation($conversationId);
-		if ($conversation === null) {
-			throw new \RuntimeException('Conversation not found: ' . $conversationId);
-		}
-		if (
-			$titleSource === AgentConversation::TITLE_SOURCE_AUTOMATIC
-			&& $conversation->getTitleSource() === AgentConversation::TITLE_SOURCE_MANUAL
-		) {
-			return $conversation;
-		}
+		return $this->session->withSession(function() use ($conversationId, $title, $titleSource) {
+			$conversationId = $this->requireConversationId($conversationId);
+			$conversation = $this->getConversation($conversationId);
+			if ($conversation === null) {
+				throw new \RuntimeException('Conversation not found: ' . $conversationId);
+			}
+			if (
+				$titleSource === AgentConversation::TITLE_SOURCE_AUTOMATIC
+				&& $conversation->getTitleSource() === AgentConversation::TITLE_SOURCE_MANUAL
+			) {
+				return $conversation;
+			}
 
-		$channel = $this->channel();
-		$row = $channel['conversations'][$conversationId];
-		$row['title'] = $this->normalizeTitle($title);
-		$row['title_source'] = $titleSource;
-		$row['updated_at'] = $this->now();
-		AgentConversation::fromArray($row);
-		$channel['conversations'][$conversationId] = $row;
-		$this->setChannel($channel);
+			$channel = $this->channel();
+			$row = $channel['conversations'][$conversationId];
+			$row['title'] = $this->normalizeTitle($title);
+			$row['title_source'] = $titleSource;
+			$row['updated_at'] = $this->now();
+			AgentConversation::fromArray($row);
+			$channel['conversations'][$conversationId] = $row;
+			$this->setChannel($channel);
 
-		return $this->requireConversation($conversationId);
+			return $this->requireConversation($conversationId);
+		});
 	}
 
 	public function deleteConversation(string $conversationId): void {
-		$conversationId = $this->requireConversationId($conversationId);
-		$channel = $this->channel();
-		if (!isset($channel['conversations'][$conversationId])) {
-			return;
-		}
+		$this->session->withSession(function() use ($conversationId) {
+			$conversationId = $this->requireConversationId($conversationId);
+			$channel = $this->channel();
+			if (!isset($channel['conversations'][$conversationId])) {
+				return;
+			}
 
-		unset($channel['conversations'][$conversationId]);
-		$this->setChannel($channel);
-		if ($this->requireScope()->getConversationId() === $conversationId) {
-			$this->scope = new AgentConversationScope(
-				AgentConversationScope::OWNER_SESSION,
-				$this->requireScope()->getOwnerId(),
-				$this->requireScope()->getChannelId()
-			);
-		}
-		$this->log('deleted conversation ' . $conversationId);
+			unset($channel['conversations'][$conversationId]);
+			$this->setChannel($channel);
+			if ($this->requireScope()->getConversationId() === $conversationId) {
+				$this->scope = new AgentConversationScope(
+					AgentConversationScope::OWNER_SESSION,
+					$this->requireScope()->getOwnerId(),
+					$this->requireScope()->getChannelId()
+				);
+			}
+			$this->log('deleted conversation ' . $conversationId);
+		});
 	}
 
 	public function deleteConversationsByOwner(string $ownerType, string $ownerId): void {
-		if ($ownerType !== AgentConversationScope::OWNER_SESSION || $ownerId !== $this->resolveOwnerId()) {
-			throw new \RuntimeException('Session memory can only delete the currently accessible session.');
-		}
-		$store = $this->readStore();
-		$changed = false;
-
-		foreach ($store['channels'] as $channelKey => $channel) {
-			if (!is_array($channel) || (string)($channel['owner_id'] ?? ($channel['owner_key'] ?? '')) !== $ownerId) {
-				continue;
+		$this->session->withSession(function() use ($ownerType, $ownerId) {
+			if ($ownerType !== AgentConversationScope::OWNER_SESSION || $ownerId !== $this->resolveOwnerId()) {
+				throw new \RuntimeException('Session memory can only delete the currently accessible session.');
 			}
-			unset($store['channels'][$channelKey]);
-			$changed = true;
-		}
+			$store = $this->readStore();
+			$changed = false;
 
-		if ($changed) {
-			$this->writeStore($store);
-		}
-		foreach ($this->readStore()['channels'] as $channel) {
-			if (is_array($channel) && (string)($channel['owner_id'] ?? ($channel['owner_key'] ?? '')) === $ownerId) {
-				throw new \RuntimeException('Session conversations could not be verified as deleted.');
+			foreach ($store['channels'] as $channelKey => $channel) {
+				if (!is_array($channel) || (string)($channel['owner_id'] ?? ($channel['owner_key'] ?? '')) !== $ownerId) {
+					continue;
+				}
+				unset($store['channels'][$channelKey]);
+				$changed = true;
 			}
-		}
-		if ($this->scope?->getOwnerId() === $ownerId) {
-			$this->scope = null;
-		}
+
+			if ($changed) {
+				$this->writeStore($store);
+			}
+			foreach ($this->readStore()['channels'] as $channel) {
+				if (is_array($channel) && (string)($channel['owner_id'] ?? ($channel['owner_key'] ?? '')) === $ownerId) {
+					throw new \RuntimeException('Session conversations could not be verified as deleted.');
+				}
+			}
+			if ($this->scope?->getOwnerId() === $ownerId) {
+				$this->scope = null;
+			}
+		});
 	}
 
 	public function deleteConversationsByChannel(string $channelId): void {
-		$channelId = $this->requireChannelId($channelId);
-		$store = $this->readStore();
-		$changed = false;
+		$this->session->withSession(function() use ($channelId) {
+			$channelId = $this->requireChannelId($channelId);
+			$store = $this->readStore();
+			$changed = false;
 
-		foreach ($store['channels'] as $channelKey => $channel) {
-			if (!is_array($channel) || (string)($channel['channel_id'] ?? '') !== $channelId) {
-				continue;
+			foreach ($store['channels'] as $channelKey => $channel) {
+				if (!is_array($channel) || (string)($channel['channel_id'] ?? '') !== $channelId) {
+					continue;
+				}
+				unset($store['channels'][$channelKey]);
+				$changed = true;
 			}
-			unset($store['channels'][$channelKey]);
-			$changed = true;
-		}
 
-		if ($changed) {
-			$this->writeStore($store);
-		}
-		if ($this->scope?->getChannelId() === $channelId) {
-			$this->scope = null;
-		}
+			if ($changed) {
+				$this->writeStore($store);
+			}
+			if ($this->scope?->getChannelId() === $channelId) {
+				$this->scope = null;
+			}
+		});
 	}
 
 	public function touchConversation(string $conversationId): AgentConversation {
-		$conversationId = $this->requireConversationId($conversationId);
-		$this->requireConversation($conversationId);
-		$channel = $this->channel();
-		$channel['conversations'][$conversationId]['last_active_at'] = $this->now();
-		$this->setChannel($channel);
-		$this->scope = $this->requireScope()->withConversationId($conversationId);
+		return $this->session->withSession(function() use ($conversationId) {
+			$conversationId = $this->requireConversationId($conversationId);
+			$this->requireConversation($conversationId);
+			$channel = $this->channel();
+			$channel['conversations'][$conversationId]['last_active_at'] = $this->now();
+			$this->setChannel($channel);
+			$this->scope = $this->requireScope()->withConversationId($conversationId);
 
-		return $this->requireConversation($conversationId);
+			return $this->requireConversation($conversationId);
+		});
 	}
 
 	public function loadNodeHistory(string $nodeId): array {
-		$conversation = $this->requireCurrentConversation();
-		$nodeId = $this->requireNodeId($nodeId);
-		$channel = $this->channel();
-		$history = $channel['conversations'][$conversation->getId()]['nodes'][$nodeId] ?? [];
-		$history = is_array($history) ? array_values($history) : [];
-		$this->log('loaded ' . count($history) . ' messages for ' . $nodeId);
+		return $this->session->withSession(function() use ($nodeId) {
+			$conversation = $this->requireCurrentConversation();
+			$nodeId = $this->requireNodeId($nodeId);
+			$channel = $this->channel();
+			$history = $channel['conversations'][$conversation->getId()]['nodes'][$nodeId] ?? [];
+			$history = is_array($history) ? array_values($history) : [];
+			$this->log('loaded ' . count($history) . ' messages for ' . $nodeId);
 
-		return $history;
+			return $history;
+		});
 	}
 
 	public function appendNodeHistory(string $nodeId, array $message): void {
-		$conversation = $this->requireCurrentConversation();
-		$nodeId = $this->requireNodeId($nodeId);
-		$messageId = $this->normalizeMessageId($message['id'] ?? null);
-		$role = trim((string)($message['role'] ?? ''));
-		$content = (string)($message['content'] ?? '');
-		$extra = $message;
-		unset($extra['id'], $extra['role'], $extra['content']);
+		$this->session->withSession(function() use ($nodeId, $message) {
+			$conversation = $this->requireCurrentConversation();
+			$nodeId = $this->requireNodeId($nodeId);
+			$messageId = $this->normalizeMessageId($message['id'] ?? null);
+			$role = trim((string)($message['role'] ?? ''));
+			$content = (string)($message['content'] ?? '');
+			$extra = $message;
+			unset($extra['id'], $extra['role'], $extra['content']);
 
-		$channel = $this->channel();
-		$history = $channel['conversations'][$conversation->getId()]['nodes'][$nodeId] ?? [];
-		$history = is_array($history) ? array_values($history) : [];
-		foreach ($history as $entry) {
-			if (is_array($entry) && (string)($entry['id'] ?? '') === $messageId) {
-				throw new \RuntimeException('Conversation message already exists: ' . $messageId);
+			$channel = $this->channel();
+			$history = $channel['conversations'][$conversation->getId()]['nodes'][$nodeId] ?? [];
+			$history = is_array($history) ? array_values($history) : [];
+			foreach ($history as $entry) {
+				if (is_array($entry) && (string)($entry['id'] ?? '') === $messageId) {
+					throw new \RuntimeException('Conversation message already exists: ' . $messageId);
+				}
 			}
-		}
 
-		$storedMessage = [
-			'id' => $messageId,
-			'role' => $role,
-			'content' => $content
-		];
-		if ($extra !== []) {
-			$storedMessage = array_merge($storedMessage, $extra);
-		}
-		$history[] = $storedMessage;
-		$this->trimNodeHistory($history);
+			$storedMessage = [
+				'id' => $messageId,
+				'role' => $role,
+				'content' => $content
+			];
+			if ($extra !== []) {
+				$storedMessage = array_merge($storedMessage, $extra);
+			}
+			$history[] = $storedMessage;
+			$this->trimNodeHistory($history);
 
-		$now = $this->now();
-		$channel['conversations'][$conversation->getId()]['nodes'][$nodeId] = $history;
-		$channel['conversations'][$conversation->getId()]['updated_at'] = $now;
-		$channel['conversations'][$conversation->getId()]['last_active_at'] = $now;
-		$this->setChannel($channel);
-		$this->log('appended message for ' . $nodeId . ' (message_id=' . $messageId . ')');
+			$now = $this->now();
+			$channel['conversations'][$conversation->getId()]['nodes'][$nodeId] = $history;
+			$channel['conversations'][$conversation->getId()]['updated_at'] = $now;
+			$channel['conversations'][$conversation->getId()]['last_active_at'] = $now;
+			$this->setChannel($channel);
+			$this->log('appended message for ' . $nodeId . ' (message_id=' . $messageId . ')');
+		});
 	}
 
 	public function setFeedback(string $nodeId, string $messageId, ?string $feedback): bool {
@@ -376,42 +398,46 @@ class SessionMemoryAgentResource extends AbstractAgentResource implements IAgent
 	}
 
 	public function updateNodeHistoryMessageMetadata(string $nodeId, string $messageId, array $metadata): bool {
-		$conversation = $this->requireCurrentConversation();
-		$nodeId = $this->requireNodeId($nodeId);
-		$messageId = $this->requireMessageId($messageId);
-		$channel = $this->channel();
-		$history = $channel['conversations'][$conversation->getId()]['nodes'][$nodeId] ?? null;
-		if (!is_array($history)) {
-			return false;
-		}
-
-		unset($metadata['id'], $metadata['role'], $metadata['content']);
-		if ($metadata === []) {
-			return false;
-		}
-
-		foreach ($history as &$entry) {
-			if (!is_array($entry) || (string)($entry['id'] ?? '') !== $messageId) {
-				continue;
+		return $this->session->withSession(function() use ($nodeId, $messageId, $metadata) {
+			$conversation = $this->requireCurrentConversation();
+			$nodeId = $this->requireNodeId($nodeId);
+			$messageId = $this->requireMessageId($messageId);
+			$channel = $this->channel();
+			$history = $channel['conversations'][$conversation->getId()]['nodes'][$nodeId] ?? null;
+			if (!is_array($history)) {
+				return false;
 			}
-			$entry = array_merge($entry, $metadata);
-			unset($entry);
-			$channel['conversations'][$conversation->getId()]['nodes'][$nodeId] = $history;
-			$this->setChannel($channel);
-			return true;
-		}
-		unset($entry);
 
-		return false;
+			unset($metadata['id'], $metadata['role'], $metadata['content']);
+			if ($metadata === []) {
+				return false;
+			}
+
+			foreach ($history as &$entry) {
+				if (!is_array($entry) || (string)($entry['id'] ?? '') !== $messageId) {
+					continue;
+				}
+				$entry = array_merge($entry, $metadata);
+				unset($entry);
+				$channel['conversations'][$conversation->getId()]['nodes'][$nodeId] = $history;
+				$this->setChannel($channel);
+				return true;
+			}
+			unset($entry);
+
+			return false;
+		});
 	}
 
 	public function resetNodeHistory(string $nodeId): void {
-		$conversation = $this->requireCurrentConversation();
-		$nodeId = $this->requireNodeId($nodeId);
-		$channel = $this->channel();
-		unset($channel['conversations'][$conversation->getId()]['nodes'][$nodeId]);
-		$this->setChannel($channel);
-		$this->log('reset history for ' . $nodeId);
+		$this->session->withSession(function() use ($nodeId) {
+			$conversation = $this->requireCurrentConversation();
+			$nodeId = $this->requireNodeId($nodeId);
+			$channel = $this->channel();
+			unset($channel['conversations'][$conversation->getId()]['nodes'][$nodeId]);
+			$this->setChannel($channel);
+			$this->log('reset history for ' . $nodeId);
+		});
 	}
 
 	public function getPriority(): int {
@@ -451,11 +477,14 @@ class SessionMemoryAgentResource extends AbstractAgentResource implements IAgent
 	private function requireCurrentConversation(): AgentConversation {
 		$scope = $this->requireScope();
 		if ($scope->hasConversationId()) {
-			$conversation = $this->getConversation($scope->getConversationId());
-			return $conversation ?? $this->createConversation($scope->getConversationId());
+			// Explicitly bound work may not recreate a conversation deleted in parallel.
+			return $this->requireConversation($scope->getConversationId());
 		}
 
-		return $this->getActiveConversation() ?? $this->createConversation();
+		$conversation = $this->getActiveConversation();
+		if ($conversation === null) return $this->createConversation();
+		$this->scope = $scope->withConversationId($conversation->getId());
+		return $conversation;
 	}
 
 	private function requireConversation(string $conversationId): AgentConversation {
@@ -483,7 +512,7 @@ class SessionMemoryAgentResource extends AbstractAgentResource implements IAgent
 	}
 
 	private function ensureStarted(): void {
-		if (!$this->session->started() && !$this->session->start()) {
+		if (!$this->session->started()) {
 			throw new \RuntimeException('Session conversation memory could not start the session.');
 		}
 	}

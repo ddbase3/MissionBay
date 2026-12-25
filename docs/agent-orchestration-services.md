@@ -85,7 +85,7 @@ The mechanism records `AgentToolContractValidation` diagnostics and returns corr
 
 ### Context boundary
 
-`AgentContextCompactionStage` always invokes `AgentContextAssessmentService`. Model-based compaction is conditional on the measured threshold. Assessment is telemetry and input to the semantic compaction decision, not a separate reasoning stage.
+`AgentContextCompactionStage` always invokes `AgentContextAssessmentService`. Model-based compaction is conditional on the measured threshold and result semantics. Successful results marked `preserveExactResult=true` by the concrete function definition are excluded from AI summary compaction, as are program observations, failed results and terminal answers. This protects exact content, identifiers, offsets, and typed envelopes used for subsequent actions. All workspace file, execution and personal skill functions declare this annotation. It does not change policy, schema validation or budget accounting. Exact results can increase ordinary context size; use bounded tool ranges and compact program projections rather than relying on lossy summaries. Assessment is telemetry and input to the semantic compaction decision, not a separate reasoning stage.
 
 ### Terminal decision
 
@@ -94,6 +94,30 @@ The mechanism records `AgentToolContractValidation` diagnostics and returns corr
 ### Orchestrator checkpoints
 
 Budget checks and loop-progress detection are enforced by `AgentToolOrchestrator`. They protect model calls, final generation, and loop continuation regardless of the selected stage profile.
+
+`AgentToolDefinitionSemantics` distinguishes a read-only function from a live
+result. A tool whose observation may change independently of agent actions
+can declare the boolean `volatileResult=true` (see `IAgentTool`). Such an
+observation is not evidence of a stalled loop merely because its result is
+unchanged; it also cannot be retrieved from or written to the tool-result
+cache, even when a cache rule matches. It does not become a mutation or a
+domain success. The normal guard still applies to nonvolatile read-only
+observations, and all calls still count against configured limits. Both the
+orchestrator's progress service and the existing progress stage use the same
+definition semantics; their configured thresholds remain unchanged.
+
+A tool with bounded real-time waiting may use
+`AgentBudgetGuardService::getRemainingElapsedMs()` to honor the current
+run's monotonic clock. The workspace status tool does so without adding
+another budget or stage. The existing timing logger includes the termination
+reason (including `loop_progress_stalled`, limit/failure code, cancellation,
+suspension, completion or exception), effective loop and budget limits, and
+the most recent assessment summary. A model-decision failure recovered
+into a partial answer is distinguished as `model_decision_error`; the
+summary reports its iteration without copying raw error messages.
+Other partial responses are distinguished as `partial_response` unless
+another specific reason applies. This is diagnostic information, not a new
+execution status or a retry policy.
 
 ### Evidence and action completion discipline
 

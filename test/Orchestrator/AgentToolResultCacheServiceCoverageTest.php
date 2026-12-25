@@ -190,6 +190,26 @@ final class AgentToolResultCacheServiceCoverageTest extends TestCase {
 		$this->assertSame([], $cache->readKeys);
 	}
 
+	public function testVolatileReadBypassesExistingCacheEntryAndNeverStores(): void {
+		$cache = new AgentToolCacheCoverageRecordingCache();
+		$plan = $this->preparePlan($cache);
+		$cache->entries[$plan['cache_key']] = $this->entry($plan);
+		$definition = ['function' => ['name' => 'lookup'], 'readOnlyHint' => true, 'volatileResult' => true];
+		$context = $this->context();
+		$context->setVar(K::TOOL_DEFINITIONS, [$definition]);
+		$cache->readKeys = [];
+		$result = $this->service($cache)->process($context, AgentToolResultCacheService::CHECKPOINT_LOOKUP);
+		$this->assertSame(1, $result->getMetadata()['tool_cache']['bypassed']);
+		$this->assertSame([], $cache->readKeys);
+		$this->assertSame('volatile_result_not_cacheable', $result->getPatch()[K::TOOL_CACHE_RECORDS][0]->toArray()['reason']);
+		$this->assertCount(1, $result->getPatch()[K::PENDING_TOOL_CALLS]);
+		$storeContext = $this->verifiedContext([AgentToolResult::success('c1', 'lookup', [], 'running')], $this->storedPlan());
+		$storeContext->setVar(K::TOOL_DEFINITIONS, [$definition]);
+		$this->service($cache)->process($storeContext, AgentToolResultCacheService::CHECKPOINT_STORE);
+		$this->assertCount(1, $cache->entries);
+		$this->assertArrayNotHasKey('cache-key', $cache->entries);
+	}
+
 	public function testExplicitReadOnlyToolRemainsCacheEligible(): void {
 		$cache = new AgentToolCacheCoverageRecordingCache();
 		$context = $this->context();

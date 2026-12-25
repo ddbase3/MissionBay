@@ -26,6 +26,9 @@ use Base3\MissionBay\Exception\WorkspaceApiException;
  */
 final class WorkspaceProtocol {
 
+	/** Persistent logical workspace roots accepted by the provider path validator. */
+	public const WORKSPACE_ROOTS = ['input', 'work', 'output'];
+
 	public static function uuid(): string {
 		$bytes = random_bytes(16);
 		$bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40);
@@ -42,7 +45,7 @@ final class WorkspaceProtocol {
 		}
 		$parts = explode('/', $path);
 		if (count($parts) > 64 || in_array('', $parts, true) || in_array('.', $parts, true) || in_array('..', $parts, true)
-			|| ($workspace && !in_array($parts[0], ['input', 'work', 'output'], true))) {
+			|| ($workspace && !in_array($parts[0], self::WORKSPACE_ROOTS, true))) {
 			throw new \InvalidArgumentException('Invalid workspace path.');
 		}
 		foreach ($parts as $part) {

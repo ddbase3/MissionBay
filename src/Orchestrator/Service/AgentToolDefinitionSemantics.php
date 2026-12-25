@@ -59,6 +59,44 @@ final class AgentToolDefinitionSemantics {
 	}
 
 	/**
+	 * An explicitly live observation may change independently of agent actions.
+	 * This does not imply a mutation, approval requirement or successful result.
+	 *
+	 * @param array<string,mixed> $definition
+	 * @return bool Whether identical results are unsuitable for stall detection or caching.
+	 */
+	public function isVolatileResultDefinition(array $definition): bool {
+		return ($this->getAnnotations($definition)['volatileResult'] ?? false) === true;
+	}
+
+	/**
+	 * @param array<string,mixed> $definition
+	 * @return bool Whether the successful result must remain exact during context compaction.
+	 */
+	public function preservesExactResultDefinition(array $definition): bool {
+		return ($this->getAnnotations($definition)['preserveExactResult'] ?? false) === true;
+	}
+
+	/**
+	 * @param array<string,mixed> $definition
+	 * @return bool Whether unchanged repeated observations may establish a stall.
+	 */
+	public function isRepeatSafeDefinition(array $definition): bool {
+		if ($this->isVolatileResultDefinition($definition) || $this->isMutationDefinition($definition)) {
+			return false;
+		}
+		if ($this->isExplicitReadOnlyDefinition($definition)) {
+			return true;
+		}
+		foreach ((array)($definition['tags'] ?? []) as $tag) {
+			if (is_string($tag) && in_array(strtolower(trim($tag)), ['readonly', 'read-only', 'read_only'], true)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * @param array<string,mixed> $definition
 	 */
 	public function requiresApprovalDefinition(array $definition): bool {
@@ -178,7 +216,7 @@ final class AgentToolDefinitionSemantics {
 			'requiresApproval', 'requires_confirmation', 'requiresConfirmation', 'mutation',
 			'sideEffectHint', 'side_effect', 'commitGuardRequired', 'commit_guard_required',
 			'batchable', 'batch_allowed', 'batchIndependent', 'batch_independent',
-			'maxBatchSize', 'max_batch_size'
+			'maxBatchSize', 'max_batch_size', 'volatileResult', 'preserveExactResult'
 		] as $key) {
 			if (array_key_exists($key, $definition)) {
 				$annotations[$key] = $definition[$key];

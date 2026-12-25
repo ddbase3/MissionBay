@@ -397,12 +397,6 @@ class FocusAgentResource extends AbstractAgentResource implements IAgentContextC
 	}
 
 	private function resolveSessionKey(): string {
-		try {
-			$this->session->start();
-		} catch (\Throwable $e) {
-			$this->log('session start failed: ' . $e->getMessage());
-		}
-
 		return trim((string)$this->session->getId());
 	}
 

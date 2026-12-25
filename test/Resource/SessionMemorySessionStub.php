@@ -34,6 +34,13 @@ final class SessionMemorySessionStub implements ISession {
 	public function started(): bool { return $this->started; }
 	public function getId(): string { return $this->id; }
 	public function start(): bool { $this->started = true; return true; }
+
+	public function release(): bool { $this->started = false; return true; }
+	public function withSession(callable $work): mixed {
+		$active = $this->started();
+		if (!$this->start()) throw new \RuntimeException('Test session unavailable.');
+		try { return $work(); } finally { if (!$active) $this->release(); }
+	}
 	public function destroy(): bool { $this->started = false; $this->values = []; return true; }
 	public function get(string $key, mixed $default = null): mixed { return $this->values[$key] ?? $default; }
 	public function set(string $key, mixed $value): void { $this->values[$key] = $value; }

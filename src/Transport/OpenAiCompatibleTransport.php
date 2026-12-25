@@ -149,8 +149,12 @@ class OpenAiCompatibleTransport implements IAiProvider {
 
 		curl_setopt($ch, CURLOPT_WRITEFUNCTION, function($ch, $chunk) use ($onChunk, &$responseBuffer) {
 			$chunk = (string)$chunk;
-			$responseBuffer .= $chunk;
-			$onChunk($chunk);
+			$httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+			if ($httpCode >= 200 && $httpCode < 300) {
+				$onChunk($chunk);
+			} else {
+				$responseBuffer .= $chunk;
+			}
 
 			return strlen($chunk);
 		});

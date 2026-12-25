@@ -85,6 +85,31 @@ final class AgentOrchestratorProfileRepositoryTest extends TestCase {
 		$this->assertSame($copy->toArray(), $repository->getProfile('custom-program')->toArray());
 	}
 
+	public function testExtendedProgramLimitPersistsAndReloadsWithoutChangingBuiltins(): void {
+		$repository = $this->nativeRepository($this->settingsStore());
+		$program = $repository->getProfile('program-tool-loop');
+		$this->assertSame(32, $program->getMaxToolLoops());
+		foreach ([100 => 100, 101 => 101, 1000 => 1000, 1001 => 1000] as $input => $expected) {
+			$copy = $repository->save('custom-extended', array_replace($program->toArray(), ['max_tool_loops' => $input]));
+			$this->assertSame($expected, $copy->getMaxToolLoops());
+			$repository->reload();
+			$this->assertSame($copy->toArray(), $repository->getProfile('custom-extended')->toArray());
+			$this->assertSame($program->getStageIds(), $copy->getStageIds());
+			$this->assertSame($program->getModelDecision()->isProgramEnabled(), $copy->getModelDecision()->isProgramEnabled());
+		}
+		$this->assertSame($program->toArray(), $repository->getProfile('program-tool-loop')->toArray());
+		$builder = $this->createStub(\Base3\MissionBay\Api\IAgentComponentFlowBuilder::class);
+		$builder->method('build')->willReturnCallback(static function(array $flow): array {
+			$flow['nodes'][0]['docks']['chatmodel'] = ['resolved-model'];
+			return $flow;
+		});
+		$builder->method('getWarnings')->willReturn([]);
+		$compiler = new \Base3\MissionBay\Service\AgentFlowCompiler($builder, $repository);
+		$flow = $compiler->compile(['chatmodel' => 'model', 'orchestrator_profile' => 'custom-extended'])->getFlow();
+		$this->assertSame(1000, $flow['nodes'][0]['inputs']['maxtoolloops']);
+		$this->assertSame('custom-extended', $flow['nodes'][0]['inputs']['orchestratorprofile']);
+	}
+
 	public function testDirectCallHasNoOrchestrationStages(): void {
 		$repository = $this->nativeRepository();
 		$profile = $repository->getProfile('direct-call');

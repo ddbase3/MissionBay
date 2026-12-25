@@ -21,6 +21,8 @@ use Base3\AssistantFoundation\Api\IAgentContext;
 use Base3\AssistantFoundation\Api\IAgentEventSink;
 use Base3\AssistantFoundation\Dto\AgentExecutionStatus;
 use Base3\AssistantFoundation\Dto\AgentStageResult;
+use Base3\AssistantFoundation\Exception\AiProviderRequestException;
+use Base3\MissionBay\Orchestrator\Service\AgentBudgetGuardService;
 use Base3\MissionBay\Api\IAgentModelDecisionStrategy;
 use Base3\MissionBay\Dto\Assistant\AgentExecutionLedger;
 use Base3\MissionBay\Exception\AgentRunCancelledException;
@@ -81,31 +83,59 @@ final class NativeAgentModelDecisionStrategy extends AbstractAgentModelDecisionS
 			return $this->cancelledResult($runtime['model_results'], $publishedContent, $delivery);
 		}
 
+		$streamObserved = false;
+		$retries = 0;
+		$waitedMs = 0;
 		try {
-			$result = $this->streamModel(
-				$runtime['model'],
-				$messages,
-				$modelToolDefinitions,
-				function(string $delta) use (&$receivedContent, &$publishedContent, &$toolCallObserved, $liveDelivery, $runtime, $context): void {
-					if ($this->isCancellationRequested($context)) {
-						throw new AgentRunCancelledException();
+			while (true) {
+				try {
+					$result = $this->streamModel(
+						$runtime['model'],
+						$messages,
+						$modelToolDefinitions,
+						function(string $delta) use (&$receivedContent, &$publishedContent, &$toolCallObserved, &$streamObserved, $liveDelivery, $runtime, $context): void {
+							$streamObserved = true;
+							if ($this->isCancellationRequested($context)) {
+								throw new AgentRunCancelledException();
+							}
+							$receivedContent .= $delta;
+							if (!$liveDelivery || $toolCallObserved) {
+								return;
+							}
+							$publishedContent .= $delta;
+							$this->emitEvent($runtime['event_callback'], 'token', ['text' => $delta]);
+						},
+						function(array $meta) use (&$toolCallObserved, &$streamObserved, $runtime, $context): void {
+							$streamObserved = true;
+							if ($this->isCancellationRequested($context)) {
+								throw new AgentRunCancelledException();
+							}
+							$toolCallObserved = $toolCallObserved || $this->containsToolCallMetadata($meta);
+							$this->emitEvent($runtime['event_callback'], 'meta', $meta);
+						},
+						$runtime['model_results']
+					);
+					break;
+				} catch (AiProviderRequestException $e) {
+					$delay = $streamObserved ? null : $this->rateLimitDelayMs($e, $retries);
+					if ($delay === null || $waitedMs + $delay > 30000) { throw $e; }
+					$remaining = AgentBudgetGuardService::getRemainingElapsedMs($context);
+					if ($remaining !== null && $remaining <= $delay) { throw $e; }
+					$this->log($runtime['logger'], 'Transient provider rate limit; waiting ' . $delay . ' ms before retrying the same model decision.');
+					$deadline = hrtime(true) + $delay * 1000000;
+					while (hrtime(true) < $deadline) {
+						if ($this->isCancellationRequested($context)) { throw new AgentRunCancelledException(); }
+						$remaining = AgentBudgetGuardService::getRemainingElapsedMs($context);
+						if ($remaining !== null && $remaining <= 0) { throw $e; }
+						usleep((int)min(100000, max(0, ($deadline - hrtime(true)) / 1000)));
 					}
-					$receivedContent .= $delta;
-					if (!$liveDelivery || $toolCallObserved) {
-						return;
-					}
-					$publishedContent .= $delta;
-					$this->emitEvent($runtime['event_callback'], 'token', ['text' => $delta]);
-				},
-				function(array $meta) use (&$toolCallObserved, $runtime, $context): void {
-					if ($this->isCancellationRequested($context)) {
-						throw new AgentRunCancelledException();
-					}
-					$toolCallObserved = $toolCallObserved || $this->containsToolCallMetadata($meta);
-					$this->emitEvent($runtime['event_callback'], 'meta', $meta);
-				},
-				$runtime['model_results']
-			);
+					if ($this->isCancellationRequested($context)) { throw new AgentRunCancelledException(); }
+					$remaining = AgentBudgetGuardService::getRemainingElapsedMs($context);
+					if ($remaining !== null && $remaining <= 0) { throw $e; }
+					$waitedMs += $delay;
+					$retries++;
+				}
+			}
 		}
 		catch (AgentRunCancelledException $e) {
 			return $this->cancelledResult($runtime['model_results'], $publishedContent, $delivery);
@@ -235,6 +265,27 @@ final class NativeAgentModelDecisionStrategy extends AbstractAgentModelDecisionS
 			AgentToolLoopContextKeys::FAILURE_MESSAGE => '',
 			AgentToolLoopContextKeys::FAILURE_DETAIL => []
 		]);
+	}
+
+	/**
+	 * Retry only an explicit temporary provider rejection, before any stream
+	 * callback. The same decision is retried, never a previously executed tool.
+	 * At most three retries and 30 seconds total waiting; never retry before a
+	 * provider's stated delay or when that delay exceeds the bounded window.
+	 */
+	private function rateLimitDelayMs(AiProviderRequestException $error, int $retries): ?int {
+		if ($error->getStatusCode() !== 429 || $retries >= 3) { return null; }
+		$body = json_decode($error->getResponseBody(), true);
+		$detail = is_array($body) ? ($body['error'] ?? null) : null;
+		if (!is_array($detail) || ($detail['code'] ?? null) !== 'rate_limit_exceeded') { return null; }
+		$message = $detail['message'] ?? '';
+		$delay = 1000 * (2 ** $retries);
+		if (is_string($message) && preg_match('/try again in ([0-9]+(?:\.[0-9]+)?)\s*(ms|s|m)(?:\b|(?=[0-9]))/i', $message, $matches) === 1) {
+			$unit = match (strtolower($matches[2])) { 'ms' => 1, 's' => 1000, 'm' => 60000 };
+			$delay = (float)$matches[1] * $unit;
+		}
+		if ($delay > 14900) { return null; }
+		return (int)ceil($delay) + 100;
 	}
 
 	private function isCancellationRequested(IAgentContext $context): bool {

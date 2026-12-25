@@ -40,6 +40,26 @@ final class AgentBudgetGuardService {
 	public const CHECKPOINT_TOOLS = 'tools';
 	public const CHECKPOINT_FINAL = 'final';
 
+	/**
+	 * Remaining wall-clock allowance of the current orchestrator run.
+	 * Waiting consumes this same budget; no additional budget is created.
+	 *
+	 * @param IAgentContext $context The current runtime context.
+	 * @return float|null Remaining milliseconds, zero when exhausted, null if unlimited.
+	 */
+	public static function getRemainingElapsedMs(IAgentContext $context): ?float {
+		$budget = $context->getVar(AgentToolLoopContextKeys::BUDGET);
+		if (!$budget instanceof AgentBudget || $budget->getMaxElapsedMs() === null) {
+			return null;
+		}
+		return max(0.0, $budget->getMaxElapsedMs() - self::elapsedMs($context));
+	}
+
+	private static function elapsedMs(IAgentContext $context): float {
+		$startedAt = $context->getVar(AgentToolLoopContextKeys::RUN_STARTED_AT);
+		return is_int($startedAt) ? max(0.0, round((hrtime(true) - $startedAt) / 1000000, 3)) : 0.0;
+	}
+
 	public function check(IAgentContext $context, string $checkpoint): AgentStageResult {
 		if (!in_array($checkpoint, [self::CHECKPOINT_MODEL, self::CHECKPOINT_TOOLS, self::CHECKPOINT_FINAL], true)) {
 			throw new \InvalidArgumentException('Unsupported agent budget checkpoint: ' . $checkpoint);
@@ -50,7 +70,6 @@ final class AgentBudgetGuardService {
 		$pendingToolCalls = $context->getVar(AgentToolLoopContextKeys::PENDING_TOOL_CALLS);
 		$assessments = $context->getVar(AgentToolLoopContextKeys::BUDGET_ASSESSMENTS);
 		$iteration = (int)($context->getVar(AgentToolLoopContextKeys::ITERATION) ?? 0);
-		$startedAt = $context->getVar(AgentToolLoopContextKeys::RUN_STARTED_AT);
 
 		if (!$budget instanceof AgentBudget) {
 			$budget = AgentBudget::unlimited();
@@ -73,9 +92,7 @@ final class AgentBudgetGuardService {
 		}
 
 		$usageState = $this->aggregateUsage($modelResults);
-		$elapsedMs = is_int($startedAt)
-			? max(0.0, round((hrtime(true) - $startedAt) / 1000000, 3))
-			: 0.0;
+		$elapsedMs = self::elapsedMs($context);
 		$currentToolCallCount = $this->countExecutedToolCalls($executedToolCalls);
 		$pendingToolCallCount = $checkpoint === self::CHECKPOINT_TOOLS
 			? count($pendingToolCalls)

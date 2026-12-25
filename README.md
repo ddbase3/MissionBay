@@ -498,7 +498,7 @@ The Agent Execution diagnostic scope includes `AgentApprovalContractDiagnosticCh
 
 ## Orchestrator definitions and optional extensions
 
-The native profiles, `DirectCallOrchestratorProfile` and `ProgramToolLoopOrchestratorProfile` implement `Base3\AssistantFoundation\Api\IAgentOrchestratorProfile`. Select `direct-call` for a regular agent without tool orchestration; memory, context, native file input and response delivery remain available. The existing repository discovers their stable IDs and validates them with the same materialization logic as stored custom profiles. New agent configurations default to `auto`. The existing compiler and profile repository select `direct-call` without tool orchestration requirements and `program-tool-loop` with them. Only opt-in definitions participate. Missing or blank legacy profile IDs still resolve to `native-tool-loop`; explicit profile IDs retain their behavior. A suspended turn retains its original resolved profile. Optional MissionBayLab contributes the five controlled profiles and ten direct provider chat resources. Configured service drivers, generic and routing resources, and the common engine remain in MissionBay. Select `program-tool-loop` for adaptive native orchestration with bounded imperative programs, existing per-action approval and a single program observation. The restricted language includes JSON truthiness, classic and for-of loops, pure array callbacks, bounded array operations, scalar template interpolation and JSON serialization without arbitrary host code. The orchestrator handles approval and resume; the model must not ask for conversational action approval. Finish or cancel pending version-1 programs before deploying the version-2 language. Small function sets are exposed immediately; larger sets are explored through the same program function using `catalog.search()` and `catalog.select()`. Both return the ordinary `status`/`output` result envelope; catalog selection remains provisional until a successful program return. The complete eligible catalog stays server-side. No additional selection stage or runtime is needed. See [Programmable tool execution](docs/agent-tool-programs.md) and [Orchestrator and tool profiles](docs/agent-orchestrator-and-tool-profiles.md).
+The native profiles, `DirectCallOrchestratorProfile` and `ProgramToolLoopOrchestratorProfile` implement `Base3\AssistantFoundation\Api\IAgentOrchestratorProfile`. Select `direct-call` for a regular agent without tool orchestration; memory, context, native file input and response delivery remain available. The existing repository discovers their stable IDs and validates them with the same materialization logic as stored custom profiles. New agent configurations default to `auto`. The existing compiler and profile repository select `direct-call` without tool orchestration requirements and `program-tool-loop` with them. Only opt-in definitions participate. Missing or blank legacy profile IDs still resolve to `native-tool-loop`; explicit profile IDs retain their behavior. A suspended turn retains its original resolved profile. Optional MissionBayLab contributes the five controlled profiles and ten direct provider chat resources. Configured service drivers, generic and routing resources, and the common engine remain in MissionBay. Select `program-tool-loop` for adaptive native orchestration with bounded imperative programs, existing per-action approval and a single program observation. The restricted language includes JSON truthiness, classic and for-of loops, pure array callbacks, bounded array operations, scalar template interpolation and JSON serialization without arbitrary host code. The orchestrator handles approval and resume; the model must not ask for conversational action approval. Finish or cancel pending version-1 programs before deploying the version-2 language. Small function sets are exposed immediately; supported typed functions appear once in the program contract map, while unsupported functions remain native. Larger sets are explored through the same program function using `catalog.search()` and `catalog.select()`. Both return the ordinary `status`/`output` result envelope; catalog selection remains provisional until a successful program return. The complete eligible catalog stays server-side. No additional selection stage or runtime is needed. See [Programmable tool execution](docs/agent-tool-programs.md) and [Orchestrator and tool profiles](docs/agent-orchestrator-and-tool-profiles.md).
 
 ## Phonetic encoders (5.0.1)
 
@@ -690,6 +690,88 @@ classes. On the existing legacy XRM installation, remove only the generated
 rebuild them. Use the managed module lifecycle update only for installations
 already using that lifecycle. Never change server credentials for this patch.
 
+### Asynchronous workspace execution
+
+Start remains asynchronous: `workspace_execute` returns the provider execution
+identity and state, not the program result. Use `workspace_execution_status`
+with `execution_id` and optional integer `wait_seconds` (0..15, default 15).
+Zero makes one status request, positive values poll the same execution every
+0.5 seconds until it reaches a terminal state or the wait window expires.
+An expired wait returns the last actual state, not a program timeout. No
+program restart or implicit process cancellation is performed. A required
+execution that is still active must be waited for again. The existing remote
+timeout and explicit cancellation remain independent; cancellation of the
+agent stops polling, not an already-started remote process.
+
+The status requests reuse the existing HTTPS provider, authorization and
+workspace binding. Every poll re-resolves the current authorized provider;
+the remaining elapsed-time budget and wait deadline cap the HTTP request in
+milliseconds (at most five seconds per bounded poll). This is client-side
+polling; it does not change the AgentSandbox wire protocol. A remote or
+transport error is propagated, not replaced with a cached status. A waiting
+call occupies its existing PHP worker; configure host request deadlines and
+agent elapsed limits for the expected workload.
+
+For `workspace_execute`, omit `cwd` to use `/workspace/work`. Explicit
+working directories must be `/workspace/input`, `/workspace/work`,
+`/workspace/output` or existing descendants of one of these. Use absolute
+paths to skill scripts under `/skills`; neither `/skills` nor the workspace
+parent `/workspace` is an execution working directory. The supplied
+AgentSandbox OpenAPI description also lists `/workspace/tmp`, but the
+implementation's storage path validator only allows the three persistent
+roots. Accordingly the MissionBay tool excludes the transient directory
+from its cwd contract, without changing its runtime mount. Both tool schema
+validation and the existing shared path validator reject malformed paths;
+the provider remains authoritative for NFC, existence and safe resolution.
+Do not normalize or replace a rejected explicit cwd: the caller must
+choose a valid directory. No change to AgentSandbox is required.
+
+Live file and execution reads declare `volatileResult=true`: identical
+observations do not establish a stalled loop, and result caching is bypassed.
+Ordinary duplicate reads remain subject to the existing guard. Execution
+tools, file tools and personal skill tools declare their actual output schemas
+and can be called within the existing program loop or individually. Before claiming success, check the
+terminal status and exit code, output availability and completeness, and
+validate the requested artifact through the existing file/publication tools.
+Use the returned identifiers, releases, cursors and ETags directly within
+dependent calls in a program. Keep diagnostic stdout small and bulk data
+in the workspace. Return compact program evidence, not redundant envelopes.
+
+Workspace functions declare `preserveExactResult=true`: their successful
+results (including full skill instructions, file ranges and continuation
+offsets) bypass AI-summary compaction. Structural assessment still runs.
+Program observations and failed results also remain exact. The existing
+limits and authorization still apply; large exact results can increase the
+ordinary model context, so request bounded ranges and project only needed
+fields in programs. No extra summary model call is made for exact results.
+
+The `agenttoolorchestrator` logger's existing `[TIMING]` summary now includes
+the turn ID, profile, termination reason, effective iteration and budget
+limits, and the last progress/budget assessment summary, without tool
+arguments, result contents, or prompts. A recovered model-decision error
+is logged as `model_decision_error` with its iteration; other partial
+responses use `partial_response` unless a more specific termination reason
+applies. This distinguishes partial answers from successful completion
+without logging the provider error message. No profile, configuration, migration,
+server deploy or new permission is required.
+
+When upgrading the workspace orchestration patch, remove the generated
+`DIR_TMP/classmap.php` and `DIR_TMP/ctorcache.php` once after updating the PHP
+files. In a standalone installation `DIR_TMP` is normally `tmp/` in the project
+root. The next request regenerates both caches. The progress and context compaction stages use null
+constructor defaults and initialize their stateless semantics helpers in the
+constructors, so the existing classmap's PHP cache contains no object default
+requiring `__set_state()`. The workspace provider smoke also reloads the generated
+constructor cache and instantiates both stages.
+
+See [workspace provider acceptance](test/Workspace/WorkspaceProviderLive.md)
+for the delayed multi-stage Chatbot acceptance test.
+
+Custom orchestrator profiles support up to 1000 tool-loop iterations per turn.
+The existing defaults are unchanged; this does not increase per-program,
+execution, budget, context or host request limits. Diagnose early stops
+using the effective limit and termination reason in the existing timing log.
+
 ### Workspace file contracts and download links
 
 The host workspace list distinguishes actual input files (`area=input`, using
@@ -741,3 +823,12 @@ no operation is running, inspect the existing record and remote IDs/key outcome,
 and remove a stale lock only after reconciliation. No blanket prefix deletion.
 Whole-sandbox erasure/subject export remain unsupported on the deployed server.
 See PRIVACY.md and the server operations and acceptance documentation.
+
+
+### Efficient long-running tool decisions
+
+Program-enabled decisions batch dependent calls without additional model round trips, including workspace start, bounded polling and output reads. The existing activity channel carries model-provided phase descriptions and verified counts. Native streaming decisions pause and retry explicit temporary HTTP 429 rate-limit rejections before any stream output, within fixed retry and elapsed-time bounds. No quota, execution limit or authorization is relaxed. See [Programmable tool execution](docs/agent-tool-programs.md).
+
+## Session access in long-running turns
+
+Session-backed conversation memory uses short, nested session scopes, including each read/modify/write operation. Once bound, a running history operation fails if its conversation was removed by another request; it does not recreate that conversation. Initial creation and explicit conversation creation retain their existing paths. Knowledge, focus and user-preference identity lookups use the established session ID without acquiring a new lock. ConditionalPassNode and BlockChatbotAgentTool receive ISession through their constructors and use scoped access. External constructors and tests must supply it. Independent requests may interleave; this is not a new conversation scheduler or a guarantee of ordering simultaneous model turns in one conversation.

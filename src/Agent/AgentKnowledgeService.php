@@ -1513,7 +1513,6 @@ class AgentKnowledgeService implements IAgentKnowledgeService {
 		$requestedScope = strtolower(trim($requestedScope));
 		$requestedScope = ($requestedScope === 'user' || $requestedScope === 'session') ? $requestedScope : '';
 
-		$this->session->start();
 		$this->accesscontrol->authenticate();
 
 		$userid = $this->accesscontrol->getUserId();
@@ -1536,7 +1535,6 @@ class AgentKnowledgeService implements IAgentKnowledgeService {
 	 * @return array{userid:?string,session:?string,ident:string}
 	 */
 	protected function resolveScopeIds(string $scope): array {
-		$this->session->start();
 		$this->accesscontrol->authenticate();
 
 		$sessionKey = (string)$this->session->getId();
@@ -1568,7 +1566,6 @@ class AgentKnowledgeService implements IAgentKnowledgeService {
 	 * @return array{userid:?string,session:?string,user_ident:?string,session_ident:?string}
 	 */
 	protected function getCurrentIdentityRefs(): array {
-		$this->session->start();
 		$this->accesscontrol->authenticate();
 
 		$sessionKey = (string)$this->session->getId();

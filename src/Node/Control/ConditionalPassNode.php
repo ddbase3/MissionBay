@@ -18,6 +18,7 @@
 namespace Base3\MissionBay\Node\Control;
 
 use Base3\AssistantFoundation\Api\IAgentContext;
+use Base3\CoreFoundation\Session\Api\ISession;
 use Base3\MissionBay\Agent\AgentNodePort;
 use Base3\MissionBay\Node\AbstractAgentNode;
 
@@ -28,6 +29,10 @@ use Base3\MissionBay\Node\AbstractAgentNode;
  * geht der Input auf "blocked", sonst auf "passed".
  */
 class ConditionalPassNode extends AbstractAgentNode {
+
+	public function __construct(private readonly ISession $session, ?string $id = null) {
+		parent::__construct($id);
+	}
 
 	public static function getName(): string {
 		return 'conditionalpassnode';
@@ -88,11 +93,7 @@ class ConditionalPassNode extends AbstractAgentNode {
 			return ['error' => 'No varname provided'];
 		}
 
-		if (session_status() !== PHP_SESSION_ACTIVE) {
-			session_start();
-		}
-
-		$current = $_SESSION[$varname] ?? null;
+		$current = $this->session->withSession(fn() => $this->session->get((string)$varname));
 
 		if ($current === $expected) {
 			return ['blocked' => $payload];

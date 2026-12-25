@@ -49,17 +49,21 @@ final class AgentToolResultCacheService {
 	private AgentMutationCommitGuardService $mutationCommitGuardService;
 	private AgentToolContractValidationService $toolContractValidationService;
 
+	private readonly AgentToolDefinitionSemantics $toolSemantics;
+
 	public function __construct(
 		private readonly IAgentToolResultCache $cache,
 		private readonly IEventManager $eventManager,
 		private readonly AgentToolCacheKeyBuilder $keyBuilder,
 		?AgentMutationCommitGuardService $mutationCommitGuardService = null,
-		?AgentToolContractValidationService $toolContractValidationService = null
+		?AgentToolContractValidationService $toolContractValidationService = null,
+		?AgentToolDefinitionSemantics $toolSemantics = null
 	) {
 		$this->mutationCommitGuardService = $mutationCommitGuardService
 			?? new AgentMutationCommitGuardService(new AgentActionFingerprint(), $this->eventManager);
 		$this->toolContractValidationService = $toolContractValidationService
 			?? new AgentToolContractValidationService();
+		$this->toolSemantics = $toolSemantics ?? new AgentToolDefinitionSemantics();
 	}
 
 	public function process(IAgentContext $context, string $checkpoint): AgentStageResult {
@@ -159,6 +163,17 @@ final class AgentToolResultCacheService {
 					$identity,
 					AgentToolCacheRecord::STATUS_BYPASS,
 					reason: 'mutation_not_cacheable'
+				);
+				$remaining[] = $call;
+				continue;
+			}
+
+			if ($this->isVolatileResult($context, $toolName)) {
+				$summary['bypassed']++;
+				$records[] = new AgentToolCacheRecord(
+					$iteration, $callId, $toolName, $identity,
+					AgentToolCacheRecord::STATUS_BYPASS,
+					reason: 'volatile_result_not_cacheable'
 				);
 				$remaining[] = $call;
 				continue;
@@ -357,7 +372,7 @@ final class AgentToolResultCacheService {
 			$plan = $plans[$callId] ?? null;
 			$cacheMeta = $result->getMetadata()['cache'] ?? null;
 
-			if (!is_array($plan) || (is_array($cacheMeta) && ($cacheMeta['hit'] ?? false) === true)) {
+			if ($this->isVolatileResult($context, $result->getToolName()) || !is_array($plan) || (is_array($cacheMeta) && ($cacheMeta['hit'] ?? false) === true)) {
 				continue;
 			}
 
@@ -437,6 +452,11 @@ final class AgentToolResultCacheService {
 		return AgentStageResult::patch([
 			AgentToolLoopContextKeys::TOOL_CACHE_RECORDS => $records
 		], ['tool_cache' => $summary]);
+	}
+
+	private function isVolatileResult(IAgentContext $context, string $toolName): bool {
+		$definition = $this->toolSemantics->findDefinition((array)$context->getVar(AgentToolLoopContextKeys::TOOL_DEFINITIONS), $toolName);
+		return $definition !== null && $this->toolSemantics->isVolatileResultDefinition($definition);
 	}
 
 	private function requireConfig(IAgentContext $context): AgentToolCacheConfig {

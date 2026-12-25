@@ -586,7 +586,6 @@ class UserPrefsAgentResource extends AbstractAgentResource implements IAgentCont
 	}
 
 	private function resolveScopeIds(string $scope): array {
-		$this->session->start();
 		$sessionKey = (string)$this->session->getId();
 
 		$userid = $this->accesscontrol->getUserId();
@@ -620,7 +619,6 @@ class UserPrefsAgentResource extends AbstractAgentResource implements IAgentCont
 	}
 
 	private function deleteUserPrefForCurrentUser(string $key): bool {
-		$this->session->start();
 		$sessionKey = (string)$this->session->getId();
 
 		$userid = $this->accesscontrol->getUserId();
@@ -635,7 +633,6 @@ class UserPrefsAgentResource extends AbstractAgentResource implements IAgentCont
 	}
 
 	private function deleteSessionPrefForCurrentSession(string $key): bool {
-		$this->session->start();
 		$sessionKey = (string)$this->session->getId();
 
 		if ($sessionKey === '') {
@@ -752,7 +749,6 @@ class UserPrefsAgentResource extends AbstractAgentResource implements IAgentCont
 	}
 
 	private function cleanupSessionPref(string $key): void {
-		$this->session->start();
 		$sessionKey = (string)$this->session->getId();
 		if ($sessionKey === '') {
 			return;
@@ -777,7 +773,6 @@ class UserPrefsAgentResource extends AbstractAgentResource implements IAgentCont
 	private function loadCurrentPrefValues(string $scopeFilter): array {
 		$this->database->connect();
 
-		$this->session->start();
 		$sessionKey = (string)$this->session->getId();
 
 		$userid = $this->accesscontrol->getUserId();

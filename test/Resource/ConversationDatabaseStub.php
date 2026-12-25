@@ -40,6 +40,8 @@ final class ConversationDatabaseStub implements IDatabase {
 	public int $insertIdCalls = 0;
 	public int $affectedRowsCalls = 0;
 	public int $errorStateCalls = 0;
+	public function withConnectionScope(callable $work): mixed { return $work(); }
+
 
 	public function connect(): void {}
 	public function connected(): bool { return true; }

@@ -46,7 +46,11 @@ def backend_checks(data, cache):
 		assert not call('en', data, cache, {'mode': 'save', 'id': identifier, 'old_id': identifier})['body']['ok']
 		assert not json.loads(php('repository-remove', 'en', data, cache, {'id': identifier}))['ok']
 	assert not settings.exists(), 'Reading and rejected mutations must not persist fixed profiles.'
-	assert call('en', data, cache, {'mode': 'save', 'id': 'custom-profile', 'label': 'Custom profile'})['body']['ok']
+	assert call('en', data, cache, {'mode': 'save', 'id': 'custom-profile', 'label': 'Custom profile', 'max_tool_loops': 1000})['body']['ok']
+	assert call('en', data, cache, {'mode': 'record', 'id': 'custom-profile'})['body']['record']['max_tool_loops'] == 1000
+	assert call('en', data, cache, {'mode': 'save', 'id': 'custom-profile', 'old_id': 'custom-profile', 'label': 'Custom profile', 'max_tool_loops': 1001})['body']['ok']
+	assert call('en', data, cache, {'mode': 'record', 'id': 'custom-profile'})['body']['record']['max_tool_loops'] == 1000
+	assert 'name="max_tool_loops" min="0" max="1000"' in php('orchestrators', 'en', data, cache)
 	stored = settings.read_bytes()
 	for value, expected in [('0', {'custom-profile'}), ('1', fixed), ('', fixed | {'custom-profile'})]:
 		result = call('en', data, cache, {'mode': 'page', 'filters': {'builtin': value}})['body']

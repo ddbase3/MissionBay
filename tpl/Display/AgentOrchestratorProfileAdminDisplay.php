@@ -115,7 +115,7 @@ $e = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | 
 			</div>
 			<div>
 				<label class="orchestrator-profile-label"><?php echo $mbTextEsc('maximum_tool_loops', 'Maximum tool loops'); ?></label>
-				<input type="number" name="max_tool_loops" min="0" max="100" class="orchestrator-profile-input" />
+				<input type="number" name="max_tool_loops" min="0" max="<?php echo $e($this->_['max_tool_loop_limit']); ?>" class="orchestrator-profile-input" />
 			</div>
 			<div>
 				<label class="orchestrator-profile-label"><?php echo $mbTextEsc('model_decision_strategy', 'Model decision strategy'); ?></label>

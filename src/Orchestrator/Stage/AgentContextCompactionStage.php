@@ -26,13 +26,15 @@ use Base3\AssistantFoundation\Dto\AgentToolResult;
 use Base3\CoreFoundation\Logger\Api\ILogger;
 use Base3\MissionBay\Orchestrator\AgentStageResultAccumulator;
 use Base3\MissionBay\Orchestrator\Service\AgentContextAssessmentService;
+use Base3\MissionBay\Orchestrator\Service\AgentToolDefinitionSemantics;
 
 /**
  * AgentContextCompactionStage
  *
  * Optionally replaces oversized successful tool outputs with an AI-generated
  * factual summary before the observation stage adds them to the model message
- * stack. Failed tool results and small outputs are preserved unchanged.
+ * stack. Failed results, exact-result contracts, program observations, terminal
+ * answers and small outputs are preserved unchanged.
  *
  * The stage is part of the default pipeline. Structural assessment always runs;
  * the additional model call is made only when a successful tool output crosses
@@ -41,6 +43,7 @@ use Base3\MissionBay\Orchestrator\Service\AgentContextAssessmentService;
 final class AgentContextCompactionStage implements IAgentStage {
 
 	private AgentContextAssessmentService $contextAssessmentService;
+	private readonly AgentToolDefinitionSemantics $toolDefinitionSemantics;
 
 	public function __construct(
 		private readonly string $id = 'context-compaction',
@@ -48,9 +51,11 @@ final class AgentContextCompactionStage implements IAgentStage {
 		private readonly int $minToolResultBytes = 12000,
 		private readonly int $maxInputBytes = 80000,
 		private readonly int $targetSummaryCharacters = 4000,
-		?AgentContextAssessmentService $contextAssessmentService = null
+		?AgentContextAssessmentService $contextAssessmentService = null,
+		?AgentToolDefinitionSemantics $toolDefinitionSemantics = null
 	) {
 		$this->contextAssessmentService = $contextAssessmentService ?? new AgentContextAssessmentService();
+		$this->toolDefinitionSemantics = $toolDefinitionSemantics ?? new AgentToolDefinitionSemantics();
 	}
 
 	public static function getName(): string {
@@ -125,6 +130,7 @@ final class AgentContextCompactionStage implements IAgentStage {
 		}
 
 		$updatedResults = [];
+		$definitions = (array)$context->getVar(AgentToolLoopContextKeys::TOOL_DEFINITIONS);
 
 		foreach ($toolResults as $toolResult) {
 			if (!$toolResult instanceof AgentToolResult) {
@@ -135,17 +141,12 @@ final class AgentContextCompactionStage implements IAgentStage {
 				);
 			}
 
-			$originalBytes = $this->measureValue($toolResult->getOutput());
-			if (
-				!$toolResult->isSuccess()
-				|| ($toolResult->getMetadata()['program'] ?? false) === true
-				|| $this->isTerminalAnswerReady($toolResult)
-				|| $originalBytes < max(1, $this->minToolResultBytes)
-			) {
+			if (!$this->shouldCompact($toolResult, $definitions)) {
 				$updatedResults[] = $toolResult;
 				continue;
 			}
 
+			$originalBytes = $this->measureValue($toolResult->getOutput());
 			[$serializedOutput, $inputTruncated] = $this->prepareOutput($toolResult->getOutput());
 
 			try {
@@ -214,18 +215,28 @@ final class AgentContextCompactionStage implements IAgentStage {
 	private function needsCompaction(IAgentContext $context): bool {
 		$toolResults = $context->getVar(AgentToolLoopContextKeys::TOOL_RESULTS);
 
+		$definitions = (array)$context->getVar(AgentToolLoopContextKeys::TOOL_DEFINITIONS);
 		foreach (is_array($toolResults) ? $toolResults : [] as $toolResult) {
-			if (
-				$toolResult instanceof AgentToolResult
-				&& $toolResult->isSuccess()
-				&& !$this->isTerminalAnswerReady($toolResult)
-				&& $this->measureValue($toolResult->getOutput()) >= max(1, $this->minToolResultBytes)
-			) {
+			if ($toolResult instanceof AgentToolResult && $this->shouldCompact($toolResult, $definitions)) {
 				return true;
 			}
 		}
 
 		return false;
+	}
+
+	/**
+	 * @param array<int,array<string,mixed>> $definitions
+	 */
+	private function shouldCompact(AgentToolResult $toolResult, array $definitions): bool {
+		if (!$toolResult->isSuccess()
+			|| ($toolResult->getMetadata()['program'] ?? false) === true
+			|| $this->isTerminalAnswerReady($toolResult)) {
+			return false;
+		}
+		$definition = $this->toolDefinitionSemantics->findDefinition($definitions, $toolResult->getToolName());
+		return !($definition !== null && $this->toolDefinitionSemantics->preservesExactResultDefinition($definition))
+			&& $this->measureValue($toolResult->getOutput()) >= max(1, $this->minToolResultBytes);
 	}
 
 	private function isTerminalAnswerReady(AgentToolResult $toolResult): bool {

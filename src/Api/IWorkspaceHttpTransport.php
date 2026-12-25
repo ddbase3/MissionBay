@@ -39,8 +39,10 @@ interface IWorkspaceHttpTransport {
 	 * @param int $maxBytes Hard limit applied while receiving body.
 	 * @param int $timeoutSeconds HTTP request timeout, not execution duration.
 	 * @param int $connectTimeoutSeconds Connection timeout.
+	 * @param int|null $timeoutMilliseconds Optional positive cap for the entire request, including connection; never extends configured timeouts.
 	 * @return WorkspaceHttpResponse Bounded metadata; failure bodies never written to target.
 	 * @throws \Base3\MissionBay\Exception\WorkspaceApiException Transport, size or protocol failure. A partial target must be discarded.
+	 * @throws \InvalidArgumentException An invalid stream, endpoint, or timeout cap.
 	 */
-	public function request(string $url, array $headers, string $method, ?string $body, mixed $source, ?int $length, mixed $target, array $successStatuses, int $maxBytes, int $timeoutSeconds, int $connectTimeoutSeconds): WorkspaceHttpResponse;
+	public function request(string $url, array $headers, string $method, ?string $body, mixed $source, ?int $length, mixed $target, array $successStatuses, int $maxBytes, int $timeoutSeconds, int $connectTimeoutSeconds, ?int $timeoutMilliseconds = null): WorkspaceHttpResponse;
 }

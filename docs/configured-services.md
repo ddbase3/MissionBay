@@ -175,6 +175,16 @@ For GPT-6 models using reasoning with function tools, select `openai-responses` 
 
 The driver-specific service options are `maxTokens` (counts reasoning and visible output tokens) and `reasoningEffort` (`none`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max`, subject to model support). Defaults are `8192` and `medium`. `reasoningEffort` is mapped to `reasoning.effort`, not sent as `reasoning_effort`. `temperature` and `topP` are not sent by this driver, including when a copied service preset still contains those legacy fields.
 
+An incomplete Responses event with reason `max_output_tokens` indicates that the
+configured per-request output allowance was exhausted, including reasoning tokens.
+Increase `Max output tokens (includes reasoning)` on the existing LLM service
+within the model's supported limits, or configure a lower reasoning effort.
+For lengthy tool-driven tasks, 32768 is a reasonable starting configuration
+when supported. The orchestrator loop limit is independent of this value.
+Do not treat incomplete output as a successful response or execute truncated
+function calls; the model adapter rejects them. No automatic token-budget
+increase or retry is performed.
+
 The agent message adapter preserves provider-returned reasoning and function items only within an active function-tool continuation, including the opaque encrypted reasoning content emitted by stateless Responses. The existing configured LLM service and tool-stage ownership are unchanged. There is no automatic driver switching, additional context database, or request fallback to Chat Completions.
 
 ## OpenAI-compatible services

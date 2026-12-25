@@ -41,6 +41,36 @@ final class AgentLoopProgressServiceTest extends TestCase {
 		$this->assertSame('exact-call', $assessment->toArray()['metadata']['repeat_mode']);
 	}
 
+	public function testIdenticalLiveExecutionStatusDoesNotTerminateOrClaimProgress(): void {
+		$name = 'workspace_execution__workspace_execution_status';
+		$args = ['execution_id' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'];
+		$output = ['status' => 'running', 'exit_code' => null, 'finished_at' => null,
+			'output_complete' => false, 'stdout_bytes' => 0, 'stderr_bytes' => 0];
+		$observations = [
+			AgentToolResult::success('status-12', $name, $args, $output, ['iteration' => 12]),
+			AgentToolResult::success('status-13', $name, $args, $output, ['iteration' => 13])
+		];
+		$context = $this->context($observations, 13);
+		$definition = ['function' => ['name' => $name], 'readOnlyHint' => true];
+		$context->setVar(AgentToolLoopContextKeys::TOOL_DEFINITIONS, [$definition]);
+		$service = new AgentLoopProgressService();
+		$this->assertTrue($service->assess($context)->getPatch()[AgentToolLoopContextKeys::LOOP_PROGRESS_TERMINATED],
+			'The original unannotated regression must be reproducible.');
+		foreach ([
+			$definition + ['volatileResult' => true],
+			$definition + ['annotations' => ['volatileResult' => true]],
+			['function' => ['name' => $name, 'annotations' => ['volatileResult' => true, 'readOnlyHint' => true]]]
+		] as $liveDefinition) {
+			$context->setVar(AgentToolLoopContextKeys::TOOL_DEFINITIONS, [$liveDefinition]);
+			$patch = $service->assess($context)->getPatch();
+			$this->assertFalse($patch[AgentToolLoopContextKeys::LOOP_PROGRESS_TERMINATED]);
+			$this->assertSame(0, $patch[AgentToolLoopContextKeys::CONSECUTIVE_STALLED_ITERATIONS]);
+			$this->assertSame(AgentProgressAssessment::VERDICT_UNKNOWN, $patch[AgentToolLoopContextKeys::PROGRESS_ASSESSMENTS][0]->getVerdict());
+			$this->assertSame(1, $patch[AgentToolLoopContextKeys::PROGRESS_ASSESSMENTS][0]->toArray()['metadata']['volatile_result_count']);
+			$this->assertArrayNotHasKey(AgentToolLoopContextKeys::COMPLETED, $patch);
+		}
+	}
+
 	public function testChangedArgumentsWithSameOutputGetsOneWarningBeforeStopping(): void {
 		$firstContext = $this->context([
 			$this->toolResult('call-1', ['query' => 'alpha'], ['items' => [1]], 1),

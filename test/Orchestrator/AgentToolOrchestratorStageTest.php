@@ -677,6 +677,36 @@ final class AgentToolOrchestratorStageTest extends TestCase {
 		$this->assertSame(1, $result->getFailureDetail()['executed_tool_calls']);
 	}
 
+	public function testExtendedLoopLimitCountsActualIterationsAndStopsAt1000(): void {
+		$responses = [];
+		$limit = \Base3\MissionBay\Orchestrator\Profile\AgentOrchestratorProfile::MAX_TOOL_LOOPS;
+		for ($i = 1; $i <= $limit; $i++) {
+			$responses[] = ['choices' => [['message' => [
+				'role' => 'assistant', 'content' => null,
+				'tool_calls' => [[
+					'id' => 'extended-loop-' . $i,
+					'function' => ['name' => 'lookup', 'arguments' => json_encode(['query' => 'value-' . $i], JSON_THROW_ON_ERROR)]
+				]]
+			]]]];
+		}
+		$model = new QueueChatModel($responses);
+		$tool = new LookupTool();
+		$result = (new AgentToolOrchestrator(null, null, $this->createDefaultTestStages()))->run(
+			$model,
+			[['role' => 'user', 'content' => 'find values']],
+			$tool->getToolDefinitions(),
+			[$tool],
+			new AgentContext(),
+			maxLoops: $limit
+		);
+		$this->assertFalse($result->isCompleted());
+		$this->assertSame('max_tool_loops', $result->getFailureCode());
+		$this->assertSame(1000, $result->getIterations());
+		$this->assertCount(1000, $result->getToolCalls());
+		$this->assertSame(1000, $result->getFailureDetail()['executed_tool_calls']);
+		$this->assertCount(1000, $model->getCalls());
+	}
+
 	public function testModelFailureIsReturnedAsIncompleteResult(): void {
 		$model = new QueueChatModel([
 			new \RuntimeException('model unavailable')

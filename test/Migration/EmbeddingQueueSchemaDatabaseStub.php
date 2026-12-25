@@ -118,6 +118,8 @@ final class EmbeddingQueueSchemaDatabaseStub implements IDatabase {
 			if ($scoped) $this->tables[$table]['columns'][] = ['Field' => 'orchestrator_id', 'Type' => 'varchar(190)', 'Collation' => 'ascii_bin', 'Null' => 'NO', 'Default' => null];
 		}
 	}
+	public function withConnectionScope(callable $work): mixed { return $work(); }
+
 
 	public function connect(): void {}
 	public function connected(): bool { return true; }

@@ -240,8 +240,11 @@ final class Base3WorkspaceService implements IWorkspaceService {
 		return $page;
 	}
 
-	public function getExecution(WorkspaceReference $workspace, string $id): array {
-		return $this->executionEntity($workspace, $this->workspaceJson($workspace, 'GET', '/executions/' . WorkspaceProtocol::id($id)), $id);
+	public function getExecution(WorkspaceReference $workspace, string $id, ?int $timeoutMilliseconds = null): array {
+		if ($timeoutMilliseconds !== null && $timeoutMilliseconds < 1) {
+			throw new InvalidArgumentException('Invalid execution status request timeout.');
+		}
+		return $this->executionEntity($workspace, $this->workspaceJson($workspace, 'GET', '/executions/' . WorkspaceProtocol::id($id), timeoutMilliseconds: $timeoutMilliseconds), $id);
 	}
 
 	public function readOutput(WorkspaceReference $workspace, string $id, string $stream, int $offset, int $limit): array {
@@ -394,8 +397,8 @@ final class Base3WorkspaceService implements IWorkspaceService {
 	/**
 	 * Internal file-storage delegation; not exposed through IWorkspaceService or agent schemas.
 	 */
-	public function workspaceJson(WorkspaceReference $workspace, string $method, string $suffix, array $query = [], ?array $body = null, array $headers = [], array $statuses = [200]): array {
-		return $this->json($workspace->sandbox->providerInstanceId, $method, $this->workspacePath($workspace) . $suffix, $query, $body, $headers, $statuses);
+	public function workspaceJson(WorkspaceReference $workspace, string $method, string $suffix, array $query = [], ?array $body = null, array $headers = [], array $statuses = [200], ?int $timeoutMilliseconds = null): array {
+		return $this->json($workspace->sandbox->providerInstanceId, $method, $this->workspacePath($workspace) . $suffix, $query, $body, $headers, $statuses, $timeoutMilliseconds);
 	}
 
 	/**
@@ -464,8 +467,8 @@ final class Base3WorkspaceService implements IWorkspaceService {
 		return $data;
 	}
 
-	private function json(string $instance, string $method, string $path, array $query = [], ?array $body = null, array $headers = [], array $statuses = [200]): array {
-		return $this->decode($this->exchange($instance, $method, $path, $query, $body, $headers, $statuses));
+	private function json(string $instance, string $method, string $path, array $query = [], ?array $body = null, array $headers = [], array $statuses = [200], ?int $timeoutMilliseconds = null): array {
+		return $this->decode($this->exchange($instance, $method, $path, $query, $body, $headers, $statuses, timeoutMilliseconds: $timeoutMilliseconds));
 	}
 
 	private function download(string $instance, string $path, array $query, mixed $target, ?string $range = null, ?string $etag = null): array {
@@ -500,7 +503,7 @@ final class Base3WorkspaceService implements IWorkspaceService {
 	}
 
 	private function exchange(?string $instance, string $method, string $path, array $query, ?array $body, array $headers, array $statuses,
-		mixed $source = null, ?int $length = null, mixed $target = null, ?int $maxBody = null): WorkspaceHttpResponse {
+		mixed $source = null, ?int $length = null, mixed $target = null, ?int $maxBody = null, ?int $timeoutMilliseconds = null): WorkspaceHttpResponse {
 		if ($this->baseUrl === '' || $this->token === '') {
 			throw new WorkspaceApiException(0, 'workspace_not_configured');
 		}
@@ -523,7 +526,7 @@ final class Base3WorkspaceService implements IWorkspaceService {
 		}
 		$url = $this->baseUrl . $path . ($query === [] ? '' : '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986));
 		$response = $this->transport->request($url, $headers, $method, $wireBody, $source, $length, $target, $statuses,
-			$maxBody ?? ($target === null ? 4194304 : $this->maxTransferBytes), $this->timeout, $this->connectTimeout);
+			$maxBody ?? ($target === null ? 4194304 : $this->maxTransferBytes), $this->timeout, $this->connectTimeout, $timeoutMilliseconds);
 		if (!in_array($response->status, $statuses, true)) {
 			$problem = json_decode($response->body, true);
 			$code = is_array($problem) ? ($problem['code'] ?? null) : ($response->headers['x-error-code'] ?? null);

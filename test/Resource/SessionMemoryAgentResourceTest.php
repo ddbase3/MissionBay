@@ -45,6 +45,25 @@ final class SessionMemoryAgentResourceTest extends TestCase {
 		$this->assertIsArray($session->values['base3_missionbay_conversation_memory']);
 	}
 
+	public function testReleasedMemoryDoesNotRecreateConversationDeletedByAnotherRequest(): void {
+		$session = new SessionMemorySessionStub('test-session');
+		$running = $this->resource($session, 'preset-main');
+		$running->init([], $this->context('chatbot-main', 'conversation-one'));
+		$running->appendNodeHistory('assistant', ['id' => 'u1', 'role' => 'user', 'content' => 'Question']);
+		$this->assertFalse($session->started());
+		$other = $this->resource($session, 'preset-main');
+		$other->init([], $this->context('chatbot-main', 'conversation-one'));
+		$other->deleteConversation('conversation-one');
+		try {
+			$running->appendNodeHistory('assistant', ['id' => 'a1', 'role' => 'assistant', 'content' => 'Late result']);
+			$this->fail('Deleted conversation was recreated.');
+		} catch (\RuntimeException $e) {
+			$this->assertStringContainsString('Conversation not found', $e->getMessage());
+		}
+		$this->assertNull($other->getConversation('conversation-one'));
+		$this->assertFalse($session->started());
+	}
+
 	public function testMessageMetadataCanBeUpdatedWithoutChangingMessageContent(): void {
 		$session = new SessionMemorySessionStub('test-session');
 		$resource = $this->resource($session, 'preset-main');

@@ -20,6 +20,7 @@ namespace Base3\MissionBay\Resource\AgentTool\Chatbot;
 use Base3\MissionBay\Resource\AbstractAgentResource;
 use Base3\MissionBay\Api\IAgentTool;
 use Base3\AssistantFoundation\Api\IAgentContext;
+use Base3\CoreFoundation\Session\Api\ISession;
 
 /**
  * BlockChatbotAgentTool
@@ -28,6 +29,10 @@ use Base3\AssistantFoundation\Api\IAgentContext;
  * Prüfen tut nicht das Tool, sondern z. B. der ConditionalPassNode.
  */
 class BlockChatbotAgentTool extends AbstractAgentResource implements IAgentTool {
+
+	public function __construct(private readonly ISession $session, ?string $id = null) {
+		parent::__construct($id);
+	}
 
 	public static function getName(): string {
 		return 'blockchatbotagenttool';
@@ -69,11 +74,7 @@ class BlockChatbotAgentTool extends AbstractAgentResource implements IAgentTool 
 			throw new \InvalidArgumentException("Unsupported tool: $toolName");
 		}
 
-		if (session_status() !== PHP_SESSION_ACTIVE) {
-			session_start();
-		}
-
-		$_SESSION['chatblocker'] = 'block';
+		$this->session->withSession(fn() => $this->session->set('chatblocker', 'block'));
 
 		return [
 			'status'  => 'ok',

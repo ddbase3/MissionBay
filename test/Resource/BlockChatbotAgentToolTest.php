@@ -22,6 +22,8 @@ use Base3\MissionBay\Resource\AgentTool\Chatbot\BlockChatbotAgentTool;
 use Base3\AssistantFoundation\Api\IAgentContext;
 use Base3\MissionBay\Api\IAgentTool;
 
+#[\PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses]
+#[\PHPUnit\Framework\Attributes\PreserveGlobalState(false)]
 class BlockChatbotAgentToolTest extends TestCase {
 
 	private bool $handlerInstalled = false;
@@ -57,7 +59,7 @@ class BlockChatbotAgentToolTest extends TestCase {
 	}
 
 	public function testImplementsAgentToolInterface(): void {
-		$tool = new BlockChatbotAgentTool('id1');
+		$tool = new BlockChatbotAgentTool(new \Base3\Core\Session\PhpSession\PhpSession(), 'id1');
 		$this->assertInstanceOf(IAgentTool::class, $tool);
 	}
 
@@ -66,7 +68,7 @@ class BlockChatbotAgentToolTest extends TestCase {
 	}
 
 	public function testGetDescriptionReturnsExpectedText(): void {
-		$tool = new BlockChatbotAgentTool('id1');
+		$tool = new BlockChatbotAgentTool(new \Base3\Core\Session\PhpSession\PhpSession(), 'id1');
 		$desc = $tool->getDescription();
 
 		$this->assertIsString($desc);
@@ -74,7 +76,7 @@ class BlockChatbotAgentToolTest extends TestCase {
 	}
 
 	public function testGetToolDefinitionsReturnsOpenAiCompatibleDefinition(): void {
-		$tool = new BlockChatbotAgentTool('id1');
+		$tool = new BlockChatbotAgentTool(new \Base3\Core\Session\PhpSession\PhpSession(), 'id1');
 
 		$defs = $tool->getToolDefinitions();
 		$this->assertIsArray($defs);
@@ -87,7 +89,7 @@ class BlockChatbotAgentToolTest extends TestCase {
 	}
 
 	public function testCallToolThrowsForUnsupportedToolName(): void {
-		$tool = new BlockChatbotAgentTool('id1');
+		$tool = new BlockChatbotAgentTool(new \Base3\Core\Session\PhpSession\PhpSession(), 'id1');
 		$context = $this->createStub(IAgentContext::class);
 
 		$this->expectException(\InvalidArgumentException::class);
@@ -95,18 +97,15 @@ class BlockChatbotAgentToolTest extends TestCase {
 		$tool->callTool('nope', [], $context);
 	}
 
-	public function testCallToolStartsSessionIfNeededAndSetsChatblocker(): void {
-		if (session_status() === PHP_SESSION_ACTIVE) {
-			session_write_close();
-		}
-		$_SESSION = [];
-
-		$tool = new BlockChatbotAgentTool('id1');
-		$context = $this->createStub(IAgentContext::class);
-
-		$result = $tool->callTool('block_chatbot', [], $context);
-
-		$this->assertSame('block', $_SESSION['chatblocker'] ?? null);
+	public function testCallToolResumesAndReleasesExistingSession(): void {
+		if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+		$session = new \Base3\Core\Session\PhpSession\PhpSession();
+		$this->assertTrue($session->start());
+		$this->assertTrue($session->release());
+		$tool = new BlockChatbotAgentTool($session, 'id1');
+		$result = $tool->callTool('block_chatbot', [], $this->createStub(IAgentContext::class));
+		$this->assertSame('block', $session->withSession(fn() => $session->get('chatblocker')));
+		$this->assertFalse($session->started());
 		$this->assertSame('ok', $result['status']);
 	}
 
@@ -116,7 +115,7 @@ class BlockChatbotAgentToolTest extends TestCase {
 		}
 		unset($_SESSION['chatblocker']);
 
-		$tool = new BlockChatbotAgentTool('id1');
+		$tool = new BlockChatbotAgentTool(new \Base3\Core\Session\PhpSession\PhpSession(), 'id1');
 		$context = $this->createStub(IAgentContext::class);
 
 		$result = $tool->callTool('block_chatbot', [], $context);

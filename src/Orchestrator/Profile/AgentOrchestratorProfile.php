@@ -31,6 +31,12 @@ final class AgentOrchestratorProfile {
 
 	private AgentModelDecisionConfig $modelDecision;
 
+	/**
+	 * Maximum configurable model/tool-loop iterations per turn.
+	 * Individual program, budget and provider limits remain independent.
+	 */
+	public const MAX_TOOL_LOOPS = 1000;
+
 	public const MODE_SIMPLE = 'simple';
 	public const MODE_STANDARD = 'standard';
 	public const MODE_DELIBERATE = 'deliberate';
@@ -70,8 +76,8 @@ final class AgentOrchestratorProfile {
 		if (!in_array($this->mode, self::MODES, true)) {
 			throw new \InvalidArgumentException('Unknown orchestrator profile mode: ' . $this->mode);
 		}
-		if ($this->maxToolLoops < 0 || $this->maxToolLoops > 100) {
-			throw new \InvalidArgumentException('Max tool loops must be between 0 and 100.');
+		if ($this->maxToolLoops < 0 || $this->maxToolLoops > self::MAX_TOOL_LOOPS) {
+			throw new \InvalidArgumentException('Max tool loops must be between 0 and ' . self::MAX_TOOL_LOOPS . '.');
 		}
 		if ($this->maxToolLoops === 0 && (in_array(true, $this->getOptionalStages(), true)
 			|| $this->capabilitySelection->isEnabled() || $this->deliberatePlanningEnabled)) {

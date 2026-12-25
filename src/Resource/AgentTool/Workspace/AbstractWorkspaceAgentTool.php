@@ -83,12 +83,14 @@ abstract class AbstractWorkspaceAgentTool extends AbstractAgentResource implemen
 		return [$service, $binding->workspace];
 	}
 
-	protected function definition(string $name, array $properties, array $required, bool $mutation = false, bool $destructive = false): array {
+	protected function definition(string $name, array $properties, array $required, bool $mutation = false, bool $destructive = false, bool $volatileResult = false): array {
 		return [
 			'type' => 'function',
 			'label' => $this->translation->translate('WorkspaceTools', 'tools', $name),
 			'category' => 'workspace',
 			'readOnlyHint' => !$mutation,
+			'volatileResult' => $volatileResult,
+			'preserveExactResult' => true,
 			'mutation' => $mutation,
 			'requiresApproval' => false,
 			'commitGuardRequired' => false,

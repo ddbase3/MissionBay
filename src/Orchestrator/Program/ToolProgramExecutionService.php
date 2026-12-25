@@ -106,12 +106,13 @@ final class ToolProgramExecutionService {
 				$call = AiToolCall::fromArray($snapshot['call']);
 				$state = ToolProgramState::fromJson($snapshot['vm']);
 				if (($snapshot['version'] ?? null) !== ToolProgram::VERSION) { throw new \RuntimeException('Program language version changed before resume.'); }
+				$this->emitUi($context, $call, (int)$snapshot['call_index']);
 			}
 			if (!self::enabled($context) || $context->getVar(Keys::CAPABILITY_SELECTION_APPLIED) !== true) {
 				throw new \RuntimeException('Program execution requires the enabled profile and an active capability selection.');
 			}
 			$args = $call->getArguments();
-			if (array_keys($args) !== ['program'] || !is_string($args['program'])) { throw new \RuntimeException('Expected exactly one program string.'); }
+			if (array_diff(array_keys($args), ['program', 'description']) !== [] || !is_string($args['program'] ?? null) || (array_key_exists('description', $args) && self::activityDescription($args) === '')) { throw new \RuntimeException('Expected a program string and optionally a single-line activity description of up to 240 characters.'); }
 			$program = (new ToolProgramParser())->parse($args['program']);
 			if ($program->catalogOperations !== []) {
 				if ($program->toolNames !== [] || isset($snapshot['fingerprints'])) {
@@ -177,7 +178,7 @@ final class ToolProgramExecutionService {
 			}
 			foreach ($program->toolNames as $name) {
 				if (!in_array($name, $selected, true)) {
-					throw new \RuntimeException('Program function is not in the active selection: ' . $name . '. Use exact names in the current output schema map; explore the eligible catalog if available. Do not invent aliases. This is not a permission decision.');
+					throw new \RuntimeException('Program function is not in the active selection: ' . $name . '. Use exact names in the current program contract map; explore the eligible catalog if available. Do not invent aliases. This is not a permission decision.');
 				}
 				if (!isset($contracts[$name])) {
 					throw new \RuntimeException('Selected function lacks a supported program input/output contract: ' . $name . '. Use the existing ordinary function call under the same policy, or select a function with a supported contract.');
@@ -315,6 +316,41 @@ final class ToolProgramExecutionService {
 		return $this->cancelled($context) || trim((string)$context->getVar(Keys::FAILURE_CODE)) !== '';
 	}
 
+	/**
+	 * The model-provided label is display text, never execution evidence.
+	 */
+	private static function activityDescription(array $args): string {
+		$value = $args['description'] ?? null;
+		return is_string($value) && trim($value) !== '' && preg_match('/\A[^\p{C}\r\n]{1,240}\z/u', $value) === 1
+			? trim($value) : '';
+	}
+
+	/**
+	 * Send the existing activity event to the current turn, without raw source.
+	 */
+	private function emitUi(IAgentContext $context, AiToolCall $call, int $index, ?AgentToolResult $result = null): void {
+		$trace = (array)$context->getVar(Keys::TRACE);
+		$description = self::activityDescription($call->getArguments());
+		$callback = $context->getVar(Keys::EVENT_CALLBACK);
+		if (is_callable($callback)) {
+			try {
+				$callback($result === null ? 'tool.started' : ($result->isSuccess() ? 'tool.finished' : 'tool.error'), [
+					'call_id' => $call->getId(),
+					'tool' => $call->getName(),
+					'label' => $call->getName(),
+					'description' => $description,
+					'iteration' => (int)$context->getVar(Keys::ITERATION),
+					'call_index' => $index,
+					'turn_id' => (string)($trace['turn_id'] ?? 'unknown_turn'),
+					'chatbot_key' => (string)($trace['chatbot_key'] ?? 'unknown_chatbot'),
+					'error' => $result !== null && !$result->isSuccess() ? $result->getErrorMessage() : ''
+				]);
+			} catch (\Throwable) {
+				// UI delivery must not change the result of program execution.
+			}
+		}
+	}
+
 	private function emit(IAgentContext $context, AiToolCall $call, int $index, ?AgentToolResult $result = null): void {
 		$trace = (array)$context->getVar(Keys::TRACE);
 		$trace['source'] = 'agent';
@@ -323,6 +359,7 @@ final class ToolProgramExecutionService {
 		$iteration = (int)$context->getVar(Keys::ITERATION);
 		$name = $call->getName();
 		$args = $call->getArguments();
+		$this->emitUi($context, $call, $index, $result);
 		try {
 			$event = $result === null
 				? new MissionBayToolStartedEvent($node, $call->getId(), $name, $name, $args, $iteration, '', $index, $trace)

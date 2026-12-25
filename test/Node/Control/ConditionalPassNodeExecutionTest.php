@@ -97,7 +97,7 @@ final class ConditionalPassNodeExecutionTest extends TestCase {
 	}
 
 	private function node(): ConditionalPassNode {
-		return new ConditionalPassNode('cond-unit');
+		return new ConditionalPassNode(new \Base3\Core\Session\PhpSession\PhpSession(), 'cond-unit');
 	}
 
 	private function context(): IAgentContext {

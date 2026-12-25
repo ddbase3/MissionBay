@@ -538,6 +538,19 @@ replay marker: 86400 seconds
 
 The client receives only an opaque resume handle, not the serialized suspension.
 
+Workspace tool functions declare that their successful output must remain exact
+in the existing model context. The context compaction stage does not make an
+additional AI summary request for these outputs, so it cannot substitute a
+lossy summary for file content, personal skill instructions or protocol fields.
+The ordinary model request still processes the exact result under the active
+provider's existing data and retention rules. Exact results may increase the
+amount of data in that request; bounded file ranges, compact diagnostics and
+program result projections remain important. This is not a data-minimization
+guarantee and does not change permissions, recipients, persistence or deletion
+rules. The timing summary identifies a recovered model error by its iteration
+and termination category without adding the provider error message or tool
+content to that summary.
+
 With the optional `program-tool-loop` profile, the existing suspension can additionally hold the generated program source, declared contract fingerprints, pending tool call identity, bounded local JSON variables, operand stack and execution counters. These can contain user content and personal or business data returned by authorized tools. The existing actor-scoped approval state and expiry/deletion mechanisms apply; the program feature creates no new state store. Previously committed tool actions are not automatically rolled back. The interpreter has no direct filesystem, network or host-code access. Conditional expressions evaluate only the selected branch. Bounded array operations, pure expression callbacks, scalar template interpolation and JSON serialization process local JSON values without additional external calls or storage. Their intermediate values and explicitly returned results remain subject to the existing program logging, suspension and size limits. These operations do not themselves guarantee anonymization or enforce data minimization; generated returns can still contain personal or business data. Each actual tool remains subject to its existing authorization, policy and data recipient rules.
 
 ## 17. Human-in-the-loop response data
@@ -1737,3 +1750,43 @@ are not reported as deletion success. Previously issued input download links
 are reauthorized and fail for a removed revision. No new storage or recipient
 is introduced; logs, backup retention, model processing, copies in work/output,
 published artifacts and installed skills are not automatically erased.
+
+### Live workspace execution observations
+
+A custom orchestration profile can allow up to 1000 model/tool-loop
+iterations per turn instead of 100. Existing defaults, authorization, other
+budgets and retention rules remain unchanged. A higher configured limit may
+allow more model requests, tool operations, provider usage costs and
+processing of conversation and workspace data within an individual turn;
+it does not itself add recipients, permissions or a data store.
+
+The execution tool declares its existing persistent workspace working
+directory restrictions in the input schema. Malformed explicit cwd values
+and non-workspace roots are rejected without launching a remote process;
+no path substitution or additional storage or recipient is introduced.
+The provider still verifies the actual directory and enforces its existing
+sandbox access restrictions. The default working directory is /workspace/work.
+
+Bounded status waiting repeats authenticated reads of the existing execution
+identity and metadata at the selected HTTPS provider. The same actor,
+workspace binding and configured provider are checked again before each
+poll. No new recipient, credentials, data store, retention period or
+permanent additional job is introduced. Polling stops on agent cancellation,
+wait expiry or budget exhaustion; an independently running remote process
+is not automatically cancelled or erased. Existing explicit cancellation,
+workspace deletion, server-side timeouts and retention continue to apply.
+Live file and execution observations bypass the tool-result cache, including
+existing matching rules; already retained cache entries remain subject to
+their existing expiry/retention. The existing orchestrator timing log adds
+technical turn/profile identity, termination reason, limit counters and
+assessment summaries, not prompts, tool arguments, file contents or result
+payloads. Log access and retention remain deployment-controlled.
+
+
+## Program activity and bounded native model rate-limit retries
+
+Program-enabled decisions expose supported input/output contracts once in the existing model instruction and preserve native definitions for unsupported functions. The existing tool arguments/audit record may contain a short model-generated activity description, which may contain user or task information; the same description is sent through the existing authenticated turn activity channel. Do not include secrets or raw data. It is not independently verified evidence. No new log table, context store, recipient, retention period or permission is introduced. Native streaming decisions may repeat the same model request to the same configured provider up to three times following an explicit temporary HTTP 429 rejection before any stream output. Repeated requests may again transfer the existing user content and tool contracts and count toward provider limits; provider-specific retention and processing terms remain applicable. The existing cancellation and elapsed-time budget constrain waiting. There is no replay of completed domain actions.
+
+## Session access during long turns
+
+Session memory remains in the same configured session value. It is reloaded under a short lock before individual operations, preserving concurrent updates and refusing to write into a removed bound conversation. No new session data, context copies, storage, recipients or retention rules are added. Session identity lookups are not an authorization decision. Existing runtime and host authorization requirements continue to apply.

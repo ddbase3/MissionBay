@@ -22,6 +22,7 @@ use Base3\AssistantFoundation\Api\IAgentStage;
 use Base3\AssistantFoundation\Dto\AgentProgressAssessment;
 use Base3\AssistantFoundation\Dto\AgentStageResult;
 use Base3\AssistantFoundation\Dto\AgentToolResult;
+use Base3\MissionBay\Orchestrator\Service\AgentToolDefinitionSemantics;
 
 /**
  * AgentLoopProgressStage
@@ -33,14 +34,18 @@ use Base3\AssistantFoundation\Dto\AgentToolResult;
  */
 final class AgentLoopProgressStage implements IAgentStage {
 
+	private readonly AgentToolDefinitionSemantics $toolSemantics;
+
 	public function __construct(
 		private readonly string $id = 'loop-progress',
 		private readonly string $stageName = 'loop-progress',
-		private readonly int $maxConsecutiveStalledIterations = 1
+		private readonly int $maxConsecutiveStalledIterations = 1,
+		?AgentToolDefinitionSemantics $toolSemantics = null
 	) {
 		if ($this->maxConsecutiveStalledIterations < 1) {
 			throw new \InvalidArgumentException('maxConsecutiveStalledIterations must be at least 1.');
 		}
+		$this->toolSemantics = $toolSemantics ?? new AgentToolDefinitionSemantics();
 	}
 
 	public static function getName(): string {
@@ -114,7 +119,12 @@ final class AgentLoopProgressStage implements IAgentStage {
 		$allRepeated = $current !== [];
 		$allRepeatSafe = $current !== [];
 
+		$volatileResultCount = 0;
 		foreach ($current as $result) {
+			$definition = $this->toolSemantics->findDefinition($toolDefinitions, $result->getToolName());
+			if ($result->isSuccess() && $definition !== null && $this->toolSemantics->isVolatileResultDefinition($definition)) {
+				$volatileResultCount++;
+			}
 			if (!$result->isSuccess() || !$this->isRepeatSafe($toolDefinitions, $result->getToolName())) {
 				$allRepeatSafe = false;
 				$allRepeated = false;
@@ -149,6 +159,10 @@ final class AgentLoopProgressStage implements IAgentStage {
 			$consecutiveStalled = 0;
 		}
 
+		if ($volatileResultCount > 0) {
+			$reason = 'Live tool observations may change over time; identical results do not establish a stalled loop.';
+		}
+
 		$currentSignatures = array_values(array_unique($currentSignatures));
 		$repeatedSignatures = array_values(array_unique($repeatedSignatures));
 		$terminated = $verdict === AgentProgressAssessment::VERDICT_STALLED
@@ -165,6 +179,7 @@ final class AgentLoopProgressStage implements IAgentStage {
 				'max_consecutive_stalled_iterations' => $this->maxConsecutiveStalledIterations,
 				'terminated' => $terminated,
 				'current_result_count' => count($current),
+				'volatile_result_count' => $volatileResultCount,
 				'repeat_safe_result_count' => count($currentSignatures)
 			]
 		);
@@ -198,38 +213,8 @@ final class AgentLoopProgressStage implements IAgentStage {
 	 * @param array<int,array<string,mixed>> $definitions
 	 */
 	private function isRepeatSafe(array $definitions, string $toolName): bool {
-		foreach ($definitions as $definition) {
-			if (!is_array($definition) || (string)($definition['function']['name'] ?? '') !== $toolName) {
-				continue;
-			}
-
-			$function = is_array($definition['function'] ?? null) ? $definition['function'] : [];
-			$annotations = is_array($definition['annotations'] ?? null)
-				? $definition['annotations']
-				: (is_array($function['annotations'] ?? null) ? $function['annotations'] : []);
-
-			foreach (['readOnlyHint', 'read_only', 'readonly'] as $key) {
-				if (($definition[$key] ?? false) === true || ($function[$key] ?? false) === true || ($annotations[$key] ?? false) === true) {
-					return true;
-				}
-			}
-
-			$tags = $definition['tags'] ?? [];
-			if (!is_array($tags)) {
-				$tags = [$tags];
-			}
-
-			foreach ($tags as $tag) {
-				$normalized = strtolower(trim((string)$tag));
-				if (in_array($normalized, ['readonly', 'read-only', 'read_only'], true)) {
-					return true;
-				}
-			}
-
-			return false;
-		}
-
-		return false;
+		$definition = $this->toolSemantics->findDefinition($definitions, $toolName);
+		return $definition !== null && $this->toolSemantics->isRepeatSafeDefinition($definition);
 	}
 
 	private function buildCallSignature(AgentToolResult $result): ?string {

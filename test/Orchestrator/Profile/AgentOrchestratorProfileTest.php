@@ -61,9 +61,19 @@ final class AgentOrchestratorProfileTest extends TestCase {
 		$this->assertFalse($profile->isCapabilitySelectionEnabled());
 	}
 
+	public function testExtendedLoopLimitKeepsCanonicalPipeline(): void {
+		$base = $this->profile();
+		foreach ([100, 101, 1000] as $limit) {
+			$profile = $this->profile(['maxToolLoops' => $limit]);
+			$this->assertSame($limit, $profile->getMaxToolLoops());
+			$this->assertSame($limit, $profile->toArray()['max_tool_loops']);
+			$this->assertSame($base->getStageIds(), $profile->getStageIds());
+		}
+	}
+
 	public function testConflictingOrInvalidProfilesAreRejected(): void {
 		$invalid = [
-			['id' => ' '], ['mode' => 'other'], ['maxToolLoops' => 0], ['maxToolLoops' => 101],
+			['id' => ' '], ['mode' => 'other'], ['maxToolLoops' => 0], ['maxToolLoops' => -1], ['maxToolLoops' => AgentOrchestratorProfile::MAX_TOOL_LOOPS + 1],
 			['capabilitySelectionEnabled' => true, 'aiCapabilitySelectionEnabled' => true],
 			['capabilitySelection' => new AgentCapabilitySelectionConfig(selectionUnit: AgentCapabilitySelectionConfig::SELECTION_UNIT_SOURCE)],
 			['modelDecision' => AgentModelDecisionConfig::native(), 'semanticVerificationEnabled' => true]

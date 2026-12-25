@@ -24,6 +24,8 @@ use Base3\AssistantFoundation\Api\IAiChatModel;
 use Base3\AssistantFoundation\Dto\AgentAction;
 use Base3\AssistantFoundation\Dto\AgentActionDecision;
 use Base3\AssistantFoundation\Dto\AgentBudget;
+use Base3\AssistantFoundation\Dto\AgentBudgetAssessment;
+use Base3\AssistantFoundation\Dto\AgentProgressAssessment;
 use Base3\AssistantFoundation\Dto\AgentCapability;
 use Base3\AssistantFoundation\Dto\AgentCapabilityCatalog;
 use Base3\AssistantFoundation\Dto\AgentCapabilitySelectionConfig;
@@ -166,6 +168,7 @@ class AgentToolOrchestrator {
 		$this->applyCancellationIfRequested($context);
 
 		$resumePending = $resume !== null;
+		$exceptionalExit = false;
 
 		try {
 			$this->applyCancellationIfRequested($context);
@@ -271,9 +274,12 @@ class AgentToolOrchestrator {
 			}
 
 			return $this->buildResult($context);
+		} catch (\Throwable $exception) {
+			$exceptionalExit = true;
+			throw $exception;
 		} finally {
 			try {
-				$this->logRunTimings($effectiveLogger, $context);
+				$this->logRunTimings($effectiveLogger, $context, $exceptionalExit);
 			} catch (\Throwable) {
 				// Timing diagnostics must not change the outcome of agent execution.
 			}
@@ -1007,7 +1013,7 @@ class AgentToolOrchestrator {
 	 * Writes one timing summary for the current orchestration run without
 	 * persisting prompts, arguments, tool results, or stage metadata.
 	 */
-	private function logRunTimings(?ILogger $logger, IAgentContext $context): void {
+	private function logRunTimings(?ILogger $logger, IAgentContext $context, bool $exceptionalExit): void {
 		if ($logger === null) {
 			return;
 		}
@@ -1035,6 +1041,7 @@ class AgentToolOrchestrator {
 
 		$stageTrace = $context->getVar(AgentToolLoopContextKeys::STAGE_TRACE);
 		$stages = [];
+		$recoveredModelError = null;
 		foreach (is_array($stageTrace) ? $stageTrace : [] as $entry) {
 			if (!$entry instanceof AgentStageTraceEntry) {
 				continue;
@@ -1045,6 +1052,9 @@ class AgentToolOrchestrator {
 				'status' => $entry->getStatus(),
 				'duration_ms' => $entry->getDurationMs()
 			];
+			if ($entry->getStageId() === 'model-decision' && ($entry->getMetadata()['recovered_from_model_error'] ?? false) === true) {
+				$recoveredModelError = ['iteration' => $entry->getIteration()];
+			}
 		}
 
 		$modelResults = $context->getVar(AgentToolLoopContextKeys::MODEL_RESULTS);
@@ -1059,7 +1069,54 @@ class AgentToolOrchestrator {
 
 		$toolCalls = $context->getVar(AgentToolLoopContextKeys::EXECUTED_TOOL_CALLS);
 		$prepareMs = $preparation['total_before_orchestrator_ms'] ?? null;
+		$trace = (array)$context->getVar(AgentToolLoopContextKeys::TRACE);
+		$failureCode = (string)($context->getVar(AgentToolLoopContextKeys::FAILURE_CODE) ?? '');
+		$progress = (array)$context->getVar(AgentToolLoopContextKeys::PROGRESS_ASSESSMENTS);
+		$lastProgress = end($progress);
+		$budget = $context->getVar(AgentToolLoopContextKeys::BUDGET);
+		$budgetAssessments = (array)$context->getVar(AgentToolLoopContextKeys::BUDGET_ASSESSMENTS);
+		$lastBudget = end($budgetAssessments);
+		$terminationReason = match (true) {
+			$exceptionalExit => 'exception',
+			$this->isCancelled($context) => 'cancelled',
+			$this->isSuspended($context) => 'suspended',
+			$failureCode !== '' => $failureCode,
+			$context->getVar(AgentToolLoopContextKeys::LOOP_PROGRESS_TERMINATED) === true => 'loop_progress_stalled',
+			$recoveredModelError !== null => 'model_decision_error',
+			$context->getVar(AgentToolLoopContextKeys::FINAL_RESPONSE_MODE) === AgentToolLoopContextKeys::FINAL_RESPONSE_PARTIAL => 'partial_response',
+			$this->isCompleted($context) => 'completed',
+			default => 'incomplete'
+		};
 		$summary = [
+			'turn_id' => is_string($trace['turn_id'] ?? null) ? $trace['turn_id'] : null,
+			'orchestrator_profile' => is_string($trace['orchestrator_profile'] ?? null) ? $trace['orchestrator_profile'] : null,
+			'termination_reason' => $terminationReason,
+			'recovered_model_error' => $recoveredModelError,
+			'execution_status' => $this->resolveExecutionStatus($context),
+			'failure_code' => $failureCode,
+			'final_response_mode' => $context->getVar(AgentToolLoopContextKeys::FINAL_RESPONSE_MODE),
+			'max_tool_loops' => $this->getInt($context, AgentToolLoopContextKeys::MAX_LOOPS),
+			'last_progress' => $lastProgress instanceof AgentProgressAssessment ? [
+				'iteration' => $lastProgress->getIteration(),
+				'verdict' => $lastProgress->getVerdict(),
+				'terminated' => $lastProgress->toArray()['metadata']['terminated'] ?? false,
+				'repeat_mode' => $lastProgress->toArray()['metadata']['repeat_mode'] ?? null,
+				'volatile_result_count' => $lastProgress->toArray()['metadata']['volatile_result_count'] ?? 0
+			] : null,
+			'budget_limits' => $budget instanceof AgentBudget ? [
+				'input_tokens' => $budget->getMaxInputTokens(),
+				'output_tokens' => $budget->getMaxOutputTokens(),
+				'total_tokens' => $budget->getMaxTotalTokens(),
+				'ai_operations' => $budget->getMaxAiOperations(),
+				'tool_calls' => $budget->getMaxToolCalls(),
+				'elapsed_ms' => $budget->getMaxElapsedMs()
+			] : null,
+			'last_budget' => $lastBudget instanceof AgentBudgetAssessment ? [
+				'iteration' => $lastBudget->getIteration(),
+				'checkpoint' => $lastBudget->getMetadata()['checkpoint'] ?? null,
+				'exceeded_limits' => array_keys($lastBudget->getExceededLimits()),
+				'unknown_limits' => array_keys($lastBudget->getUnknownLimits())
+			] : null,
 			'preparation_ms' => $preparation,
 			'orchestrator_ms' => $orchestratorMs,
 			'preparation_plus_orchestrator_ms' => $prepareMs === null ? null : round($prepareMs + $orchestratorMs, 3),

@@ -114,8 +114,8 @@ final class AgentSelectedNativeModelDecisionStrategy implements IAgentModelDecis
 		$activeSourceIds = $this->sourceCatalogService->sourceIdsForToolNames($sources, $activeToolNames);
 		$historicalMutationNames = $this->historicalMutationNames($context, $activeDefinitions);
 		if ($programDefinitions !== null) {
-			$modelDefinitions = array_merge($activeDefinitions, [$programDefinitions->getDefinition()]);
-			$catalogInstruction = $programDefinitions->getInstruction($contracts, $catalogAvailable);
+			$modelDefinitions = $programDefinitions->getModelDefinitions($activeDefinitions, $contracts);
+			$catalogInstruction = $programDefinitions->getInstruction($contracts, $catalogAvailable, $activeDefinitions);
 		} else {
 			$modelDefinitions = array_merge($activeDefinitions, [$this->sourceSelectionToolDefinition($selectionConfig)]);
 			$catalogInstruction = $this->buildCatalogInstruction($sources, $activeSourceIds, $selectionConfig);

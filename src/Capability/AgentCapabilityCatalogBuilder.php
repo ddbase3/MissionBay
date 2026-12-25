@@ -193,6 +193,8 @@ final class AgentCapabilityCatalogBuilder {
 			'sideEffectHint',
 			'side_effect_hint',
 			'readOnlyHint',
+			'volatileResult',
+			'preserveExactResult',
 			'read_only_hint',
 			'batchable',
 			'batchIndependent',

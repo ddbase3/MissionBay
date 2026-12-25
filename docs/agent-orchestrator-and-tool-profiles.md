@@ -84,6 +84,16 @@ Legacy high-level records without the `orchestrator_profile` key retain directly
 
 Select `direct-call` to use a normal configured agent or chatbot without a tool loop. Its immutable profile has `max_tool_loops = 0` and an empty effective stage list. Zero is also supported by stored custom profiles; it disables all orchestration stages and deliberate planning. A positive limit retains the existing canonical pipeline and defaults.
 
+Custom profiles may configure up to 1000 tool-loop iterations per turn.
+The profile, repository and administration form use the same upper bound;
+the existing persisted values and built-in defaults (including 32 for
+`program-tool-loop`) are unchanged. This limit counts orchestration
+iterations, not child invocations or tool-log rows. The per-program execution
+limit, configured AI/tool/token/elapsed budgets, progress detection, model
+context limits and host/provider request deadlines remain independent.
+Increasing the maximum does not guarantee completion of a long task.
+Choose a higher limit only for a suitable workload and deployment.
+
 The existing `AgentFlowCompiler` and `AgentComponentFlowBuilder` omit callable tool attachments and capability source/selection overrides. Tool-profile selections are retained in settings; their available memory and context facets still participate, while tool-only presets are not expanded. Separate memory and context profiles and direct components with those roles remain unchanged. Unavailable inactive tool-profile selections do not block the turn. Independently selected memory and context profiles still undergo their normal validation. Switching back to a positive-loop profile reactivates the saved tools.
 
 The existing assistant node and turn service build the regular system, context, conversation history and user messages, persist the user message, and skip capability discovery, tool setup, stage resolution and the tool orchestrator. The existing final-response service calls the selected model with no tools. Streaming, events, response handling, usage metadata, memory writes and native agent-file input use their existing owners. No new storage or model/file transport is introduced. An empty direct-call stream does not trigger another generation request. A pending tool suspension cannot be resumed with a zero-loop profile. Provider-side file transfers and model-internal activity are distinct from generation calls.

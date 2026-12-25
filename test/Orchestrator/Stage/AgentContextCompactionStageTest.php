@@ -71,6 +71,43 @@ final class AgentContextCompactionStageTest extends TestCase {
 		$this->assertArrayNotHasKey(Keys::CONTEXT_COMPACTIONS, $patch);
 	}
 
+	public function testExactResultsAndProgramObservationsDoNotRequireModelCompaction(): void {
+		$output = ['execution_id' => 'ef736406-463c-4ef5-86c3-117fda1227f7',
+			'next_offset' => 32768, 'complete' => false, 'data' => str_repeat('x', 32768)];
+		$exact = AgentToolResult::success('a', 'workspace_execution__workspace_execution_output', [], $output);
+		$program = AgentToolResult::success('b', 'program', [], str_repeat('y', 32768), ['program' => true]);
+		$patch = $this->stage(10)->process($this->context([
+			Keys::TOOL_RESULTS => [$exact, $program],
+			Keys::TOOL_DEFINITIONS => [[
+				'type' => 'function', 'preserveExactResult' => true, 'function' => ['name' => $exact->getToolName()]
+			]]
+		]))->getPatch();
+		$this->assertArrayNotHasKey(Keys::FAILURE_CODE, $patch);
+		$this->assertArrayNotHasKey(Keys::TOOL_RESULTS, $patch);
+		$this->assertArrayNotHasKey(Keys::CONTEXT_COMPACTIONS, $patch);
+		$this->assertCount(1, $patch[Keys::CONTEXT_ASSESSMENTS]);
+	}
+
+	public function testExactResultIsPreservedAlongsideCompactedNarrative(): void {
+		$exact = AgentToolResult::success('a', 'skill', [], ['instructions' => str_repeat('content', 100)]);
+		$narrative = AgentToolResult::success('b', 'narrative', [], str_repeat('fact', 100));
+		$model = $this->createMock(IAiChatModel::class);
+		$model->expects($this->once())->method('complete')->willReturnCallback(static function(array $messages): AiChatResult {
+			self::assertStringContainsString('Tool: narrative', $messages[1]['content']);
+			self::assertStringNotContainsString('instructions', $messages[1]['content']);
+			return new AiChatResult('Summary.', [], new AiResultMetadata('chat', 'test-provider'));
+		});
+		$patch = $this->stage(10)->process($this->context([
+			Keys::MODEL => $model,
+			Keys::TOOL_RESULTS => [$exact, $narrative],
+			Keys::TOOL_DEFINITIONS => [['type' => 'function',
+				'function' => ['name' => 'skill', 'annotations' => ['preserveExactResult' => true]]]]
+		]))->getPatch();
+		$this->assertSame($exact, $patch[Keys::TOOL_RESULTS][0]);
+		$this->assertSame('Summary.', $patch[Keys::TOOL_RESULTS][1]->getOutput());
+		$this->assertCount(1, $patch[Keys::CONTEXT_COMPACTIONS]);
+	}
+
 	public function testMissingChatModelFailsInsteadOfSilentlyReturningUncompactedOutput(): void {
 		$patch = $this->stage(5)->process($this->context([
 			Keys::TOOL_RESULTS => [AgentToolResult::success('a', 'read', [], str_repeat('x', 100))]

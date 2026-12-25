@@ -41,11 +41,11 @@ final class WorkspaceFilesAgentTool extends AbstractWorkspaceAgentTool implement
 		$etag = ['type' => 'string', 'description' => $this->translation->translate('WorkspaceTools', 'tools', 'param_etag')];
 		$page = ['cursor' => ['type' => 'string'], 'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100]];
 		return [
-			$this->definition('workspace_list', ['path' => $path] + $page, ['path']),
-			$this->definition('workspace_stat', ['path' => $path], ['path']),
+			$this->definition('workspace_list', ['path' => $path] + $page, ['path'], volatileResult: true),
+			$this->definition('workspace_stat', ['path' => $path], ['path'], volatileResult: true),
 			$this->definition('workspace_read',
-				['path' => $path, 'offset' => ['type' => 'integer', 'minimum' => 0], 'length' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 32768]], ['path']),
-			$this->definition('workspace_search', ['path' => $path, 'query' => ['type' => 'string'], 'kind' => ['type' => 'string', 'enum' => ['name','content']]] + $page, ['path','query','kind']),
+				['path' => $path, 'offset' => ['type' => 'integer', 'minimum' => 0], 'length' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 32768]], ['path'], volatileResult: true),
+			$this->definition('workspace_search', ['path' => $path, 'query' => ['type' => 'string'], 'kind' => ['type' => 'string', 'enum' => ['name','content']]] + $page, ['path','query','kind'], volatileResult: true),
 			$this->definition('workspace_write', ['path' => $path, 'content' => $text, 'expected_etag' => $etag], ['path','content'], true),
 			$this->definition('workspace_mkdir', ['path' => $path], ['path'], true),
 			$this->definition('workspace_copy',
@@ -56,7 +56,7 @@ final class WorkspaceFilesAgentTool extends AbstractWorkspaceAgentTool implement
 				['path' => $path, 'expected_etag' => $etag, 'recursive' => ['type' => 'boolean']], ['path','expected_etag'], true, true),
 			$this->definition('workspace_publish',
 				['path' => $path, 'expected_etag' => $etag, 'label' => ['type' => 'string', 'maxLength' => 120]], ['path','expected_etag'], true),
-			$this->definition('workspace_artifacts', $page, [])
+			$this->definition('workspace_artifacts', $page, [], volatileResult: true)
 		];
 	}
 

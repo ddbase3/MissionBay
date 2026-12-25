@@ -47,6 +47,8 @@ final class ConversationMigrationDatabaseStub implements IDatabase {
 			$this->indexes['base3_missionbay_conversation_message'] = ['PRIMARY','uq_mb_conversation_message'];
 		}
 	}
+	public function withConnectionScope(callable $work): mixed { return $work(); }
+
 
 	public function connect(): void {}
 	public function connected(): bool { return true; }

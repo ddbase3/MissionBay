@@ -36,12 +36,16 @@ use Base3\AssistantFoundation\Dto\AgentToolResult;
  */
 final class AgentLoopProgressService {
 
+	private readonly AgentToolDefinitionSemantics $toolSemantics;
+
 	public function __construct(
-		private readonly int $maxConsecutiveStalledIterations = 2
+		private readonly int $maxConsecutiveStalledIterations = 2,
+		?AgentToolDefinitionSemantics $toolSemantics = null
 	) {
 		if ($this->maxConsecutiveStalledIterations < 1) {
 			throw new \InvalidArgumentException('maxConsecutiveStalledIterations must be at least 1.');
 		}
+		$this->toolSemantics = $toolSemantics ?? new AgentToolDefinitionSemantics();
 	}
 
 	public function assess(IAgentContext $context): AgentStageResult {
@@ -98,7 +102,12 @@ final class AgentLoopProgressService {
 		$allOutputRepeated = $current !== [];
 		$allRepeatSafe = $current !== [];
 
+		$volatileResultCount = 0;
 		foreach ($current as $result) {
+			$definition = $this->toolSemantics->findDefinition($toolDefinitions, $result->getToolName());
+			if ($result->isSuccess() && $definition !== null && $this->toolSemantics->isVolatileResultDefinition($definition)) {
+				$volatileResultCount++;
+			}
 			if (!$result->isSuccess() || !$this->isRepeatSafe($toolDefinitions, $result->getToolName())) {
 				$allRepeatSafe = false;
 				$allExactRepeated = false;
@@ -155,6 +164,10 @@ final class AgentLoopProgressService {
 			$consecutiveStalled = 0;
 		}
 
+		if ($volatileResultCount > 0) {
+			$reason = 'Live tool observations may change over time; identical results do not establish a stalled loop.';
+		}
+
 		$currentSignatures = array_values(array_unique($currentSignatures));
 		$repeatedSignatures = array_values(array_unique($repeatedSignatures));
 		$outputRepeatedSignatures = array_values(array_unique($outputRepeatedSignatures));
@@ -173,6 +186,7 @@ final class AgentLoopProgressService {
 				'terminated' => $terminated,
 				'repeat_mode' => $repeatMode,
 				'current_result_count' => count($current),
+				'volatile_result_count' => $volatileResultCount,
 				'repeat_safe_result_count' => count($currentSignatures),
 				'unchanged_output_result_count' => count($outputRepeatedSignatures)
 			]
@@ -207,38 +221,8 @@ final class AgentLoopProgressService {
 	 * @param array<int,array<string,mixed>> $definitions
 	 */
 	private function isRepeatSafe(array $definitions, string $toolName): bool {
-		foreach ($definitions as $definition) {
-			if (!is_array($definition) || (string)($definition['function']['name'] ?? '') !== $toolName) {
-				continue;
-			}
-
-			$function = is_array($definition['function'] ?? null) ? $definition['function'] : [];
-			$annotations = is_array($definition['annotations'] ?? null)
-				? $definition['annotations']
-				: (is_array($function['annotations'] ?? null) ? $function['annotations'] : []);
-
-			foreach (['readOnlyHint', 'read_only', 'readonly'] as $key) {
-				if (($definition[$key] ?? false) === true || ($function[$key] ?? false) === true || ($annotations[$key] ?? false) === true) {
-					return true;
-				}
-			}
-
-			$tags = $definition['tags'] ?? [];
-			if (!is_array($tags)) {
-				$tags = [$tags];
-			}
-
-			foreach ($tags as $tag) {
-				$normalized = strtolower(trim((string)$tag));
-				if (in_array($normalized, ['readonly', 'read-only', 'read_only'], true)) {
-					return true;
-				}
-			}
-
-			return false;
-		}
-
-		return false;
+		$definition = $this->toolSemantics->findDefinition($definitions, $toolName);
+		return $definition !== null && $this->toolSemantics->isRepeatSafeDefinition($definition);
 	}
 
 	private function isLikelyEquivalentReadQuery(array $previous, array $current): bool {

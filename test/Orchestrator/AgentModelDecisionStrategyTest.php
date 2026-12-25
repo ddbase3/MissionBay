@@ -618,6 +618,77 @@ final class AgentModelDecisionStrategyTest extends TestCase {
 		$this->assertSame('native_stream_interrupted', $events[1][1]['event']);
 	}
 
+	public function testNativeStrategyRetriesExplicitRateLimitBeforeAnyStreamOutput(): void {
+		$error = new \Base3\AssistantFoundation\Exception\AiProviderRequestException('Rate limit', 429,
+			'{"error":{"code":"rate_limit_exceeded","message":"Please try again in 1ms."}}');
+		$model = new ModelDecisionQueueChatModel([$error, new AiChatResult('Done', [], new AiResultMetadata('model_decision', 'test', 'retried'))]);
+		$context = $this->context($model, AgentModelDecisionConfig::native(), [], []);
+		$patch = (new AgentModelDecisionStage())->process($context)->getPatch();
+		$this->assertSame(2, $model->getStreamCalls());
+		$this->assertSame(0, $model->getCompleteCalls());
+		$this->assertSame('Done', $patch[AgentToolLoopContextKeys::FINAL_OUTPUT_CONTENT]);
+		$this->assertCount(1, $patch[AgentToolLoopContextKeys::MODEL_RESULTS]);
+	}
+
+	public function testNativeStrategyDoesNotRetryQuotaOrLongProviderWait(): void {
+		foreach ([
+			'{"error":{"code":"insufficient_quota"}}',
+			'{"error":{"code":"rate_limit_exceeded","message":"Please try again in 31s."}}',
+			'{"error":{"code":"rate_limit_exceeded","message":"Please try again in 2m."}}'
+		] as $body) {
+			$model = new ModelDecisionQueueChatModel([new \Base3\AssistantFoundation\Exception\AiProviderRequestException('Rate limit', 429, $body)]);
+			$patch = (new AgentModelDecisionStage())->process($this->context($model, AgentModelDecisionConfig::native(), [], []))->getPatch();
+			$this->assertSame(1, $model->getStreamCalls());
+			$this->assertSame(AgentToolLoopContextKeys::PHASE_FAILED, $patch[AgentToolLoopContextKeys::PHASE]);
+		}
+	}
+
+	public function testNativeStrategyBoundsRateLimitRetries(): void {
+		$error = new \Base3\AssistantFoundation\Exception\AiProviderRequestException('Rate limit', 429,
+			'{"error":{"code":"rate_limit_exceeded","message":"Please try again in 1ms."}}');
+		$model = new ModelDecisionQueueChatModel([$error, $error, $error, $error, new AiChatResult('Unexpected', [], new AiResultMetadata('model_decision', 'test', 'unexpected'))]);
+		$patch = (new AgentModelDecisionStage())->process($this->context($model, AgentModelDecisionConfig::native(), [], []))->getPatch();
+		$this->assertSame(4, $model->getStreamCalls());
+		$this->assertSame(AgentToolLoopContextKeys::PHASE_FAILED, $patch[AgentToolLoopContextKeys::PHASE]);
+	}
+
+	public function testNativeStrategyHonorsExistingElapsedBudgetBeforeRateLimitRetry(): void {
+		$error = new \Base3\AssistantFoundation\Exception\AiProviderRequestException('Rate limit', 429,
+			'{"error":{"code":"rate_limit_exceeded","message":"Please try again in 1s."}}');
+		$model = new ModelDecisionQueueChatModel([$error]);
+		$context = $this->context($model, AgentModelDecisionConfig::native(), [], []);
+		$context->setVar(AgentToolLoopContextKeys::BUDGET, new \Base3\AssistantFoundation\Dto\AgentBudget(maxElapsedMs: 200));
+		$context->setVar(AgentToolLoopContextKeys::RUN_STARTED_AT, hrtime(true));
+		$patch = (new AgentModelDecisionStage())->process($context)->getPatch();
+		$this->assertSame(1, $model->getStreamCalls());
+		$this->assertSame(AgentToolLoopContextKeys::PHASE_FAILED, $patch[AgentToolLoopContextKeys::PHASE]);
+	}
+
+	public function testNativeStrategyCancelsWhileWaitingForRateLimitRetry(): void {
+		$error = new \Base3\AssistantFoundation\Exception\AiProviderRequestException('Rate limit', 429,
+			'{"error":{"code":"rate_limit_exceeded","message":"Please try again in 1s."}}');
+		$model = new ModelDecisionQueueChatModel([$error]);
+		$context = $this->context($model, AgentModelDecisionConfig::native(), [], []);
+		$sink = new class implements \Base3\AssistantFoundation\Api\IAgentEventSink {
+			private int $checks = 0;
+			public function emit(\Base3\AssistantFoundation\Dto\AgentExecutionEvent $event): void {}
+			public function isCancelled(): bool { return ++$this->checks >= 2; }
+		};
+		$context->setVar(\Base3\AssistantFoundation\Api\IAgentEventSink::CONTEXT_KEY, $sink);
+		$patch = (new AgentModelDecisionStage())->process($context)->getPatch();
+		$this->assertSame(1, $model->getStreamCalls());
+		$this->assertSame(\Base3\AssistantFoundation\Dto\AgentExecutionStatus::CANCELLED, $patch[AgentToolLoopContextKeys::EXECUTION_STATUS]);
+	}
+
+	public function testNativeStrategyDoesNotRetryRateLimitAfterVisibleOutput(): void {
+		$error = new \Base3\AssistantFoundation\Exception\AiProviderRequestException('Rate limit', 429,
+			'{"error":{"code":"rate_limit_exceeded","message":"Please try again in 1ms."}}');
+		$model = new ModelDecisionQueueChatModel([new AiChatResult('Partial', [], new AiResultMetadata('model_decision', 'test', 'partial'))], [['Partial']], $error);
+		$patch = (new AgentModelDecisionStage())->process($this->context($model, AgentModelDecisionConfig::native(), [], []))->getPatch();
+		$this->assertSame(1, $model->getStreamCalls());
+		$this->assertSame(AgentToolLoopContextKeys::PHASE_FAILED, $patch[AgentToolLoopContextKeys::PHASE]);
+	}
+
 	public function testNativeStrategyFailsClearlyForEmptyTerminalResponse(): void {
 		$model = new ModelDecisionQueueChatModel([
 			new AiChatResult(

@@ -110,6 +110,9 @@ final class AgentToolOrchestratorTimingLogTest extends TestCase {
 		self::assertStringNotContainsString('private stage metadata', $entries[0][1]);
 		self::assertStringNotContainsString('private model metadata', $entries[0][1]);
 		$summary = json_decode(substr($entries[0][1], strlen('[TIMING] ')), true, 512, JSON_THROW_ON_ERROR);
+		self::assertSame('completed', $summary['termination_reason']);
+		self::assertArrayHasKey('budget_limits', $summary);
+		self::assertArrayHasKey('last_progress', $summary);
 		self::assertSame(20.5, $summary['preparation_ms']['total_before_orchestrator_ms']);
 		self::assertSame(7.5, $summary['preparation_ms']['tool_setup_ms']);
 		self::assertGreaterThanOrEqual(0.0, $summary['orchestrator_ms']);
@@ -119,6 +122,24 @@ final class AgentToolOrchestratorTimingLogTest extends TestCase {
 		self::assertSame('completed', $summary['stages'][0]['status']);
 		self::assertSame(1, $summary['stages'][0]['iteration']);
 		self::assertNotContains(AgentToolLoopContextKeys::RUN_STARTED_AT, $context->listVars());
+	}
+
+	public function testRecoveredModelErrorIsDistinguishedFromSuccessfulCompletion(): void {
+		$messages = [];
+		$logger = $this->createStub(ILogger::class);
+		$logger->method('log')->willReturnCallback(static function(string $scope, string $message) use (&$messages): bool {
+			$messages[] = $message;
+			return true;
+		});
+		$orchestrator = new AgentToolOrchestrator($logger, stages: [new TimingLogTestStage(recover: true)]);
+		$result = $orchestrator->run($this->createStub(IAiChatModel::class), [], [], [], new TimingLogTestContext());
+		self::assertTrue($result->isCompleted());
+		self::assertCount(1, $messages);
+		self::assertStringNotContainsString('private model error', $messages[0]);
+		$summary = json_decode(substr($messages[0], strlen('[TIMING] ')), true, 512, JSON_THROW_ON_ERROR);
+		self::assertSame('model_decision_error', $summary['termination_reason']);
+		self::assertSame(['iteration' => 1], $summary['recovered_model_error']);
+		self::assertSame('partial', $summary['final_response_mode']);
 	}
 
 	public function testRecordsFailedStageWithoutReplacingOriginalException(): void {
@@ -143,6 +164,7 @@ final class AgentToolOrchestratorTimingLogTest extends TestCase {
 
 		self::assertCount(1, $messages);
 		$summary = json_decode(substr($messages[0], strlen('[TIMING] ')), true, 512, JSON_THROW_ON_ERROR);
+		self::assertSame('exception', $summary['termination_reason']);
 		self::assertSame('failed', $summary['stages'][0]['status']);
 		self::assertNotContains(AgentToolLoopContextKeys::RUN_STARTED_AT, $context->listVars());
 	}

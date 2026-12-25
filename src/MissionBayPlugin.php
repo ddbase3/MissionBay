@@ -558,7 +558,10 @@ class MissionBayPlugin implements IPlugin, ICheck {
 			->set(AgentBudgetGuardService::class, fn() => new AgentBudgetGuardService(), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(AgentContextAssessmentService::class, fn() => new AgentContextAssessmentService(), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(AgentContinuationDecisionService::class, fn() => new AgentContinuationDecisionService(), IContainer::SHARED | IContainer::NOOVERWRITE)
-			->set(AgentLoopProgressService::class, fn() => new AgentLoopProgressService(2), IContainer::SHARED | IContainer::NOOVERWRITE)
+			->set(AgentLoopProgressService::class, fn($c) => new AgentLoopProgressService(
+				2,
+				$c->get(AgentToolDefinitionSemantics::class)
+			), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(AgentResultVerificationService::class, fn() => new AgentResultVerificationService(), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(AgentSemanticVerificationService::class, fn() => new AgentSemanticVerificationService(60000, 12000), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(JsonSchemaValidator::class, fn() => new JsonSchemaValidator(), IContainer::SHARED | IContainer::NOOVERWRITE)
@@ -582,7 +585,8 @@ class MissionBayPlugin implements IPlugin, ICheck {
 				$c->get(IEventManager::class),
 				$c->get(AgentToolCacheKeyBuilder::class),
 				$c->get(AgentMutationCommitGuardService::class),
-				$c->get(AgentToolContractValidationService::class)
+				$c->get(AgentToolContractValidationService::class),
+				$c->get(AgentToolDefinitionSemantics::class)
 			), IContainer::SHARED | IContainer::NOOVERWRITE)
 			->set(AgentComponentPresetToolTestService::class, fn($c) => new AgentComponentPresetToolTestService(
 				$c->get(IAgentActionPolicyResolver::class),

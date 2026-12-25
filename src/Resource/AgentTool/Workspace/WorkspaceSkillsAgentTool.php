@@ -19,6 +19,7 @@
 namespace Base3\MissionBay\Resource\AgentTool\Workspace;
 
 use Base3\AssistantFoundation\Api\IAgentContext;
+use Base3\CoreFoundation\Api\IOutputSchemaProvider;
 use Base3\MissionBay\Workspace\WorkspaceProtocol;
 use InvalidArgumentException;
 use RuntimeException;
@@ -26,7 +27,7 @@ use RuntimeException;
 /**
  * Read-only tools for the current user's personal skills. Installation is a host operation only.
  */
-final class WorkspaceSkillsAgentTool extends AbstractWorkspaceAgentTool {
+final class WorkspaceSkillsAgentTool extends AbstractWorkspaceAgentTool implements IOutputSchemaProvider {
 
 	public static function getName(): string {
 		return 'workspaceskillsagenttool';
@@ -41,6 +42,41 @@ final class WorkspaceSkillsAgentTool extends AbstractWorkspaceAgentTool {
 			$this->definition('workspace_skill_file',
 				['name' => ['type' => 'string'], 'path' => ['type' => 'string'], 'release' => ['type' => 'string'],
 				'offset' => ['type' => 'integer','minimum' => 0], 'length' => ['type' => 'integer','minimum' => 1,'maximum' => 32768]], ['name','path'])
+		];
+	}
+
+	/**
+	 * Describe the existing personal skill catalog, instructions and file range
+	 * results, including the exact release and offset needed by dependent calls.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 */
+	public function getOutputSchemas(): array {
+		$string = ['type' => 'string'];
+		$release = ['type' => 'string', 'minLength' => 1, 'maxLength' => 512];
+		$summary = [
+			'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 64, 'pattern' => '^[a-z0-9]+(?:-[a-z0-9]+)*$'],
+			'description' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 1024],
+			'release' => $release,
+			'digest' => ['type' => 'string', 'pattern' => '^[0-9a-f]{64}$']
+		];
+		$object = static fn(array $properties): array => [
+			'type' => 'object', 'properties' => $properties, 'required' => array_keys($properties)
+		];
+		return [
+			'workspace_skills' => $object([
+				'release' => $release, 'items' => ['type' => 'array', 'items' => $object($summary)],
+				'next_cursor' => ['type' => ['string', 'null'], 'minLength' => 1, 'maxLength' => 512],
+				'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 200]
+			]),
+			'workspace_skill' => $object($summary + [
+				'instructions' => ['type' => 'string', 'maxLength' => 131072],
+				'license' => ['type' => ['string', 'null']], 'metadata' => ['type' => 'object']
+			]),
+			'workspace_skill_file' => $object([
+				'release' => $release, 'next_offset' => ['type' => 'integer', 'minimum' => 0],
+				'encoding' => ['type' => 'string', 'enum' => ['utf-8', 'base64']], 'data' => $string
+			])
 		];
 	}
 

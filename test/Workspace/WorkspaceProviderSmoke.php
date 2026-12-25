@@ -44,6 +44,8 @@ use Base3\MissionBay\Dto\WorkspaceReference;
 use Base3\MissionBay\Dto\WorkspaceBinding;
 use Base3\MissionBay\Dto\WorkspaceHttpResponse;
 use Base3\MissionBay\Exception\WorkspaceApiException;
+use Base3\MissionBay\Orchestrator\Stage\AgentLoopProgressStage;
+use Base3\MissionBay\Orchestrator\Stage\AgentContextCompactionStage;
 use Base3\MissionBay\Resource\AgentTool\Workspace\WorkspaceFilesAgentTool;
 use Base3\MissionBay\Resource\AgentTool\Workspace\WorkspaceExecutionAgentTool;
 use Base3\MissionBay\Resource\AgentTool\Workspace\WorkspaceSkillsAgentTool;
@@ -77,17 +79,20 @@ function denied(callable $fn, string $expected): void {
 }
 final class WorkspaceSmokeTransport implements IWorkspaceHttpTransport {
 	public array $queue = [];
+	public ?\Closure $afterResponse = null;
 	public string $provider = '11111111-1111-4111-8111-111111111111';
-	public function enqueue(string $method, string $path, int $status, array|string $body, array $responseHeaders = [], array $requestHeaders = [], ?string $input = null, ?array $json = null): void {
-		$this->queue[] = [$method,$path,$status,$body,$responseHeaders,$requestHeaders,$input,$json];
+	public function enqueue(string $method, string $path, int $status, array|string $body, array $responseHeaders = [], array $requestHeaders = [], ?string $input = null, ?array $json = null, ?int $timeout = null): void {
+		$this->queue[] = [$method,$path,$status,$body,$responseHeaders,$requestHeaders,$input,$json,$timeout];
 	}
-	public function request(string $url, array $headers, string $method, ?string $body, mixed $source, ?int $length, mixed $target, array $successStatuses, int $maxBytes, int $timeoutSeconds, int $connectTimeoutSeconds): WorkspaceHttpResponse {
+	public function request(string $url, array $headers, string $method, ?string $body, mixed $source, ?int $length, mixed $target, array $successStatuses, int $maxBytes, int $timeoutSeconds, int $connectTimeoutSeconds, ?int $timeoutMilliseconds = null): WorkspaceHttpResponse {
 		check($this->queue !== [], 'Unexpected HTTP call ' . $method . ' ' . $url);
-		[$verb,$path,$status,$reply,$replyHeaders,$expectedHeaders,$expectedInput,$expectedJson] = array_shift($this->queue);
+		[$verb,$path,$status,$reply,$replyHeaders,$expectedHeaders,$expectedInput,$expectedJson,$expectedTimeout] = array_shift($this->queue);
 		check($url === 'https://sandbox.invalid' . $path && $verb === $method, 'Unexpected HTTP route: ' . $method . ' ' . $url);
 		check(($headers['Authorization'] ?? null) === 'Bearer smoke-secret', 'Connection credential not resolved');
 		check(($headers['X-Provider-Instance-ID'] ?? null) === ($path === '/v1/info' ? null : $this->provider), 'Provider pin missing');
-		check($timeoutSeconds === 60 && $connectTimeoutSeconds === 10, 'Incorrect limits');
+		check($timeoutSeconds === 60 && $connectTimeoutSeconds === 10, 'Configured limits changed');
+		check($expectedTimeout === null ? $timeoutMilliseconds === null
+			: $timeoutMilliseconds > 0 && $timeoutMilliseconds <= $expectedTimeout * 1000, 'Incorrect status request cap');
 		foreach ($expectedHeaders as $key => $value) check(($headers[$key] ?? null) === $value, 'Incorrect request header ' . $key);
 		if ($expectedInput !== null) check(is_resource($source) && $length === strlen($expectedInput) && stream_get_contents($source) === $expectedInput, 'Binary upload mismatch');
 		if ($expectedJson !== null) {
@@ -101,6 +106,7 @@ final class WorkspaceSmokeTransport implements IWorkspaceHttpTransport {
 			fwrite($target, $wire);
 			return new WorkspaceHttpResponse($status, $rh, '', strlen($wire));
 		}
+		if ($this->afterResponse !== null) ($this->afterResponse)();
 		return new WorkspaceHttpResponse($status, $rh, $wire, 0);
 	}
 }
@@ -141,7 +147,13 @@ $wp = $sp . '/workspaces/' . $wid;
 $si = ['id'=>$sid,'provider_instance_id'=>$instance,'owner_reference'=>$owner,'status'=>'ready','catalog_release'=>'release-1','catalog_etag'=>'"catalog-1"'];
 $wi = ['id'=>$wid,'sandbox_id'=>$sid,'provider_instance_id'=>$instance,'status'=>'ready', 'created_at'=>gmdate(DATE_ATOM), 'expires_at'=>gmdate(DATE_ATOM,time()+86400), 'etag'=>'"workspace-revision"','effective_limits'=>['max_workspace_ttl_seconds'=>86400]];
 $file = ['path'=>'output/result.txt','name'=>'result.txt','type'=>'file','etag'=>'"r1"','modified_at'=>'2026-12-23T00:00:00Z','size_bytes'=>3];
-$execution = ['execution_id'=>$eid,'workspace_id'=>$wid,'sandbox_id'=>$sid,'status'=>'queued'];
+$execution = ['execution_id'=>$eid,'workspace_id'=>$wid,'sandbox_id'=>$sid,'status'=>'queued',
+	'created_at'=>'2026-12-24T20:24:29Z','started_at'=>null,'finished_at'=>null,'exit_code'=>null,'reason'=>null,
+	'duration_ms'=>null,'stdout_bytes'=>0,'stderr_bytes'=>0,'output_complete'=>false,'output_truncated'=>false,
+	'effective_limits'=>array_fill_keys(['cpu_millis','memory_bytes','disk_bytes','max_processes','max_execution_seconds','max_upload_bytes',
+		'max_file_bytes','max_output_bytes','max_parallel_executions','max_workspaces','max_workspace_ttl_seconds','max_chunk_bytes',
+		'max_inodes','max_archive_entries','max_archive_unpacked_bytes'], 1),
+	'revision'=>'revision-1','catalog_release'=>'release-1','catalog_digest'=>str_repeat('a',64)];
 $artifact = ['id'=>$aid,'sandbox_id'=>$sid,'workspace_id'=>$wid,
 	'source_path'=>'output/result.txt','filename'=>'result.txt','label'=>null,'media_type'=>'application/octet-stream',
 	'size_bytes'=>3,'sha256'=>hash('sha256', "a\0b"),'etag'=>'"r1"','created_at'=>gmdate(DATE_ATOM),
@@ -174,6 +186,7 @@ check($storage->stat('work/missing') === null,'Exact not found');
 $transport->enqueue('GET',$wp.'/files/stat?path=work%2Fmissing',403,['code'=>'forbidden']);
 denied(fn()=>$storage->stat('work/missing'),'forbidden');
 denied(fn()=>$storage->stat('work/../output/result.txt'),'Invalid workspace path');
+denied(fn()=>$storage->listPage('input/'),'Invalid workspace path');
 $transport->enqueue('GET',$wp,200,$wi,['x-provider-instance-id'=>'99999999-9999-4999-8999-999999999999']);
 denied(fn()=>$service->getWorkspace($workspace),'provider_instance_mismatch');
 $auth = new AgentAdminHitlAuthorization();
@@ -199,13 +212,267 @@ $auth->decision = AuthorizationDecision::allow();
 $transport->enqueue('GET',$wp,200,$wi);
 denied(fn()=>$files->callTool('workspace_write',['path'=>'input/readonly','content'=>'x'],$ctx),'restricted');
 $transport->enqueue('GET',$sp,200,$si);
-$transport->enqueue('GET',$sp.'/skills?limit=25&release=release-1',200,['items'=>[['name'=>'example','release'=>'release-1']],'limit'=>25,'next_cursor'=>null]);
-check($skills->callTool('workspace_skills',[],$ctx)['release'] === 'release-1','Personal skills scope');
+$skillSummary = ['name'=>'example','description'=>'Example instructions','release'=>'release-1','digest'=>str_repeat('a',64)];
+$skillInfo = $skillSummary + ['instructions'=>str_repeat('Exact instructions. ', 900),'license'=>null,'metadata'=>[]];
+$skillContracts = new \Base3\MissionBay\Orchestrator\Service\AgentToolContractValidationService();
+foreach ($skills->getToolDefinitions() as $definition) {
+	check($skillContracts->getProgramContract($definition['function']['name'],[$skills]) !== null,'Missing skill program contract');
+}
+$transport->enqueue('GET',$sp.'/skills?limit=25&release=release-1',200,['items'=>[$skillSummary],'limit'=>25,'next_cursor'=>null]);
+$skillPage = $skills->callTool('workspace_skills',[],$ctx);
+check($skillPage['release'] === 'release-1','Personal skills scope');
+$auth->decision = AuthorizationDecision::deny();
+denied(fn()=>$skills->callTool('workspace_skill',['name'=>'example'],$ctx),'denied');
+$auth->decision = AuthorizationDecision::allow();
+// Replay the first failed call group from the SCORM trace with real configured names.
+$configuredSkills = new \Base3\MissionBay\Resource\AgentTool\Configured\ConfiguredAgentToolResource(
+	$values,new \Base3\MissionBay\Test\Orchestrator\RecordingEventManager());
+$configuredSkills->setConfig(['namespace'=>'workspace_skills']);
+$configuredSkills->init(['tool'=>[$skills]],$ctx);
+$configuredFiles = new \Base3\MissionBay\Resource\AgentTool\Configured\ConfiguredAgentToolResource(
+	$values,new \Base3\MissionBay\Test\Orchestrator\RecordingEventManager());
+$configuredFiles->setConfig(['namespace'=>'workspace_files']);
+$configuredFiles->init(['tool'=>[$files]],$ctx);
+$transport->enqueue('GET',$sp,200,$si);
+$transport->enqueue('GET',$sp.'/skills/example?release=release-1',200,$skillInfo);
+$transport->enqueue('GET',$wp,200,$wi);
+$transport->enqueue('GET',$wp.'/files?path=input&recursive=false&limit=25',200,['items'=>[$file],'limit'=>25,'next_cursor'=>null]);
+$skillProgram = \Base3\MissionBay\Test\Orchestrator\Fixture\ProgramToolLoopScenario::runToolProgram([$configuredSkills,$configuredFiles],$ctx,
+	'let sk = tools.workspace_skills__workspace_skill({name:"example"}); let files = tools.workspace_files__workspace_list({path:"input"}); return {skill:sk,input:files};');
+check($skillProgram['status'] === 'completed','Configured skill and input listing program: '.json_encode($skillProgram));
+$skillProgramResult = json_decode(json_encode($skillProgram['result'],JSON_THROW_ON_ERROR),true,512,JSON_THROW_ON_ERROR);
+check($skillProgramResult['skill']['status'] === 'success'
+	&& $skillProgramResult['skill']['output']['instructions'] === $skillInfo['instructions']
+	&& $skillProgramResult['input']['status'] === 'success'
+	&& count($skillProgramResult['input']['output']['items']) === 1,'Exact skill instructions and file list in one program');
+$skillSemantics = new \Base3\MissionBay\Orchestrator\Service\AgentToolDefinitionSemantics();
+foreach ([$configuredSkills,$configuredFiles] as $configuredTool) {
+	foreach ($configuredTool->getToolDefinitions() as $definition) {
+		check($skillSemantics->preservesExactResultDefinition($definition),'Configured exact result annotation lost');
+	}
+}
+$transport->enqueue('GET',$sp,200,$si);
+$transport->enqueue('GET',$sp.'/skills?limit=25&release=release-1',200,['items'=>[$skillSummary],'limit'=>25,'next_cursor'=>null]);
+$transport->enqueue('GET',$sp,200,$si);
+$transport->enqueue('GET',$sp.'/skills/example/files?release=release-1&path=references%2Fexample.md',206,'abc',
+	['content-range'=>'bytes 0-2/3','etag'=>'"r1"'],['Range'=>'bytes=0-2']);
+$skillFileProgram = \Base3\MissionBay\Test\Orchestrator\Fixture\ProgramToolLoopScenario::runToolProgram($configuredSkills,$ctx,
+	'let p = tools.workspace_skills__workspace_skills({}); if (p.status !== "success") { return p; } let f = tools.workspace_skills__workspace_skill_file({name:p.output.items[0].name,release:p.output.release,path:"references/example.md",length:3}); return f;');
+$skillFileResult = (array)$skillFileProgram['result'];
+check($skillFileProgram['status'] === 'completed' && $skillFileResult['status'] === 'success'
+	&& (array)$skillFileResult['output'] === ['release'=>'release-1','next_offset'=>3,'encoding'=>'utf-8','data'=>'abc'],'Skill page and file range program');
+$transport->enqueue('GET',$sp,200,$si);
+$transport->enqueue('GET',$sp.'/skills/example?release=release-1',200,array_diff_key($skillInfo,['digest'=>true]));
+$invalidSkill = \Base3\MissionBay\Test\Orchestrator\Fixture\ProgramToolLoopScenario::runToolProgram($configuredSkills,$ctx,
+	'return tools.workspace_skills__workspace_skill({name:"example"});');
+check(($invalidSkill['status'] === 'failed') || ((array)$invalidSkill['result'])['status'] === 'failure','Malformed provider skill must not become a successful observation');
 $transport->enqueue('GET',$sp,200,$si);
 denied(fn()=>$execute->callTool('workspace_execute',['command'=>['python','x.py'],'catalog_release'=>'stale'],$ctx),'catalog changed');
 $transport->enqueue('GET',$sp,200,$si);
-$transport->enqueue('POST',$wp.'/executions',202,$execution,[],[],null,['command'=>['python','x.py'],'catalog_release'=>'release-1']);
-check($execute->callTool('workspace_execute',['command'=>['python','x.py'],'catalog_release'=>'release-1'],$ctx)['execution_id'] === $eid,'Execution launch');
+$transport->enqueue('POST',$wp.'/executions',202,$execution,[],[],null,['command'=>['python','x.py'],'catalog_release'=>'release-1','cwd'=>'/workspace/work']);
+check($execute->callTool('workspace_execute',['command'=>['python','x.py'],'catalog_release'=>'release-1'],$ctx)['execution_id'] === $eid,'Execution launch with omitted cwd');
+// The input contract and the direct tool share the actual provider root restrictions.
+$cwdContracts = new \Base3\MissionBay\Orchestrator\Service\AgentToolContractValidationService();
+$cwdDefinition = $execute->getToolDefinitions()[0]['function']['parameters'];
+$cwdSchema = $cwdDefinition['properties']['cwd'];
+check($cwdSchema['default'] === '/workspace/work' && !in_array('cwd',$cwdDefinition['required'],true),'Optional cwd and advertised default');
+foreach (['/workspace','/workspace/','/workspace/tmp','/workspace/tmp/nested','/skills/skill','/tmp','work','',
+	'/workspace/work/','/workspace/work//child','/workspace/work/.','/workspace/work/../output',
+	'/workspace/work/a/../../input','/workspace/workaround','/workspace/work/a\\b',"/workspace/work/child\n",
+	"/workspace/work/child\0",'/workspace/work/'.str_repeat('a',256),'/workspace/work'.str_repeat('/a',64),null,42,false,[]] as $cwd) {
+	$args = ['command'=>['python3','-c','print(1)'],'cwd'=>$cwd];
+	$validation = $cwdContracts->validateInput(new \Base3\AssistantFoundation\Dto\AiToolCall('cwd-test','workspace_execute',$args),[$execute]);
+	check(!$validation->isValidated(),'Schema accepted invalid cwd: '.json_encode($cwd));
+	denied(fn()=>$execute->callTool('workspace_execute',$args,$ctx),'Invalid sandbox working directory. ');
+	denied(fn()=>$execute->callTool('workspace_execute',$args,$ctx),'Omit cwd to use /workspace/work');
+	check($transport->queue === [], 'Rejected cwd must not launch an execution');
+}
+$auth->decision = AuthorizationDecision::deny();
+denied(fn()=>$execute->callTool('workspace_execute',['command'=>['python3','-c','print(1)'],'cwd'=>'/workspace/work'],$ctx),'denied');
+$auth->decision = AuthorizationDecision::allow();
+foreach (['/workspace/input','/workspace/work','/workspace/output','/workspace/work/existing',
+	'/workspace/input/Unterordner mit Leerzeichen','/workspace/output/ä/.hidden/..name'] as $cwd) {
+	$args = ['command'=>['python3','-c','print(1)'],'cwd'=>$cwd];
+	check($cwdContracts->validateInput(new \Base3\AssistantFoundation\Dto\AiToolCall('cwd-test','workspace_execute',$args),[$execute])->isValidated(),'Schema rejected valid cwd: '.$cwd);
+	$transport->enqueue('GET',$sp,200,$si);
+	$transport->enqueue('POST',$wp.'/executions',202,$execution,[],[],null,$args);
+	check($execute->callTool('workspace_execute',$args,$ctx)['execution_id'] === $eid,'Valid cwd forwarded unchanged: '.$cwd);
+}
+$transport->enqueue('GET',$sp,200,$si);
+$transport->enqueue('POST',$wp.'/executions',422,['code'=>'invalid_path'],[],[],null,['cwd'=>'/workspace/work/missing']);
+denied(fn()=>$execute->callTool('workspace_execute',['command'=>['python3','-c','print(1)'],'cwd'=>'/workspace/work/missing'],$ctx),'invalid_path');
+check($transport->queue === [], 'Provider rejection must be propagated without retry or substitution');
+foreach (glob(DIR_PLUGIN.'MissionBay/lang/WorkspaceTools/*.ini') as $languageFile) {
+	$strings = parse_ini_file($languageFile,true,INI_SCANNER_RAW)['tools'];
+	check(!empty($strings['error_cwd']) && !empty($strings['param_cwd']),'Missing cwd translation: '.$languageFile);
+	foreach (['/workspace/input','/workspace/work','/workspace/output','/workspace/tmp','/skills'] as $literal) {
+		check(str_contains($strings['param_cwd'],$literal),'Missing cwd contract path in '.$languageFile);
+	}
+}
+// Poll the same process, including identical active results, without restarting it.
+$ep = $wp . '/executions/' . $eid;
+$running = array_replace($execution,['status'=>'running','started_at'=>'2026-12-24T20:24:30Z']);
+$completed = array_replace($running,['status'=>'completed','exit_code'=>0,'finished_at'=>'2026-12-24T20:24:32Z',
+	'duration_ms'=>2000,'output_complete'=>true,'stdout_bytes'=>2]);
+$transport->enqueue('GET',$ep,200,$running);
+check($execute->callTool('workspace_execution_status',['execution_id'=>$eid,'wait_seconds'=>0],$ctx) === $running,'Immediate status');
+$authBefore = count($auth->requests);
+$transport->enqueue('GET',$ep,200,$execution,timeout:5);
+$transport->enqueue('GET',$ep,200,$running,timeout:5);
+$transport->enqueue('GET',$ep,200,$running,timeout:5);
+$transport->enqueue('GET',$ep,200,$completed,timeout:5);
+check($execute->callTool('workspace_execution_status',['execution_id'=>$eid],$ctx) === $completed,'Default wait reaches completion');
+check(count($auth->requests) >= $authBefore + 4,'Every poll rechecks authorization');
+$transport->enqueue('GET',$ep,200,$running,timeout:1);
+$transport->enqueue('GET',$ep,200,$running,timeout:1);
+check($execute->callTool('workspace_execution_status',['execution_id'=>$eid,'wait_seconds'=>1],$ctx) === $running,'Wait expiry returns actual running state');
+foreach (['failed','timed_out','cancelled','lost'] as $state) {
+	$terminal = array_replace($completed,['status'=>$state,'exit_code'=>1]);
+	$transport->enqueue('GET',$ep,200,$terminal,timeout:5);
+	check($execute->callTool('workspace_execution_status',['execution_id'=>$eid],$ctx) === $terminal,'Terminal state: '.$state);
+}
+denied(fn()=>$execute->callTool('workspace_execution_status',['execution_id'=>$eid,'wait_seconds'=>16],$ctx),'Invalid workspace argument');
+$transport->enqueue('GET',$ep,200,$running,timeout:5);
+$transport->afterResponse = static function() use ($auth): void { $auth->decision = AuthorizationDecision::deny(); };
+denied(fn()=>$execute->callTool('workspace_execution_status',['execution_id'=>$eid],$ctx),'denied');
+$auth->decision = AuthorizationDecision::allow();
+$transport->afterResponse = null;
+$sink = new class implements \Base3\AssistantFoundation\Api\IAgentEventSink {
+	public bool $cancelled = false;
+	public function emit(\Base3\AssistantFoundation\Dto\AgentExecutionEvent $event): void {}
+	public function isCancelled(): bool { return $this->cancelled; }
+};
+$ctx->setVar(\Base3\AssistantFoundation\Api\IAgentEventSink::CONTEXT_KEY,$sink);
+$transport->enqueue('GET',$ep,200,$running,timeout:5);
+$transport->afterResponse = static function() use ($sink): void { $sink->cancelled = true; };
+denied(fn()=>$execute->callTool('workspace_execution_status',['execution_id'=>$eid],$ctx),'wait cancelled');
+$ctx->setVar(\Base3\AssistantFoundation\Api\IAgentEventSink::CONTEXT_KEY,null);
+$transport->afterResponse = null;
+$ctx->setVar(\Base3\MissionBay\Orchestrator\Stage\AgentToolLoopContextKeys::BUDGET,new \Base3\AssistantFoundation\Dto\AgentBudget(maxElapsedMs:750));
+$ctx->setVar(\Base3\MissionBay\Orchestrator\Stage\AgentToolLoopContextKeys::RUN_STARTED_AT,hrtime(true));
+$transport->enqueue('GET',$ep,200,$running,timeout:1);
+$transport->enqueue('GET',$ep,200,$running,timeout:1);
+check($execute->callTool('workspace_execution_status',['execution_id'=>$eid],$ctx) === $running,'Wait honors elapsed budget');
+usleep(2000);
+denied(fn()=>$execute->callTool('workspace_execution_status',['execution_id'=>$eid],$ctx),'budget expired');
+$ctx->setVar(\Base3\MissionBay\Orchestrator\Stage\AgentToolLoopContextKeys::BUDGET,null);
+$ctx->setVar(\Base3\MissionBay\Orchestrator\Stage\AgentToolLoopContextKeys::RUN_STARTED_AT,null);
+$transport->enqueue('GET',$ep,403,['code'=>'forbidden'],timeout:5);
+denied(fn()=>$execute->callTool('workspace_execution_status',['execution_id'=>$eid],$ctx),'forbidden');
+// Actual execution output schemas support both direct and program calls.
+$executionContracts = new \Base3\MissionBay\Orchestrator\Service\AgentToolContractValidationService();
+foreach ($execute->getToolDefinitions() as $definition) {
+	check($executionContracts->getProgramContract($definition['function']['name'],[$execute]) !== null,'Missing execution program contract');
+}
+$transport->enqueue('GET',$ep,200,$running,timeout:5);
+$transport->enqueue('GET',$ep,200,$completed,timeout:5);
+$programOutput = \Base3\MissionBay\Test\Orchestrator\Fixture\ProgramToolLoopScenario::runToolProgram($execute,$ctx,
+	'let r = tools.workspace_execution_status({execution_id:"'.$eid.'"}); return r.output.status;');
+check($programOutput['result'] === 'completed','Actual execution status through program loop');
+// The configured preset namespace used by the real Chatbot retains semantics
+// and output schemas; the program calls the same underlying workspace tool.
+$configured = new \Base3\MissionBay\Resource\AgentTool\Configured\ConfiguredAgentToolResource(
+	$values,new \Base3\MissionBay\Test\Orchestrator\RecordingEventManager());
+$configured->setConfig(['namespace'=>'workspace_execution']);
+$configured->init(['tool'=>[$execute]],$ctx);
+$configuredDefinitions = $configured->getToolDefinitions();
+$semantics = new \Base3\MissionBay\Orchestrator\Service\AgentToolDefinitionSemantics();
+$configuredStatus = $semantics->findDefinition($configuredDefinitions,'workspace_execution__workspace_execution_status');
+check($configuredStatus !== null && $semantics->isExplicitReadOnlyDefinition($configuredStatus)
+	&& $semantics->isVolatileResultDefinition($configuredStatus)
+	&& !$semantics->isRepeatSafeDefinition($configuredStatus),'Configured status semantics');
+check($executionContracts->getProgramContract('workspace_execution__workspace_execution_status',[$configured]) !== null,
+	'Configured status program contract');
+$transport->enqueue('GET',$ep,200,$completed,timeout:5);
+$configuredOutput = \Base3\MissionBay\Test\Orchestrator\Fixture\ProgramToolLoopScenario::runToolProgram($configured,$ctx,
+	'let r = tools.workspace_execution__workspace_execution_status({execution_id:"'.$eid.'"}); return r.output.status;');
+check($configuredOutput['result'] === 'completed','Configured/prefixed execution tool through existing program loop');
+$configuredExecuteContract = $executionContracts->getProgramContract('workspace_execution__workspace_execute',[$configured]);
+check($configuredExecuteContract !== null && $configuredExecuteContract['input']['properties']['cwd'] === $cwdSchema,
+	'Configured program must retain the cwd schema');
+$invalidCwdProgram = \Base3\MissionBay\Test\Orchestrator\Fixture\ProgramToolLoopScenario::runToolProgram($configured,$ctx,
+	'return tools.workspace_execution__workspace_execute({command:["python3","-c","print(1)"],cwd:"/workspace"});');
+check($invalidCwdProgram['status'] === 'failed' || ((array)$invalidCwdProgram['result'])['status'] === 'failure',
+	'Program must reject invalid cwd without a concrete remote execution');
+check($transport->queue === [], 'Program invalid cwd must not call provider');
+$transport->enqueue('GET',$sp,200,$si);
+$transport->enqueue('POST',$wp.'/executions',202,$execution,[],[],null,['cwd'=>'/workspace/work']);
+$defaultCwdProgram = \Base3\MissionBay\Test\Orchestrator\Fixture\ProgramToolLoopScenario::runToolProgram($configured,$ctx,
+	'let r = tools.workspace_execution__workspace_execute({command:["python3","-c","print(1)"]}); return r.output.execution_id;');
+check($defaultCwdProgram['status'] === 'completed' && $defaultCwdProgram['result'] === $eid,'Program omission uses default cwd');
+$transport->enqueue('GET',$sp,200,$si);
+$transport->enqueue('POST',$wp.'/executions',202,$execution,[],[],null,['cwd'=>'/workspace/work/existing']);
+$explicitCwdProgram = \Base3\MissionBay\Test\Orchestrator\Fixture\ProgramToolLoopScenario::runToolProgram($configured,$ctx,
+	'let r = tools.workspace_execution__workspace_execute({command:["python3","-c","print(1)"],cwd:"/workspace/work/existing"}); return r.output.execution_id;');
+check($explicitCwdProgram['status'] === 'completed' && $explicitCwdProgram['result'] === $eid,'Program valid descendant cwd');
+// Run the actual model-facing polling recipe using the configured names seen
+// in production. Each concrete tool remains in the normal policy pipeline.
+$programDefinitions = new \Base3\MissionBay\Orchestrator\Program\ToolProgramDefinitionService();
+$contracts = $programDefinitions->getContracts($configuredDefinitions, [$configured]);
+$instruction = $programDefinitions->getInstruction($contracts, false, $configuredDefinitions);
+$advertised = $programDefinitions->getModelDefinitions($configuredDefinitions, $contracts);
+check(count($advertised) === 1 && $advertised[0]['function']['name'] === 'missionbay_execute_program',
+	'Typed configured workspace functions must be advertised only through the program');
+check(preg_match('/^Example .*?: (let r = .*?)$/m', $instruction, $recipe) === 1, 'Configured polling recipe missing');
+check(str_contains($recipe[1], 'tools["workspace_execution__workspace_execute"]')
+	&& str_contains($recipe[1], 'tools["workspace_execution__workspace_execution_status"]'), 'Recipe guessed a tool name');
+$transport->enqueue('GET',$sp,200,$si);
+$transport->enqueue('POST',$wp.'/executions',202,$execution,[],[],null,
+	['command'=>['python3','script.py'],'cwd'=>'/workspace/work','timeout_seconds'=>300]);
+$transport->enqueue('GET',$ep,200,$running,timeout:5);
+$transport->enqueue('GET',$ep,200,$completed,timeout:5);
+$transport->enqueue('GET',$ep.'/output?stream=stdout&offset=0&limit=4096',200,'42',
+	['x-next-offset'=>'2','x-stream-complete'=>'true','x-output-truncated'=>'false']);
+$recipeResult = \Base3\MissionBay\Test\Orchestrator\Fixture\ProgramToolLoopScenario::runToolProgram($configured,$ctx,$recipe[1]);
+check($recipeResult['status'] === 'completed' && $recipeResult['result']->execution_id === $eid
+	&& $recipeResult['result']->exit_code === 0 && $recipeResult['result']->output->data === '42'
+	&& $recipeResult['execution']['tool_calls'] === 3 && $transport->queue === [],
+	'One program must transfer the exact execution ID, wait and read its compact output');
+// Run a bounded window that expires, then continue the same execution in a
+// second window and start a dependent execution from its actual output.
+$eid2 = '77777777-7777-4777-8777-777777777777';
+$ep2 = $wp . '/executions/' . $eid2;
+$execution2 = array_replace($execution,['execution_id'=>$eid2]);
+$completed2 = array_replace($completed,['execution_id'=>$eid2]);
+$transport->enqueue('GET',$sp,200,$si);
+$transport->enqueue('POST',$wp.'/executions',202,$execution,[],[],null,
+	['command'=>['python3','-c','print(42)'],'timeout_seconds'=>60]);
+$transport->enqueue('GET',$ep,200,$running,timeout:1);
+$transport->enqueue('GET',$ep,200,$running,timeout:1);
+$transport->enqueue('GET',$ep,200,$completed,timeout:1);
+$transport->enqueue('GET',$ep.'/output?stream=stdout&offset=0&limit=16384',200,'42',
+	['x-next-offset'=>'2','x-stream-complete'=>'true','x-output-truncated'=>'false']);
+$transport->enqueue('GET',$sp,200,$si);
+$transport->enqueue('POST',$wp.'/executions',202,$execution2,[],[],null,
+	['command'=>['python3','-c','print(42)'],'timeout_seconds'=>60]);
+$transport->enqueue('GET',$ep2,200,$completed2,timeout:5);
+$multiStageOutput = \Base3\MissionBay\Test\Orchestrator\Fixture\ProgramToolLoopScenario::runToolProgram($execute,$ctx,
+	'let a = tools.workspace_execute({command:["python3","-c","print(42)"],timeout_seconds:60}); '
+	. 'let s = tools.workspace_execution_status({execution_id:a.output.execution_id,wait_seconds:1}); '
+	. 'if (s.output.status === "running") { s = tools.workspace_execution_status({execution_id:a.output.execution_id,wait_seconds:1}); } '
+	. 'if (s.output.status !== "completed" || s.output.exit_code !== 0 || !s.output.output_complete) { return "incomplete"; } '
+	. 'let out = tools.workspace_execution_output({execution_id:a.output.execution_id,stream:"stdout"}); '
+	. 'if (!out.output.complete || out.output.truncated) { return "incomplete output"; } '
+	. 'let b = tools.workspace_execute({command:["python3","-c","print("+out.output.data+")"],timeout_seconds:60}); '
+	. 'let t = tools.workspace_execution_status({execution_id:b.output.execution_id}); return {status:t.output.status,id:t.output.execution_id};');
+$multiStageResult = (array)$multiStageOutput['result'];
+check($multiStageResult['status'] === 'completed' && $multiStageResult['id'] === $eid2,
+	'Dependent execution must use the first completed result and the second process identity');
+$transport->enqueue('GET',$ep.'/output?stream=stdout&offset=0&limit=2',200,'ab',
+	['x-next-offset'=>'2','x-stream-complete'=>'false','x-output-truncated'=>'false']);
+$chunk = $execute->callTool('workspace_execution_output',['execution_id'=>$eid,'stream'=>'stdout','limit'=>2],$ctx);
+check($chunk['data'] === 'ab' && $chunk['next_offset'] === 2 && !$chunk['complete'],'Incomplete output remains incomplete');
+$transport->enqueue('GET',$ep.'/output?stream=stdout&offset=2&limit=2',200,'c',
+	['x-next-offset'=>'3','x-stream-complete'=>'true','x-output-truncated'=>'true']);
+$chunk = $execute->callTool('workspace_execution_output',['execution_id'=>$eid,'stream'=>'stdout','offset'=>2,'limit'=>2],$ctx);
+check($chunk['data'] === 'c' && $chunk['complete'] && $chunk['truncated'],'Truncated output is not presented as complete evidence');
+$transport->enqueue('POST',$ep.'/input?sequence=0',200,
+	['execution_id'=>$eid,'sequence'=>0,'accepted_bytes'=>3,'next_sequence'=>1,'stdin_open'=>true],[],[],'abc');
+$inputReceipt = $execute->callTool('workspace_execution_input',['execution_id'=>$eid,'sequence'=>0,'content'=>'abc'],$ctx);
+check($executionContracts->validateOutput(new \Base3\AssistantFoundation\Dto\AiToolCall('input','workspace_execution_input',[]),$inputReceipt,[$execute])->isValidated(),'Input receipt contract');
+$transport->enqueue('POST',$ep.'/input/close',204,'');
+$closed = $execute->callTool('workspace_execution_close_input',['execution_id'=>$eid],$ctx);
+check($closed === ['closed'=>true] && $executionContracts->validateOutput(new \Base3\AssistantFoundation\Dto\AiToolCall('close','workspace_execution_close_input',[]),$closed,[$execute])->isValidated(),'Close input contract');
 $transport->enqueue('GET',$wp.'/executions/'.$eid.'/output?stream=stdout&offset=0&limit=16384',200,'ok',['x-next-offset'=>'2','x-stream-complete'=>'true','x-output-truncated'=>'false']);
 check($execute->callTool('workspace_execution_output',['execution_id'=>$eid,'stream'=>'stdout'],$ctx)['data'] === 'ok','Output');
 $transport->enqueue('DELETE',$wp.'/executions/'.$eid,202,array_replace($execution,['status'=>'cancelling']));
@@ -469,7 +736,7 @@ $host = new \Base3\Chatbot\Service\ChatbotConversationService($conversations,$te
 $chatbot = new \Base3\Chatbot\Service\ChatbotService(
 	$request,$chatbotSettings,$executionRuntime,$factory,
 	new \Base3\Chatbot\Service\ChatbotTurnResponder(new SingleLang($config),
-		new \Base3\Chatbot\Service\ChatbotTurnCancellationService($state),$logger),
+		new \Base3\Chatbot\Service\ChatbotTurnCancellationService($state),$logger,$container->get(\Base3\CoreFoundation\Session\Api\ISession::class)),
 	$channelResolver,new \Base3\Chatbot\Service\ChatbotExtensionService(
 		new \Base3\Chatbot\Service\ChatbotExtensionRegistry($classMap),$store),$opening
 );
@@ -748,4 +1015,15 @@ check(count($state->listKeys('missionbay.workspace.')) === 1, 'Only job allocati
 $store->set('connection','sandbox-connection',array_replace($connection,['enabled'=>false]));
 denied(fn()=>$files->callTool('workspace_list',['path'=>''],$ctx),'disabled');
 check($transport->queue === [], 'Missing expected HTTP call');
+// Reload the actual generated constructor cache, rather than the recipes in
+// the class map that generated it. Object-valued constructor defaults used to
+// produce an uncallable __set_state() expression on the next request.
+$cacheFile = DIR_TMP . 'ctorcache.php';
+check(is_file($cacheFile), 'Constructor cache was not generated');
+$constructorCache = require $cacheFile;
+check(isset($constructorCache['recipes'][AgentLoopProgressStage::class]), 'Progress stage recipe missing');
+$warmClassMap = new PluginClassMap($container);
+check($warmClassMap->instantiate(AgentLoopProgressStage::class) instanceof AgentLoopProgressStage, 'Progress stage cannot load from generated cache');
+check(isset($constructorCache['recipes'][AgentContextCompactionStage::class]), 'Compaction stage recipe missing');
+check($warmClassMap->instantiate(AgentContextCompactionStage::class) instanceof AgentContextCompactionStage, 'Compaction stage cannot load from generated cache');
 echo "Workspace provider smoke PASS\n";

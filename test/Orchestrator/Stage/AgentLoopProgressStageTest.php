@@ -129,6 +129,16 @@ final class AgentLoopProgressStageTest extends TestCase {
 		}
 	}
 
+	public function testLiveReadDoesNotTerminateEvenWhenResultUnchanged(): void {
+		$patch = (new AgentLoopProgressStage())->process($this->context([
+			Keys::ITERATION => 2,
+			Keys::TOOL_DEFINITIONS => [['function' => ['name' => 'read'], 'readOnlyHint' => true, 'volatileResult' => true]],
+			Keys::OBSERVATIONS => [$this->success('1', 1, [], 'running'), $this->success('2', 2, [], 'running')]
+		]))->getPatch();
+		$this->assertFalse($patch[Keys::LOOP_PROGRESS_TERMINATED]);
+		$this->assertSame(AgentProgressAssessment::VERDICT_UNKNOWN, $patch[Keys::PROGRESS_ASSESSMENTS][0]->getVerdict());
+	}
+
 	public function testNoCurrentObservationsCannotBeMarkedProgressOrStalled(): void {
 		$patch = (new AgentLoopProgressStage())->process($this->context([
 			Keys::ITERATION => 3,

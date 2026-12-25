@@ -32,7 +32,7 @@ use PHPUnit\Framework\TestCase;
 final class ModelDecisionQueueChatModel implements IAiChatModel {
 
 	/**
-	 * @var array<int,AiChatResult>
+	 * @var array<int,AiChatResult|\Throwable>
 	 */
 	private array $results;
 	/**
@@ -51,7 +51,7 @@ final class ModelDecisionQueueChatModel implements IAiChatModel {
 	private array $streamMetadataEvents;
 
 	/**
-	 * @param array<int,AiChatResult> $results
+	 * @param array<int,AiChatResult|\Throwable> $results
 	 * @param array<int,array<int,string>> $streamChunks
 	 * @param array<int,array<int,array<string,mixed>>> $streamMetadataEvents
 	 */
@@ -123,6 +123,7 @@ final class ModelDecisionQueueChatModel implements IAiChatModel {
 
 	private function nextResult(): AiChatResult {
 		$result = array_shift($this->results);
+		if ($result instanceof \Throwable) { throw $result; }
 		if (!$result instanceof AiChatResult) {
 			throw new \RuntimeException('No queued model decision result available.');
 		}

@@ -230,6 +230,9 @@ interface IWorkspaceService extends IBase {
 
 	/**
 	 * @param array $request ExecutionCreate including current catalog release.
+	 * Optional cwd defaults to /workspace/work; the supplied provider implementation
+	 * accepts /workspace/input, /workspace/work, /workspace/output and their existing
+	 * descendants, with authoritative path and directory validation on the provider.
 	 * @param WorkspaceReference $workspace A trusted host-owned reference to exactly one sandbox and workspace.
 	 * @param string $idempotencyKey UUID for this logical operation, reused only with identical input.
 	 * @return array Queued ExecutionInfo.
@@ -250,13 +253,16 @@ interface IWorkspaceService extends IBase {
 	public function listExecutions(WorkspaceReference $workspace, ?string $cursor = null, int $limit = 50, ?string $status = null): array;
 
 	/**
+	 * Read current execution metadata without changing or restarting the process.
+	 *
 	 * @param WorkspaceReference $workspace A trusted host-owned reference to exactly one sandbox and workspace.
 	 * @param string $id Exact provider resource identifier for the named operation, never an authorization.
+	 * @param int|null $timeoutMilliseconds Optional positive HTTP request timeout cap in milliseconds, not the execution timeout; never increases the configured limits.
 	 * @return array ExecutionInfo, including terminal failure state as metadata.
 	 * @throws \Base3\MissionBay\Exception\WorkspaceApiException Provider, authorization, protocol or transport rejection; no implicit retry.
 	 * @throws \InvalidArgumentException Malformed local input or mismatched reference.
 	 */
-	public function getExecution(WorkspaceReference $workspace, string $id): array;
+	public function getExecution(WorkspaceReference $workspace, string $id, ?int $timeoutMilliseconds = null): array;
 
 	/**
 	 * @param WorkspaceReference $workspace A trusted host-owned reference to exactly one sandbox and workspace.

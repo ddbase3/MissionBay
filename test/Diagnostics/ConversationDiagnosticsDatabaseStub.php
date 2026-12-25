@@ -39,6 +39,8 @@ final class ConversationDiagnosticsDatabaseStub implements IDatabase {
 	 */
 	public array $chatObjects = [];
 	private array $result = [];
+	public function withConnectionScope(callable $work): mixed { return $work(); }
+
 
 	public function connect(): void {}
 	public function connected(): bool { return true; }

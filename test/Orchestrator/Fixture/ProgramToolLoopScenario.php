@@ -89,11 +89,15 @@ final class ProgramToolLoopScenario {
 		$orchestrator = new AgentToolOrchestrator(null, null, [new AgentModelDecisionStage(), new AgentActionPolicyStage(new StaticAgentActionPolicyResolver($policies), $fingerprint, $review, new AgentToolContractValidationService(), new AgentCapabilitySelectionGuardService(), policyIds: $ids), new AgentToolExecutionStage($events, $review), new AgentToolObservationStage()], $resume);
 		return [$tool, $orchestrator, $resume, $events];
 	}
-	private static function runTurn($orchestrator, $tool, $model, $prepared = null, ?AgentBudget $budget = null, ?AgentCapabilitySelectionConfig $selection = null, string $profileId = 'program-tool-loop', ?AgentContext $context = null) {
-		$defs = $tool->getToolDefinitions();
+	private static function runTurn($orchestrator, $tool, $model, $prepared = null, ?AgentBudget $budget = null, ?AgentCapabilitySelectionConfig $selection = null, string $profileId = 'program-tool-loop', ?AgentContext $context = null, ?callable $eventCallback = null) {
+		$tools = is_array($tool) ? $tool : [$tool];
+		$defs = [];
+		foreach ($tools as $resource) {
+			$defs = array_merge($defs, $resource->getToolDefinitions());
+		}
 		$context ??= new AgentContext();
 		$context->setVar(\Base3\MissionBay\Orchestrator\Stage\AgentToolLoopContextKeys::ORCHESTRATOR_PROFILE, $profileId);
-		return $orchestrator->run($model, [['role' => 'user', 'content' => 'Read and update all records.']], $defs, [$tool], $context, maxLoops: 32, budget: $budget, resume: $prepared, capabilityCatalog: (new AgentCapabilityCatalogBuilder())->build([$tool], $defs), capabilitySelectionConfig: $selection ?? new AgentCapabilitySelectionConfig(), modelDecisionConfig: AgentModelDecisionConfig::nativeCapability(true));
+		return $orchestrator->run($model, [['role' => 'user', 'content' => 'Read and update all records.']], $defs, $tools, $context, maxLoops: 32, eventCallback: $eventCallback, budget: $budget, resume: $prepared, capabilityCatalog: (new AgentCapabilityCatalogBuilder())->build($tools, $defs), capabilitySelectionConfig: $selection ?? new AgentCapabilitySelectionConfig(), modelDecisionConfig: AgentModelDecisionConfig::nativeCapability(true));
 	}
 	private static function startModel(string $source, bool $terminal = true): AgentSelectedNativeQueueModel {
 		$results = [self::response('program-1', ToolProgramDefinitionService::TOOL_NAME, ['program' => $source])];
@@ -267,7 +271,7 @@ final class ProgramToolLoopScenario {
 	}
 
 	private static function runFinalResponseEvidence(): void {
-		// Real ordinary calls in the program-enabled profile, before and after HITL.
+		// Existing ordinary call history remains supported in the program-enabled profile, before and after HITL.
 		// The guard sees both queries in execution order, not only the write ledger.
 		foreach ([AgentInteractionResponse::DECISION_APPROVE, AgentInteractionResponse::DECISION_DENY] as $decision) {
 			$approved = $decision === AgentInteractionResponse::DECISION_APPROVE;
@@ -358,9 +362,10 @@ final class ProgramToolLoopScenario {
 	}
 
 	/**
-	 * Run an actual tool through the existing program orchestration fixture.
+	 * Run actual tools through the existing program orchestration fixture.
+	 * @param \Base3\MissionBay\Api\IAgentTool|array<int,\Base3\MissionBay\Api\IAgentTool> $tool
 	 */
-	public static function runToolProgram(\Base3\MissionBay\Api\IAgentTool $tool, AgentContext $context, string $source): array {
+	public static function runToolProgram(\Base3\MissionBay\Api\IAgentTool|array $tool, AgentContext $context, string $source): array {
 		[, $orchestrator] = self::harness(false);
 		$run = self::runTurn($orchestrator, $tool, self::startModel($source),
 			selection: new AgentCapabilitySelectionConfig(maxTools: 64, selectAllThreshold: 64),
@@ -369,7 +374,42 @@ final class ProgramToolLoopScenario {
 		return self::result($run);
 	}
 
+	private static function runLiveObservationRegression(): void {
+		foreach ([false, true] as $program) {
+			$tool = new class implements \Base3\MissionBay\Api\IAgentTool, \Base3\CoreFoundation\Api\IOutputSchemaProvider {
+				public int $polls = 0;
+				public static function getName(): string { return 'liveobservationfixture'; }
+				public function getToolDefinitions(): array {
+					return [['type' => 'function', 'readOnlyHint' => true, 'volatileResult' => true,
+						'function' => ['name' => 'poll_job', 'description' => 'Read current job status.',
+							'parameters' => ['type' => 'object', 'properties' => [], 'additionalProperties' => false]]]];
+				}
+				public function getOutputSchemas(): array {
+					return ['poll_job' => ['type' => 'object', 'properties' => ['status' => ['type' => 'string']], 'required' => ['status']]];
+				}
+				public function callTool(string $name, array $arguments, \Base3\AssistantFoundation\Api\IAgentContext $context): mixed {
+					return ['status' => ++$this->polls < 3 ? 'running' : 'completed'];
+				}
+			};
+			[, $orchestrator] = self::harness(false);
+			$calls = [];
+			for ($i = 1; $i <= 3; $i++) {
+				$calls[] = $program
+					? self::response('poll-' . $i, ToolProgramDefinitionService::TOOL_NAME, ['program' => 'return tools.poll_job({}).output.status;'])
+					: self::response('poll-' . $i, 'poll_job', []);
+			}
+			$calls[] = self::terminal();
+			$run = self::runTurn($orchestrator, $tool, new AgentSelectedNativeQueueModel($calls));
+			self::check($run->isCompleted() && $tool->polls === 3 && $run->getIterations() === 4,
+				'An unchanged live status stopped the ' . ($program ? 'program' : 'native') . ' loop.');
+			foreach ($run->getProgressAssessments() as $assessment) {
+				self::check(!$assessment->isStalled(), 'A live observation was misclassified as a stall.');
+			}
+		}
+	}
+
 	public static function run(): void {
+		self::runLiveObservationRegression();
 		self::runFinalResponseEvidence();
 		self::runLanguage();
 		[$tool, $orchestrator, $resume, $events] = self::harness(false);
@@ -387,6 +427,24 @@ final class ProgramToolLoopScenario {
 		$started = array_values(array_filter($events->getFiredEvents(), static fn($e): bool => $e instanceof MissionBayToolStartedEvent));
 		$finished = array_values(array_filter($events->getFiredEvents(), static fn($e): bool => $e instanceof MissionBayToolFinishedEvent));
 		self::check(count($started) === 1 && $started[0]->getArguments()['program'] === $source && count($finished) === 1 && $finished[0]->getResult()['result'] === 85, 'Program log does not contain source and result.');
+		[$tool, $orchestrator] = self::harness(false);
+		$progressEvents = [];
+		$description = '2 records identified; calculating total.';
+		$model = new AgentSelectedNativeQueueModel([self::response('program-1', ToolProgramDefinitionService::TOOL_NAME,
+			['description' => $description, 'program' => $source]), self::terminal()]);
+		$run = self::runTurn($orchestrator, $tool, $model, eventCallback: static function(string $event, array $payload) use (&$progressEvents): void {
+			if (($payload['tool'] ?? '') === ToolProgramDefinitionService::TOOL_NAME) { $progressEvents[] = [$event, $payload]; }
+		});
+		self::check($run->isCompleted() && self::result($run)['result'] === 85 && count($progressEvents) === 2
+			&& $progressEvents[0][0] === 'tool.started' && $progressEvents[1][0] === 'tool.finished'
+			&& $progressEvents[0][1]['description'] === $description
+			&& $progressEvents[0][1]['call_id'] === $progressEvents[1][1]['call_id']
+			&& !isset($progressEvents[0][1]['args'], $progressEvents[1][1]['args']), 'Program activity must use the existing correlated UI events without raw source.');
+		[$tool, $orchestrator] = self::harness(false);
+		$model = new AgentSelectedNativeQueueModel([self::response('program-1', ToolProgramDefinitionService::TOOL_NAME,
+			['program' => $source, 'description' => str_repeat('x', 241)]), self::terminal()]);
+		$run = self::runTurn($orchestrator, $tool, $model);
+		self::check(self::result($run)['status'] === 'failed' && $tool->reads === 0, 'Invalid progress label must not execute a program.');
 		[$tool, $orchestrator] = self::harness(false);
 		$run = self::runTurn($orchestrator, $tool, self::startModel('let r = tools.read_records({}); if (false) { tools.unknown({}); } return r;'));
 		self::check(self::result($run)['status'] === 'failed' && $tool->reads === 0, 'Whole-program preflight did not reject unknown call.');
@@ -420,12 +478,19 @@ final class ProgramToolLoopScenario {
 		$recordBuilder = $listenerClass->getMethod('buildToolRecord');
 		$record = $recordBuilder->invoke($listener, $finished[0], 'finished', '2026-11-25 12:00:00', []);
 		self::check(json_decode($record['arguments_json'], true)['program'] === $source && json_decode($record['result_json'], true)['result'] === 85, 'Tool log record omitted source or result.');
-		// Four functions fit directly without a selection model iteration.
+		// Four functions fit directly without a selection model iteration; only the two untyped tools and the program are advertised.
 		[$tool, $orchestrator] = self::harness(false, 2);
 		$model = self::startModel($source);
 		$run = self::runTurn($orchestrator, $tool, $model, selection: new AgentCapabilitySelectionConfig(maxTools: 64, selectAllThreshold: 0));
-		self::check($run->isCompleted() && self::result($run)['result'] === 85 && count($model->getToolSets()[0]) === 5 && count($model->getToolSets()) === 2, 'Small catalog must execute immediately.');
+		self::check($run->isCompleted() && self::result($run)['result'] === 85 && count($model->getToolSets()[0]) === 3 && count($model->getToolSets()) === 2, 'Small catalog must execute immediately.');
 		self::check(!str_contains(json_encode($model->getMessageSets()[0], JSON_THROW_ON_ERROR), 'catalog.search('), 'Unnecessary exploration instruction for small catalog.');
+		$names = array_map(static fn(array $definition): string => $definition['function']['name'], $model->getToolSets()[0]);
+		self::check(!in_array('read_records', $names, true) && !in_array('update_record', $names, true)
+			&& in_array('archive_entry_0', $names, true) && in_array(ToolProgramDefinitionService::TOOL_NAME, $names, true),
+			'Typed contracts must be advertised once, with untyped native functions retained.');
+		$instruction = json_encode($model->getMessageSets()[0], JSON_THROW_ON_ERROR);
+		self::check(str_contains($instruction, 'Available program contracts') && str_contains($instruction, 'read_records')
+			&& str_contains($instruction, 'items') && str_contains($instruction, 'Read records.'), 'Model lost the typed input/output or description contract.');
 		// Many functions in ONE source: search, select only one, execute in the ordinary program pipeline.
 		[$tool, $orchestrator] = self::harness(false, 2498);
 		$search = 'let matches = catalog.search({query:"read records",limit:1}); let names = []; for (let row of matches.output) { names.push(row.name); } return catalog.select({names:names});';
@@ -437,7 +502,7 @@ final class ProgramToolLoopScenario {
 		$config = new AgentCapabilitySelectionConfig(maxTools: 64, selectAllThreshold: 0, sticky: false);
 		$run = self::runTurn($orchestrator, $tool, $model, selection: $config);
 		$sets = $model->getToolSets();
-		self::check($run->isCompleted() && self::result($run)['result'] === 2 && $tool->reads === 1 && $tool->decoyReads === 0 && count($sets) === 3 && count($sets[0]) === 1 && count($sets[1]) === 2, 'Single-source 2500 function catalog failed. ' . $run->getFailureCode() . ' ' . $run->getFailureMessage());
+		self::check($run->isCompleted() && self::result($run)['result'] === 2 && $tool->reads === 1 && $tool->decoyReads === 0 && count($sets) === 3 && count($sets[0]) === 1 && count($sets[1]) === 1, 'Single-source 2500 function catalog failed. ' . $run->getFailureCode() . ' ' . $run->getFailureMessage());
 		$initial = json_encode([$sets[0], $model->getMessageSets()[0]], JSON_THROW_ON_ERROR);
 		self::check(strlen($initial) < 10000 && !str_contains($initial, 'archive_entry_2497') && !str_contains($initial, 'BASE3-CAPABILITY-SOURCE-CATALOG'), 'Large catalog leaked into initial model context: ' . strlen($initial));
 		self::check($tool->definitionReads < 30, 'Contract resolution repeatedly enumerates the entire source.');
@@ -458,7 +523,7 @@ final class ProgramToolLoopScenario {
 		$searchResult = $byId['search-envelope']['result'];
 		self::check($run->isCompleted() && self::result($run)['result'] === 2 && $tool->reads === 1 && $tool->mutation->getCallCount() === 0, 'Uniform catalog and domain result handling failed.');
 		self::check(array_keys(get_object_vars($searchResult)) === ['call_id','tool','arguments','status','output','error_code','error_message','metadata'] && $searchResult->tool === 'catalog.search' && $searchResult->status === 'success' && $searchResult->output[0]->name === 'read_records' && $searchResult->arguments->query === 'read_records' && $searchResult->metadata instanceof \stdClass, 'Search envelope differs from ordinary result contract.');
-		self::check($byId['search-envelope']['execution']['tool_calls'] === 0 && $byId['select-envelope']['execution']['tool_calls'] === 0 && $byId['search-envelope']['execution']['catalog_operations'] === 1 && $byId['select-envelope']['selected_tool_names'] === ['read_records','update_record'] && count($model->getToolSets()[1]) === 1 && count($model->getToolSets()[2]) === 3, 'Catalog operation was counted as a domain call or selection changed too early.');
+		self::check($byId['search-envelope']['execution']['tool_calls'] === 0 && $byId['select-envelope']['execution']['tool_calls'] === 0 && $byId['search-envelope']['execution']['catalog_operations'] === 1 && $byId['select-envelope']['selected_tool_names'] === ['read_records','update_record'] && count($model->getToolSets()[1]) === 1 && count($model->getToolSets()[2]) === 1, 'Catalog operation was counted as a domain call or selection changed too early.');
 		$catalogEvents = array_filter($events->getFiredEvents(), static fn($event): bool => ($event instanceof MissionBayToolStartedEvent || $event instanceof MissionBayToolFinishedEvent || $event instanceof MissionBayToolFailedEvent) && in_array($event->getToolName(), ['catalog.search','catalog.select'], true));
 		self::check($catalogEvents === [], 'Internal catalog operation was logged as a concrete tool.');
 		// A property error after select must still discard the provisional selection.
@@ -495,7 +560,7 @@ final class ProgramToolLoopScenario {
 		]);
 		$run = $orchestrator->run($model, [['role' => 'user', 'content' => 'Count records.']], $definitions, $tools, new AgentContext(), maxLoops: 32, capabilityCatalog: (new AgentCapabilityCatalogBuilder())->build($tools, $definitions), capabilitySelectionConfig: $config, modelDecisionConfig: AgentModelDecisionConfig::nativeCapability(true));
 		$sets = $model->getToolSets();
-		self::check($run->isCompleted() && self::result($run)['result'] === 2 && count($sets[0]) === 1 && count($sets[1]) === 2 && count($sets[3]) === 2 && !str_contains(json_encode($sets[3], JSON_THROW_ON_ERROR), 'func_99_9'), 'Large multi-source catalog selection or reselection failed. ' . $run->getFailureCode() . ' ' . $run->getFailureMessage());
+		self::check($run->isCompleted() && self::result($run)['result'] === 2 && count($sets[0]) === 1 && count($sets[1]) === 2 && count($sets[3]) === 1 && !str_contains(json_encode($sets[3], JSON_THROW_ON_ERROR), 'func_99_9'), 'Large multi-source catalog selection or reselection failed. ' . $run->getFailureCode() . ' ' . $run->getFailureMessage());
 		// No search leaks or calls to excluded functions, no selection on failure,
 		// and no effects from mixed exploration/domain programs even in dead branches.
 		foreach ([
@@ -517,7 +582,7 @@ final class ProgramToolLoopScenario {
 		[$tool, $orchestrator] = self::harness(false, 20);
 		$model = new AgentSelectedNativeQueueModel([self::response('explore-1', ToolProgramDefinitionService::TOOL_NAME, ['program' => 'return catalog.select({names:["archive_entry_19"]});']), self::terminal()]);
 		$run = self::runTurn($orchestrator, $tool, $model, selection: new AgentCapabilitySelectionConfig(maxTools:2, alwaysAvailable:['read_records']));
-		self::check($run->isCompleted() && count($model->getToolSets()[0]) === 2 && count($model->getToolSets()[1]) === 3, 'Mandatory function was not retained in new working set.');
+		self::check($run->isCompleted() && count($model->getToolSets()[0]) === 1 && count($model->getToolSets()[1]) === 2, 'Mandatory function was not retained in new working set.');
 		// The function selection is retained by the original suspension. Hard filters
 		// and the concrete mutation's authorization are checked again before resume.
 		foreach ([false, true] as $withdraw) {

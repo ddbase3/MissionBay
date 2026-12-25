@@ -141,6 +141,57 @@ final class OpenAiCompatibleTransportBoundaryTest extends TestCase {
 		$transport->request('/v1/chat/completions', ['invalid' => NAN]);
 	}
 
+	/**
+	 * Real HTTP stream boundary on loopback; no external provider or credentials.
+	 */
+	public function testHttpErrorBodyDoesNotReachSuccessfulStreamCallback(): void {
+		if (!extension_loaded('curl') || !function_exists('proc_open')) {
+			$this->markTestSkipped('Local HTTP transport test requires cURL and proc_open.');
+		}
+		$serverCode = <<<'PHP'
+$server = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
+if (!$server) { exit(2); }
+echo stream_socket_get_name($server, false) . PHP_EOL;
+fflush(STDOUT);
+foreach ([429, 200] as $status) {
+	$client = stream_socket_accept($server, 5);
+	if (!$client) { exit(3); }
+	stream_set_timeout($client, 5);
+	while (($line = fgets($client)) !== false && trim($line) !== '') {}
+	$body = $status === 429 ? '{"error":{"code":"rate_limit_exceeded","message":"Please try again in 1ms."}}' : "data: [DONE]\n\n";
+	fwrite($client, "HTTP/1.1 $status Test\r\nConnection: close\r\nContent-Length: " . strlen($body) . "\r\n\r\n" . $body);
+	fclose($client);
+}
+fclose($server);
+PHP;
+		$process = proc_open([PHP_BINARY, '-n', '-r', $serverCode], [0 => ['pipe','r'], 1 => ['pipe','w'], 2 => ['pipe','w']], $pipes);
+		if (!is_resource($process)) { $this->markTestSkipped('Local HTTP test process unavailable.'); }
+		try {
+			fclose($pipes[0]);
+			stream_set_timeout($pipes[1], 5);
+			$address = trim((string)fgets($pipes[1]));
+			$this->assertMatchesRegularExpression('/^127\.0\.0\.1:[0-9]+$/', $address);
+			$transport = $this->transport(['endpoint' => 'http://' . $address, 'auth_type' => 'none']);
+			$chunks = [];
+			$callback = static function(string $chunk) use (&$chunks): void { $chunks[] = $chunk; };
+			try {
+				$transport->stream('/responses', [], $callback, ['method' => 'GET']);
+				$this->fail('Expected HTTP 429.');
+			} catch (\Base3\AssistantFoundation\Exception\AiProviderRequestException $e) {
+				$this->assertSame(429, $e->getStatusCode());
+				$this->assertSame('rate_limit_exceeded', json_decode($e->getResponseBody(), true)['error']['code']);
+			}
+			$this->assertSame([], $chunks);
+			$transport->stream('/responses', [], $callback, ['method' => 'GET']);
+			$this->assertSame("data: [DONE]\n\n", implode('', $chunks));
+		} finally {
+			fclose($pipes[1]);
+			fclose($pipes[2]);
+			proc_terminate($process);
+			proc_close($process);
+		}
+	}
+
 	public function testStreamingRejectsNonJsonSerializablePayloadWithoutNetwork(): void {
 		$transport = $this->transport(['endpoint' => 'https://api.example.test', 'auth_type' => 'none']);
 		$this->expectException(\RuntimeException::class);

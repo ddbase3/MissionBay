@@ -287,6 +287,40 @@ final class OpenAiResponsesChatModelTest extends TestCase {
 		$model->complete([['role' => 'user', 'content' => 'Hello']]);
 	}
 
+	public function testStreamOutputBudgetIsForwardedAndIncompleteFunctionCallIsRejected(): void {
+		$provider = $this->createMock(IAiProvider::class);
+		$provider->expects($this->once())->method('stream')
+			->willReturnCallback(function(string $path, array $payload, callable $onChunk): void {
+				$this->assertSame('/v1/responses', $path);
+				$this->assertSame(32768, $payload['max_output_tokens']);
+				$this->assertSame(['effort' => 'medium'], $payload['reasoning']);
+				$onChunk('data: ' . json_encode([
+					'type' => 'response.incomplete',
+					'response' => [
+						'status' => 'incomplete',
+						'incomplete_details' => ['reason' => 'max_output_tokens'],
+						'output' => [['type' => 'function_call', 'call_id' => 'call-incomplete',
+							'name' => 'lookup', 'arguments' => '{"id":']]
+					]
+				], JSON_THROW_ON_ERROR) . "\n\n");
+			});
+		$model = $this->makeModel($provider);
+		$model->setOptions(['model' => 'gpt-6-luna', 'apikey' => 'test',
+			'max_tokens' => 32768, 'reasoning_effort' => 'medium']);
+		$toolCalls = [];
+		$this->expectException(\RuntimeException::class);
+		$this->expectExceptionMessage('max_output_tokens');
+		try {
+			$model->streamResult([['role' => 'user', 'content' => 'Check']], [],
+				static function(string $chunk): void {},
+				static function(array $meta) use (&$toolCalls): void {
+					if (($meta['event'] ?? '') === 'toolcall') $toolCalls[] = $meta;
+				});
+		} finally {
+			$this->assertSame([], $toolCalls);
+		}
+	}
+
 	public function testFailsOnMismatchedPreservedFunctionCalls(): void {
 		$provider = $this->createMock(IAiProvider::class);
 		$provider->expects($this->never())->method('request');
