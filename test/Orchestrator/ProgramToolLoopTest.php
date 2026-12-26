@@ -23,6 +23,11 @@ use PHPUnit\Framework\TestCase;
 
 final class ProgramToolLoopTest extends TestCase {
 
+	public function testLongQuotedProgramStrings(): void {
+		ProgramToolLoopScenario::runLongStringRegression();
+		$this->addToAssertionCount(1);
+	}
+
 	public function testProgramLoopAndApprovalContinuations(): void {
 		ProgramToolLoopScenario::run();
 		$this->addToAssertionCount(1);

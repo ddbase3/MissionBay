@@ -827,7 +827,7 @@ See PRIVACY.md and the server operations and acceptance documentation.
 
 ### Efficient long-running tool decisions
 
-Program-enabled decisions batch dependent calls without additional model round trips, including workspace start, bounded polling and output reads. The existing activity channel carries model-provided phase descriptions and verified counts. Native streaming decisions pause and retry explicit temporary HTTP 429 rate-limit rejections before any stream output, within fixed retry and elapsed-time bounds. No quota, execution limit or authorization is relaxed. See [Programmable tool execution](docs/agent-tool-programs.md).
+Program-enabled decisions batch dependent calls without additional model round trips, including workspace start, bounded polling and output reads. The existing activity channel carries model-provided phase descriptions and verified counts. Native streaming decisions pause and retry explicit temporary HTTP 429 rate-limit rejections before any stream output, within fixed retry and elapsed-time bounds. No quota, execution limit or authorization is relaxed. The shared program tokenizer recognizes long single- and double-quoted literals, including embedded scripts, within the existing 64 KiB source limit and distinguishes PCRE engine errors from unsupported syntax. See [Programmable tool execution](docs/agent-tool-programs.md).
 
 ## Session access in long-running turns
 

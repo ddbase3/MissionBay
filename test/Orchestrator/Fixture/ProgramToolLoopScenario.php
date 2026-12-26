@@ -109,6 +109,85 @@ final class ProgramToolLoopScenario {
 		foreach ($run->getToolResults() as $result) { if ($result->getCallId() === 'program-1') { return $result->getOutput(); } }
 		throw new \RuntimeException('Missing parent program result: ' . $run->getFailureCode() . ' ' . $run->getFailureMessage());
 	}
+	/**
+	 * Exercise the parser and VM without host services or concrete tool calls.
+	 * Run with pcre.jit both enabled and disabled.
+	 */
+	public static function runLongStringRegression(): void {
+		$parser = new ToolProgramParser();
+		$vm = new ToolProgramInterpreter();
+		$executeLiteral = static function(string $source, string $expected) use ($parser, $vm): void {
+			$result = $vm->advance($parser->parse($source), new ToolProgramState(), 'long-literal', static fn(): bool => false);
+			self::check($result['result'] === $expected, 'Long string literal changed during parsing or execution.');
+		};
+
+		// Reproduce the reported 12,000-byte failure and exercise both quote styles.
+		foreach ([1000, 4000, 8000, 12000, 32000, 60000] as $bytes) {
+			$value = str_repeat('a', $bytes);
+			foreach (['"', "'"] as $quote) {
+				$executeLiteral('let x = ' . $quote . $value . $quote . '; return x;', $value);
+			}
+		}
+
+		// A realistic script contains UTF-8, quotes, backslashes and control escapes.
+		$script = str_repeat("print(\"Größe\") # 'quote' \\path\n\t", 420);
+		foreach ([0, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES] as $flags) {
+			$double = json_encode($script, $flags | JSON_THROW_ON_ERROR);
+			$single = "'" . str_replace("'", "\\'", substr($double, 1, -1)) . "'";
+			$executeLiteral('return ' . $double . ';', $script);
+			$executeLiteral('return ' . $single . ';', $script);
+			$executeLiteral('return `value:${' . $double . '}`;', 'value:' . $script);
+		}
+		$executeLiteral('return "' . str_repeat('\\n', 30000) . '";', str_repeat("\n", 30000));
+		$executeLiteral("return '" . str_repeat('\\n', 30000) . "';", str_repeat("\n", 30000));
+
+		// The source ceiling stays byte-based and is not increased.
+		$prefix = 'return "';
+		$suffix = '";';
+		$value = str_repeat('a', ToolProgram::MAX_SOURCE_BYTES - strlen($prefix . $suffix));
+		$source = $prefix . $value . $suffix;
+		$executeLiteral($source, $value);
+		$rejected = false;
+		try { $parser->parse($source . ' '); }
+		catch (\InvalidArgumentException $e) { $rejected = str_contains($e->getMessage(), 'exceeds 64 KiB'); }
+		self::check($rejected, 'The program source limit was bypassed.');
+
+		// A possessive match may not swallow closing quotes or admit invalid escapes.
+		foreach (['"', "'"] as $quote) {
+			$prefix = 'return ' . $quote . str_repeat('x', 12000);
+			foreach ([
+				$prefix,
+				$prefix . '\\q' . $quote . ';',
+				$prefix . '\\u12xz' . $quote . ';',
+				$prefix . "\n" . $quote . ';'
+			] as $invalid) {
+				$rejected = false;
+				try { $parser->parse($invalid); }
+				catch (\InvalidArgumentException $e) {
+					$rejected = str_contains($e->getMessage(), 'Unsupported program syntax')
+						&& str_contains($e->getMessage(), 'at line 1, byte column 8 (byte 7)');
+				}
+				self::check($rejected, 'Long invalid literal was accepted or misclassified.');
+			}
+		}
+
+		// An actual engine failure is not an unsupported-syntax diagnostic.
+		$previousLimit = ini_get('pcre.backtrack_limit');
+		self::check(is_string($previousLimit), 'PCRE backtrack limit is unavailable.');
+		$diagnostic = '';
+		try {
+			self::check(ini_set('pcre.backtrack_limit', '1') !== false, 'Could not set the diagnostic test limit.');
+			try { $parser->parse('return "x";'); }
+			catch (\RuntimeException $e) { $diagnostic = $e->getMessage(); }
+		} finally {
+			ini_set('pcre.backtrack_limit', $previousLimit);
+		}
+		self::check(str_contains($diagnostic, 'Program tokenizer PCRE failure: ')
+			&& str_contains($diagnostic, 'at line 1, byte column ')
+			&& !str_contains($diagnostic, 'Unsupported program syntax'), 'PCRE failure was not distinguished from invalid syntax.');
+		$executeLiteral('return "after";', 'after');
+	}
+
 	private static function runLanguage(): void {
 		$parser = new ToolProgramParser();
 		$vm = new ToolProgramInterpreter();
@@ -455,6 +534,22 @@ final class ProgramToolLoopScenario {
 		[$tool, $orchestrator] = self::harness(false);
 		$run = self::runTurn($orchestrator, $tool, self::startModel('let r = tools.read_records({}); eval("x"); return r;'));
 		self::check($run->isCompleted() && self::result($run)['status'] === 'failed' && $tool->reads === 0, 'Invalid source had effects or prevented the next model decision.');
+		// A long generated script must reach the existing tool path byte-for-byte.
+		$scriptPayload = str_repeat("print(\"Größe\") # 'quote' \\path\n", 420);
+		$scriptSource = 'let r = tools.update_record({id:42,title:'
+			. json_encode($scriptPayload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+			. '}); return r.status;';
+		[$tool, $orchestrator] = self::harness(false);
+		$run = self::runTurn($orchestrator, $tool, self::startModel($scriptSource));
+		self::check($run->isCompleted() && self::result($run)['result'] === 'success'
+			&& $tool->mutation->getCallCount() === 1 && $tool->mutation->getLastArguments()['title'] === $scriptPayload,
+			'Long generated literal did not reach the existing tool boundary intact.');
+		// Preflight still prevents every mutation when a later literal is invalid.
+		[$tool, $orchestrator] = self::harness(false);
+		$invalidSource = $scriptSource . ' return "' . str_repeat('x', 12000) . '\\q";';
+		$run = self::runTurn($orchestrator, $tool, self::startModel($invalidSource));
+		self::check($run->isCompleted() && self::result($run)['status'] === 'failed'
+			&& $tool->mutation->getCallCount() === 0, 'Invalid long literal allowed a preceding mutation.');
 		// Each output is still validated at the normal tool boundary.
 		[$tool, $orchestrator] = self::harness(false);
 		$tool->invalidRead = true;

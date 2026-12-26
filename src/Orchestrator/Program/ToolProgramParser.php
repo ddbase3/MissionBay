@@ -42,6 +42,15 @@ final class ToolProgramParser {
 		'+' => 5, '-' => 5, '*' => 6, '/' => 6, '%' => 6
 	];
 
+	/**
+	 * Compile a complete, bounded program before any instruction can execute.
+	 *
+	 * @param string $source Restricted JavaScript source, at most 64 KiB in bytes.
+	 * @return ToolProgram Compiled instructions and static capability references.
+	 * @throws \InvalidArgumentException Invalid source length or unsupported syntax.
+	 * @throws \JsonException Invalid JSON literal encoding.
+	 * @throws \RuntimeException PCRE tokenizer failure.
+	 */
 	public function parse(string $source): ToolProgram {
 		if ($source === '' || strlen($source) > ToolProgram::MAX_SOURCE_BYTES) {
 			throw new \InvalidArgumentException('Program source is empty or exceeds 64 KiB.');
@@ -73,8 +82,11 @@ final class ToolProgramParser {
 	}
 
 	private function tokenizeExpression(string $source, int &$offset, array &$tokens, int $depth, bool $interpolation): void {
+		// Quoted string bodies use possessive repetition: plain bytes and complete
+		// escapes are disjoint, and neither consumes the closing quote. Avoid
+		// per-byte backtracking frames for long literals within the source limit.
 		$pattern = <<<'REGEX'
-~\G(?:\s+|//[^\r\n]*|/\*[\s\S]*?\*/|"(?:[^"\\\x00-\x1f]|\\["\\/bfnrt]|\\u[0-9a-fA-F]{4})*"|'(?:[^'\\\x00-\x1f]|\\['"\\/bfnrt]|\\u[0-9a-fA-F]{4})*'|(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?|[A-Za-z_$][A-Za-z0-9_$]*|===|!==|=>|<=|>=|&&|\|\||\+\+|--|\+=|-=|\*=|/=|%=|==|!=|[{}\[\]();:?,.=+*/%<>!\-])~
+~\G(?:\s+|//[^\r\n]*|/\*[\s\S]*?\*/|"(?:[^"\\\x00-\x1f]|\\["\\/bfnrt]|\\u[0-9a-fA-F]{4})*+"|'(?:[^'\\\x00-\x1f]|\\['"\\/bfnrt]|\\u[0-9a-fA-F]{4})*+'|(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?|[A-Za-z_$][A-Za-z0-9_$]*|===|!==|=>|<=|>=|&&|\|\||\+\+|--|\+=|-=|\*=|/=|%=|==|!=|[{}\[\]();:?,.=+*/%<>!\-])~
 REGEX;
 		$braces = 0;
 		while ($offset < strlen($source)) {
@@ -82,7 +94,11 @@ REGEX;
 				$this->tokenizeTemplate($source, $offset, $tokens, $depth + 1);
 				continue;
 			}
-			if (preg_match($pattern, $source, $match, 0, $offset) !== 1) {
+			$matched = preg_match($pattern, $source, $match, 0, $offset);
+			if ($matched === false) {
+				throw new \RuntimeException($this->diagnosticAt('Program tokenizer PCRE failure: ' . preg_last_error_msg(), $offset));
+			}
+			if ($matched === 0) {
 				$this->errorAt('Unsupported program syntax; use the documented restricted JavaScript constructs', $offset);
 			}
 			$text = $match[0];
@@ -679,10 +695,14 @@ REGEX;
 		$this->errorAt($message, $this->tokens[$this->position][1] ?? strlen($this->source));
 	}
 	private function errorAt(string $message, int $offset): never {
+		throw new \InvalidArgumentException($this->diagnosticAt($message, $offset));
+	}
+
+	private function diagnosticAt(string $message, int $offset): string {
 		$before = substr($this->source, 0, $offset);
 		$line = substr_count($before, "\n") + 1;
 		$lastBreak = strrpos($before, "\n");
 		$column = $lastBreak === false ? $offset + 1 : $offset - $lastBreak;
-		throw new \InvalidArgumentException($message . ' at line ' . $line . ', byte column ' . $column . ' (byte ' . $offset . ').');
+		return $message . ' at line ' . $line . ', byte column ' . $column . ' (byte ' . $offset . ').';
 	}
 }
